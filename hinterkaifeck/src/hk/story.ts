@@ -4,18 +4,30 @@ import {A0, type APose, type Expr, N0, type NPose, type View} from './chars/draw
 import {type Key, makeCam} from './camera';
 import {clamp, easeInOut, impulse, inv, lerp, plin, psmooth, smooth, smoother, stepResp} from './math';
 import {TOTAL} from './vo';
+import {trailPrints} from './world/terrain';
 
 type V = [number, number, number];
 export const LOOP = TOTAL;            // 52.0 s; the last frame flows back into frame 0
-export const START: Key = {t: 0, p: [6, 142, 44], yaw: -92.5, pitch: -13, mm: 28};
+/** the hero print: the first one we see, 4.6 m from the back door; frame 0 looks straight down at it (toe to the top) */
+const PRINTS = trailPrints();
+export const HERO = PRINTS.findIndex((p) => p.y < 16.6);
+const HP = PRINTS[HERO];
+export const START: Key = {t: 0, p: [HP.x, HP.y - 0.13, 0.95], yaw: (HP.yaw * 180) / Math.PI, pitch: -89, mm: 45};
 
 // ------------------------------------------------------------------ camera (Blender coordinates)
 export const KEYS: Key[] = [
   START,
-  // A  hook: crane down and forward along the prints
-  {t: 3.6, p: [8.5, 86, 25], at: [9.5, 10, 2.5], mm: 28},
-  // B  drop low and glide along the prints toward the farm
-  {t: 6.0, p: [10.6, 40, 9.5], at: [10.0, 8, 3.5], mm: 28},
+  // A  hook: close top-down on the print as it stamps in, rise and follow the trail to the open back door (GO IN, it slams),
+  //    whip round the east gable to the front: untouched snow (NONE COME OUT)
+  {t: 0.55, p: [HP.x + 0.1, HP.y - 0.6, 1.25], yaw: (HP.yaw * 180) / Math.PI + 1.5, pitch: -52, mm: 40},
+  {t: 1.15, p: [12.55, 14.2, 1.75], at: [12.0, 8.0, 0.8], mm: 35, stop: true},
+  {t: 1.92, p: [12.5, 13.55, 1.72], at: [12.0, 8.0, 0.8], mm: 35, stop: true},
+  {t: 2.1, p: [21.5, 5.0, 2.2], at: [12.0, 3.0, 1.4], mm: 30},
+  {t: 2.3, p: [12.8, -13.5, 1.25], at: [11.0, 0.0, 2.2], mm: 30, stop: true},
+  {t: 3.4, p: [12.7, -14.6, 1.4], at: [11.0, 0.0, 2.2], mm: 30},
+  // B  crane up and round the farm ("Germany, 1922. A farm called Hinterkaifeck."): the trail coming out of the forest
+  {t: 5.6, p: [30.0, -27.0, 15.0], at: [4.0, 4.0, 2.0], mm: 28},
+  {t: 7.0, p: [33.0, 21.0, 14.5], at: [5.0, 4.0, 3.0], mm: 28},
   {t: 7.7, p: [10.3, 21, 11.5], at: [9.2, 4, 5.5], mm: 28},
   {t: 7.98, p: [10.36, 20.2, 10.9], at: [9.25, 3.6, 5.4], mm: 28, stop: true},
   // C  whip round and down to knee height: the tree line on a long lens, the prints coming out of it (P1)
@@ -65,8 +77,10 @@ export const KEYS: Key[] = [
   {t: 39.9, p: [6.4, 20.5, 8.6], at: [4.5, 4.5, 3.2], mm: 28, spin: 1},
   {t: 42.0, p: [6.2, 34, 17.5], at: [4.0, 4.5, 3.0], mm: 28},
   {t: 44.2, p: [6.0, 50, 25], at: [4.5, 6.0, 2.0], mm: 28},
-  // K  keep pulling back and up over the forest to the exact start position
-  {t: 48.0, p: [6.0, 92, 35], at: [6, 10, 1], mm: 28},
+  // K  hang over the trail for the end card, then dive back down onto the first print (the loop): the back door creeps open
+  {t: 48.0, p: [7.5, 66, 27], at: [8, 10, 1], mm: 28},
+  {t: 50.5, p: [9.0, 58, 23.5], at: [10, 10, 1], mm: 28},
+  {t: 51.35, p: [12.0, 24.0, 4.2], at: [12.2, 14.0, 0.0], mm: 32},
   {...START, t: LOOP},
 ];
 const keyCam = makeCam(KEYS);
@@ -182,11 +196,14 @@ export function andreasAt(t: number): Who {
     pose.walk = sp > 0 ? 1 - smooth(26.95, 27.2, t) : 0; pose.phase = s / (2 * STRIDE);
     pose.expr = t < 26.7 ? 'uneasy' : 'listening';
     pose.lantern = smooth(26.3, 26.8, t) * 0.92;
-    pose.look = [0.4 * smooth(27.3, 27.8, t), 0.35 * smooth(27.6, 28.2, t)];
+    pose.look = [0.4 * smooth(27.3, 27.8, t) - 1.0 * smooth(27.95, 28.07, t), 0.35 * smooth(27.6, 28.2, t)];
     pose.headTilt = -0.1 * smooth(27.4, 28.0, t);
+    if (t > 27.95) pose.expr = 'uneasy';
     let face = lerp(90, 180, smooth(25.3, 25.55, t));
     face = lerp(face, 52, smooth(26.85, 27.35, t));
-    return {show: true, p: [x, y, 5.0], face, pose, zone: 'attic', glow: 1, lamp: 1};
+    // the step in the dark: the lantern gutters
+    const g = 1 - 0.6 * smooth(27.97, 28.03, t) * (1 - smooth(28.1, 28.45, t)) * (0.7 + 0.3 * Math.sin(t * 70));
+    return {show: true, p: [x, y, 5.0], face, pose, zone: 'attic', glow: g, lamp: g};
   }
   // ---- H: the kitchen again: the empty key hook, the turn, the frightened face (31.2 .. 34.9)
   if (t >= 31.2 && t < 35.1) {
@@ -226,12 +243,20 @@ export function windowsAt(t: number) {
   DARK_ORDER.forEach((w, k) => { if (t >= DARK_AT[k]) out[w] = back; });
   return out;
 }
-/** prints: stamped in one by one from the tree line (0.15 .. 3.15 s), gone again for the loop */
+/** prints: the trail from the tree line is already there; from the hero print on they STAMP in one by one to the door
+ *  (scale overshoot 1.35 -> 1 in a few frames), all gone again for the loop */
 export const printK = (i: number, n: number, t: number) => {
-  const ti = 0.15 + (i / (n - 1)) * 3.0;
+  const fade = 1 - smooth(LOOP - 0.62, LOOP - 0.12, t);
+  if (i < HERO) return fade;
+  const ti = i === HERO ? 0.02 : 0.3 + (i - HERO - 1) * 0.088;
   if (t < ti) return 0;
-  const k = Math.min(1, impulse(t - ti, 0.03, 0.9) * 1.0 + (t - ti > 0.08 ? 1 : 0));
-  return Math.min(1, k) * (1 - smooth(LOOP - 0.62, LOOP - 0.12, t));
+  return (1 + 0.35 * Math.exp(-(t - ti) / 0.035)) * fade;
+};
+/** the back door: open (the prints lead into the dark), slammed shut at 1.5 s, creeping open again for the loop */
+export const backDoorAt = (t: number) => {
+  if (t < 1.5) return 1;
+  if (t < 3) { const u = t - 1.5; return Math.max(0, 1 - u / 0.11) + (u > 0.11 ? 0.05 * Math.exp(-(u - 0.11) / 0.06) * Math.sin((u - 0.11) * 60) : 0); }
+  return smooth(LOOP - 1.05, LOOP - 0.15, t);
 };
 export const dawnAt = (t: number) => smooth(47.35, 48.9, t) * (1 - smooth(LOOP - 0.62, LOOP - 0.08, t));
 export const kitchenLampAt = (t: number) => (t >= DARK_AT[DARK_ORDER.indexOf(4)] ? smooth(LOOP - 0.62, LOOP - 0.08, t) : 1);

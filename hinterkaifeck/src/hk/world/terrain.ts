@@ -200,32 +200,53 @@ export function trailPrints(): PrintRec[] {
   }
   return out;
 }
+function bootOutline() {
+  // a boot sole in soft snow (toe toward +x): rounded toe, a waist, and the heel a little apart
+  const sole = new THREE.Shape(), n = 28;
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+    const x = 0.06 + c * 0.125, w = 0.062 * (1 + 0.2 * c) * (c < -0.3 ? 0.82 : 1);   // wider at the ball, narrower at the waist
+    const pt = new THREE.Vector2(x, sn * w); if (i === 0) sole.moveTo(pt.x, pt.y); else sole.lineTo(pt.x, pt.y);
+  }
+  const heel = new THREE.Shape();
+  for (let i = 0; i <= 20; i++) { const a = (i / 20) * Math.PI * 2; const x = -0.135 + Math.cos(a) * 0.052, y = Math.sin(a) * 0.052;
+    if (i === 0) heel.moveTo(x, y); else heel.lineTo(x, y); }
+  return [sole, heel];
+}
 function printShape() {
-  // one boot print in soft snow (toe toward +x): the sole and, a little apart, the heel
-  const oval = (cx: number, rx: number, ry: number, bulge: number) => {
-    const s = new THREE.Shape(); const n = 16;
-    for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2, x = cx + Math.cos(a) * rx, y = Math.sin(a) * ry * (1 + bulge * Math.cos(a));
-      if (i === 0) s.moveTo(x, y); else s.lineTo(x, y); }
-    return s;
-  };
-  return new THREE.ShapeGeometry([oval(0.055, 0.13, 0.068, 0.16), oval(-0.135, 0.055, 0.056, 0)], 1).toNonIndexed();
+  return new THREE.ShapeGeometry(bootOutline(), 1).toNonIndexed();
+}
+/** the tread: hobnail bars across the sole and the heel, pressed deeper (darker) */
+function treadShape() {
+  const g: THREE.BufferGeometry[] = [];
+  const bar = (x: number, w: number, h: number) => { const b = new THREE.PlaneGeometry(w, h); b.translate(x, 0, 0); g.push(b.toNonIndexed()); };
+  for (const [x, h] of [[0.15, 0.085], [0.115, 0.1], [0.08, 0.108], [0.045, 0.108], [0.01, 0.1], [-0.025, 0.085]]) bar(x, 0.018, h);
+  for (const [x, h] of [[-0.11, 0.07], [-0.145, 0.075], [-0.175, 0.05]]) bar(x, 0.016, h);
+  return mergeGeometries(g.map((x) => { x.deleteAttribute('normal'); x.deleteAttribute('uv'); return x; }), false)!;
 }
 export function buildPrints(list: PrintRec[]) {
-  const geo = printShape();
-  for (const k of Object.keys(geo.attributes)) if (k !== 'position' && k !== 'uv') geo.deleteAttribute(k);
-  const mat = toon({lit: P.prints, emissive: true, offset: 3, depthWrite: false});
-  const im = new THREE.InstancedMesh(geo, mat, list.length);
-  im.renderOrder = 1; im.frustumCulled = false;
-  im.userData.ink = 'none';
+  const geo = printShape(), tg = treadShape();
+  for (const k of Object.keys(geo.attributes)) if (k !== 'position') geo.deleteAttribute(k);
+  const mat = toon({lit: '#55688E', emissive: true, offset: 3, depthWrite: false});
+  const tmat = toon({lit: '#3A4A6B', emissive: true, offset: 5, depthWrite: false});
+  const im = new THREE.InstancedMesh(geo, mat, list.length), it = new THREE.InstancedMesh(tg, tmat, list.length);
+  const obj = new THREE.Group(); obj.add(im, it);
+  for (const m of [im, it]) { m.frustumCulled = false; m.userData.ink = 'none'; }
+  im.renderOrder = 1; it.renderOrder = 1.5;
   const base = list.map((p) => {
     const n = groundN(p.x, p.y), z = groundH(p.x, p.y) + 0.018;
     const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), n).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), p.yaw));
     return {p: new THREE.Vector3(p.x, p.y, z), q};
   });
-  const m4 = new THREE.Matrix4(), s = new THREE.Vector3();
-  return {obj: im, set(k: (i: number) => number) {
-    for (let i = 0; i < list.length; i++) { const v = k(i); s.set(v, v, 1); m4.compose(base[i].p, base[i].q, v < 0.001 ? s.set(0, 0, 0) : s); im.setMatrixAt(i, m4); }
-    im.instanceMatrix.needsUpdate = true;
+  const m4 = new THREE.Matrix4(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 0, 0.002);
+  return {obj, set(k: (i: number) => number) {
+    for (let i = 0; i < list.length; i++) {
+      const v = k(i) * 1.12;
+      if (v < 0.001) s.set(0, 0, 0); else s.set(v, v, 1);
+      m4.compose(base[i].p, base[i].q, s); im.setMatrixAt(i, m4);
+      m4.compose(base[i].p.clone().add(up), base[i].q, s); it.setMatrixAt(i, m4);
+    }
+    im.instanceMatrix.needsUpdate = true; it.instanceMatrix.needsUpdate = true;
   }};
 }
 

@@ -10,7 +10,7 @@ import {Cutout} from './cast';
 import {Intruder3D} from './chars/intruder3d';
 import {drawAndreas, drawNeighbourMan, drawNeighbourWoman, type View} from './chars/draw';
 import {applyCam, type CamState} from './camera';
-import {andreasAt, camAt, dawnAt, gutterAt, kitchenLampAt, LOOP, nearAt, neighboursAt, printK, intruderAt, windowsAt} from './story';
+import {andreasAt, camAt, dawnAt, gutterAt, kitchenLampAt, LOOP, nearAt, neighboursAt, printK, intruderAt, windowsAt, backDoorAt} from './story';
 import {clamp, smooth} from './math';
 
 const B2T = (x: number, y: number, z: number) => new THREE.Vector3(x, z, -y);
@@ -99,6 +99,7 @@ export class Engine {
     const wl = windowsAt(t);
     wl.forEach((v, i) => this.farm.setWindow(i, v));
     this.prints.set((i) => printK(i, this.nPrints, t));
+    this.farm.setBackDoor(backDoorAt(t));
 
     // ---- lamps
     const lamps: {p: THREE.Vector3; r: number; zone: number; k: number}[] = [];

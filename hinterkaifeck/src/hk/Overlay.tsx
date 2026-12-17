@@ -10,11 +10,13 @@ import {dawnAt, LOOP} from './story';
 const FONT = '"Space Grotesk", "Helvetica Neue", Arial, sans-serif';
 const clean = (w: string) => w.toLowerCase().replace(/[“”"]/g, '');
 
-// words shown as titles instead of captions: "None come out." (hook) and the end card of line 11 (up to "unsolved.")
+// words shown as titles instead of captions: the whole hook line "These footprints go in. None come out." and the end card
+// of line 11 (up to "unsolved.")
 const iNone = WORDS.findIndex((w) => w[0] === 'None');
+const iGo = WORDS.findIndex((w) => w[0] === 'go');
 const iOver = WORDS.findIndex((w) => w[0] === 'Over');
 const iUnsolved = WORDS.findIndex((w) => w[0] === 'unsolved.');
-const skip = (i: number) => (i >= iNone && i <= iNone + 2) || (i >= iOver && i <= iUnsolved);
+const skip = (i: number) => i <= iNone + 2 || (i >= iOver && i <= iUnsolved);
 
 type Group = {a: number; b: number; start: number; end: number};
 const GROUPS: Group[] = (() => {
@@ -40,16 +42,24 @@ const Word: React.FC<{text: string; on: boolean}> = ({text, on}) => (
 export const Overlay: React.FC<{t: number; w: number; h: number}> = ({t, w, h}) => {
   const k = w / 1080;
   const dawn = dawnAt(t);
-  // ---------- hook title: NONE / COME / OUT, word by word with the voice
-  const tw = [WORDS[iNone][1], WORDS[iNone + 1][1], WORDS[iNone + 2][1]];
-  const titleOut = 1 - smooth(4.9, 5.5, t);
-  const title = t < 5.6 && t > tw[0] - 0.05 ? (
-    <div style={{position: 'absolute', top: 118 * k, width: '100%', textAlign: 'center', fontFamily: FONT, fontWeight: 700, fontSize: 112 * k,
-      letterSpacing: 6 * k, color: P.snow, opacity: titleOut, lineHeight: 1}}>
-      {['NONE', 'COME', 'OUT'].map((s, i) => {
-        const a = clamp((t - tw[i]) / 0.07); const sc = 0.82 + 0.18 * clamp(stepResp(t - tw[i], 3.2, 0.55), 0, 1.2);
-        return <span key={i} style={{display: 'inline-block', opacity: a, transform: `scale(${sc})`, margin: `0 ${14 * k}px`}}>{s}</span>;
-      })}
+  // ---------- the hook, big and centred, readable on mute from frame 0: THESE FOOTPRINTS / GO IN. -> NONE / COME / OUT.
+  const slam = (t0: number) => ({a: clamp((t - t0) / 0.05), sc: 1.0 + 0.5 * Math.exp(-Math.max(0, t - t0) / 0.06)});
+  const big = (size: number): React.CSSProperties => ({fontFamily: FONT, fontWeight: 700, fontSize: size * k, lineHeight: 1.0, color: P.snow,
+    WebkitTextStroke: `${size * 0.13 * k}px ${P.ink}`, paintOrder: 'stroke fill', letterSpacing: size * 0.03 * k, textAlign: 'center'});
+  const tGo = WORDS[iGo][1], tw = [WORDS[iNone][1], WORDS[iNone + 1][1], WORDS[iNone + 2][1]];
+  const part1 = 1 - smooth(1.9, 1.98, t), part2 = 1 - smooth(3.45, 3.7, t);
+  const go = slam(tGo);
+  const hook = t < 3.7 ? (
+    <div style={{position: 'absolute', top: 330 * (h / 1920), width: '100%'}}>
+      {t < 1.98 ? <div style={{opacity: part1}}>
+        <div style={{...big(96), transform: `scale(${0.96 + 0.04 * clamp(t / 0.25)})`}}>THESE<br />FOOTPRINTS</div>
+        {t >= tGo - 0.01 ? <div style={{...big(200), marginTop: 26 * k, opacity: go.a, transform: `scale(${go.sc})`}}>GO IN.</div> : null}
+      </div> : null}
+      {t >= tw[0] - 0.01 ? <div style={{opacity: part2}}>
+        {['NONE', 'COME', 'OUT.'].map((w, i) => { const sl = slam(tw[i]);
+          return t >= tw[i] - 0.01 ? <div key={i} style={{...big(190), marginBottom: 14 * k, opacity: sl.a, transform: `scale(${sl.sc})`}}>{w}</div>
+            : <div key={i} style={{...big(190), marginBottom: 14 * k, visibility: 'hidden'}}>{w}</div>; })}
+      </div> : null}
     </div>) : null;
   // ---------- end card: built line by line with the voice; ink on the grey dawn
   const lines: [string, number][] = [['100+ SUSPECTS.', WORDS[iOver][1]], ['NO CONVICTION.', WORDS[iOver + 4][1]], ['STILL UNSOLVED.', WORDS[iUnsolved - 1][1]]];
@@ -77,5 +87,5 @@ export const Overlay: React.FC<{t: number; w: number; h: number}> = ({t, w, h}) 
         return <React.Fragment key={i}>{i ? ' ' : ''}<Word text={clean(wd[0])} on={on && (idx === g.b || t < WORDS[idx + 1][1] - 0.03)} /></React.Fragment>;
       })}
     </div>) : null;
-  return <AbsoluteFill style={{pointerEvents: 'none'}}>{title}{card}{cap}</AbsoluteFill>;
+  return <AbsoluteFill style={{pointerEvents: 'none'}}>{hook}{card}{cap}</AbsoluteFill>;
 };

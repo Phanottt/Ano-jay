@@ -275,12 +275,19 @@ def build_bed():
 # ------------------------------------------------------------------ effects (sfx stem)
 def build_sfx():
     fx = np.zeros(N)
-    # A: the hook title, one soft low hit a word (NONE / COME / OUT)
-    for t0, g in [(2.234, 0.45), (2.52, 0.4), (2.86, 0.55)]:
+    # A: the hook. The first print STAMPS in (heavy crunch + a low thud), the rest crunch in toward the door
+    put(fx, 0.02, crunch(1.0, 0.22), 0.75)
+    put(fx, 0.02, thump(70, 0.3, 0.2), 0.5)
+    for k in range(10):
+        put(fx, 0.3 + k * 0.088, crunch(1.0, 0.12), 0.34 - 0.012 * k)
+    # GO IN. slams in, the back door slams shut, the whip round the gable, a gust over the untouched snow
+    put(fx, 1.03, boom(78, 50, 0.55, 1.0), 0.5)
+    put(fx, 1.5, door_close(), 0.75)
+    put(fx, 1.9, whoosh(0.5, peak=0.55), 1.0)
+    put(fx, 2.22, whoosh(1.7, lo=110, hi=1500, peak=0.3, body=0.95), 0.6)
+    # NONE / COME / OUT: one low hit a word
+    for t0, g in [(2.234, 0.5), (2.52, 0.45), (2.86, 0.6)]:
         put(fx, t0 - 0.01, boom(78, 50, 0.55, 1.0), g)
-    # the prints stamping in from the tree line: far, soft, every third one
-    for i in range(0, 108, 3):
-        put(fx, 0.15 + i / 107 * 3.0, crunch(1.0, 0.1), 0.05 + 0.05 * i / 107)
     # C/D: the two whips (down to the tree line, back to the farmstead)
     put(fx, 7.9, whoosh(0.62, peak=0.6), 1.0)
     put(fx, 10.93, whoosh(0.6, peak=0.62), 0.95)
@@ -311,6 +318,11 @@ def build_sfx():
     for t0, g in [(25.62, 0.34), (26.12, 0.32), (26.62, 0.3), (27.08, 0.18)]:
         put(fx, t0, verb(thump(118, 0.2, 0.45), 1.1, 0.35), g)
     put(fx, 26.7, clink(), 0.08)
+    # the silence after "Nobody." is not empty: a board gives somewhere in the dark, then one heavy step; the lantern gutters
+    put(fx, 27.25, verb(creak(0.7, rate=(14, 30, 20), res=(330, 700, 1200), rough=0.6), 1.2, 0.45), 0.34)
+    put(fx, 27.97, verb(thump(88, 0.32, 0.35, 1.0, muffle=0.3), 1.3, 0.4), 0.55)
+    put(fx, 27.99, flutter(0.42), 0.3)
+    put(fx, 28.3, riser(0.55), 0.14)
     # H: down through the hatch, the pan to the hook, the empty hook, the fright
     put(fx, 29.0, whoosh(0.7, lo=150, hi=2400, peak=0.55, body=0.4), 0.45)
     put(fx, 31.2, whoosh(0.6, lo=200, hi=2600, peak=0.6, body=0.2), 0.3)
@@ -328,6 +340,8 @@ def build_sfx():
     put(fx, 41.08, boom(52, 34, 2.2), 0.5)
     for k, t0 in enumerate([41.95, 42.28, 42.61, 42.94, 43.27, 43.60]):
         put(fx, t0, verb(mixs(boom(88 - 5 * k, 50 - 3 * k, 0.6) * 0.8, clink() * 0.1), 1.3, 0.35), 0.42 - 0.025 * k)
+    # K: the back door creeps open again as the camera dives back onto the first print (the loop)
+    put(fx, 50.95, creak(0.85, rate=(12, 26, 18), res=(420, 820, 1400), rough=0.5), 0.14)
     return fx
 
 

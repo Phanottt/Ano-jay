@@ -55,6 +55,7 @@ export type FarmHandles = {
   hook: V; table: V; paper: V;
   setNeighDoor(open: number): void; neighLamp: THREE.Vector3; setNeighLit(k: number): void;
   lampFlame: THREE.Mesh;
+  setBackDoor(open: number): void;
 };
 
 export function buildFarm(W: THREE.Group): FarmHandles {
@@ -95,8 +96,16 @@ export function buildFarm(W: THREE.Group): FarmHandles {
   // back door (x = 12) and its step
   add(W, [boxG(DOOR_X - 0.65, 7.97, 0, DOOR_X - 0.55, 8.1, 2.2), boxG(DOOR_X + 0.55, 7.97, 0, DOOR_X + 0.65, 8.1, 2.2), boxG(DOOR_X - 0.65, 7.97, 2.1, DOOR_X + 0.65, 8.1, 2.22)],
     {lit: P.door, shade: '#162133'});
-  add(W, [boxG(DOOR_X - 0.55, 7.92, 0, DOOR_X + 0.55, 7.98, 2.1)], {lit: P.door, shade: '#162133'}, 'crease');
-  add(W, [boxG(DOOR_X - 0.15, 7.99, 0.95, DOOR_X - 0.05, 8.03, 1.05)], {lit: P.slate}, 'none');
+  // the door leaf: hinged on the west jamb, swings out over the step; behind it only darkness
+  const backPivot = new THREE.Group(); backPivot.position.set(DOOR_X - 0.55, 7.98, 0); W.add(backPivot);
+  backPivot.add(mesh(merge([boxG(0, -0.06, 0, 1.1, 0, 2.1)]), {lit: P.door, shade: '#162133'}, 'crease'));
+  backPivot.add(mesh(merge([boxG(0.12, 0.0, 0.3, 1.0, 0.025, 0.38), boxG(0.12, 0.0, 1.7, 1.0, 0.025, 1.78)]), {lit: '#2A3648'}, 'occlude'));
+  backPivot.add(mesh(merge([boxG(0.9, 0.0, 0.95, 1.0, 0.05, 1.05)]), {lit: P.slate}, 'none'));
+  {
+    const dark = new THREE.BoxGeometry(1.1, 1.0, 2.12); dark.translate(DOOR_X, 7.47, 1.06);
+    const dm = toon({lit: '#05080F', emissive: true, side: THREE.BackSide, zone: Z.out, fog: false});
+    W.add(mesh(dark.toNonIndexed(), dm, 'occlude'));
+  }
   add(W, [boxG(DOOR_X - 0.75, 8.0, 0, DOOR_X + 0.75, 8.55, 0.16)], {lit: P.slate, shade: P.wallShade});
   // south side: shuttered windows and the front door (never lit: the household is only the six north windows)
   const shut: THREE.BufferGeometry[] = [];
@@ -296,6 +305,7 @@ export function buildFarm(W: THREE.Group): FarmHandles {
     kitchenLamp: toT(6.0, 3.28, 1.0), stove: toT(1.0, 6.0, 0.45), hatchSpill: toT(4, 3, 5.05),
     hook: [0.2, 4.0, 1.6], table: [5.4, 3, 0.8], paper: [5.12, 2.98, 0.806],
     setNeighDoor(open) { doorPivot.rotation.z = -open * 2.5; },
+    setBackDoor(open) { backPivot.rotation.z = open * 1.25; },
     neighLamp: toT(-32.75, 4, 1.9),
     setNeighLit(k) {
       vMats.forEach((m, i) => setToon(m, k > 0.5 ? vLit[i] : vDark[i]));
