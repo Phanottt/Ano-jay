@@ -96,14 +96,22 @@ const walkS = (t: number) => {
   // distance along the path: 0.5 m at walking pace, then the ramp, then the last 0.9 m at walking pace
   if (t < 16.25) return 0;
   if (t < 16.6) return 1.45 * (t - 16.25) * smooth(16.25, 16.45, t) ;
-  const s0 = 0.42, s1 = WALK_L - 0.9;
+  const s0 = 0.5075, s1 = WALK_L - 0.9;   // s0 = where the slow start leaves him at 16.6 (no jump)
   if (t < 17.45) return lerp(s0, s1, smoother(16.6, 17.45, t) * 0.5 + inv(16.6, 17.45, t) * 0.5);
-  return Math.min(WALK_L, s1 + 1.45 * (t - 17.45) * (1 - smooth(17.9, 18.25, t) * 0.0));
+  // the last 0.9 m: in at walking pace (1.45 m/s), eased to a stop on the doorstep at 18.07 (no snap into the stand)
+  const u = clamp((t - 17.45) / 0.62);
+  return s1 + 0.9 * (u + u * u - u * u * u);
+};
+/** heading along the walk in degrees: a central difference over 10 m, so the corners of the path turn smoothly
+ *  (the segment direction jumped 7 and 9 degrees at two corners: a one-frame camera jolt during the track) */
+const walkHeading = (s: number) => {
+  const p = polyAt(WALK, Math.max(0, s - 5)), q = polyAt(WALK, Math.min(WALK_L, s + 5));
+  return (Math.atan2(q.y - p.y, q.x - p.x) * 180) / Math.PI;
 };
 
 /** the track during the speed-ramped walk: rides behind his right shoulder, looking past him along the path */
 function trackCam(t: number) {
-  const s = walkS(t), a = polyAt(WALK, s), h = (a.dir * Math.PI) / 180, side = h - Math.PI / 2;
+  const s = walkS(t), a = polyAt(WALK, s), h = (walkHeading(s) * Math.PI) / 180, side = h - Math.PI / 2;
   const p: V = [a.x + Math.cos(side) * 5.6 - Math.cos(h) * 3.2, a.y + Math.sin(side) * 5.6 - Math.sin(h) * 3.2, 2.2];
   const at: V = [a.x + Math.cos(h) * 0.56, a.y + Math.sin(h) * 0.56, 0.95];
   return {p, at};
@@ -144,8 +152,9 @@ export function andreasAt(t: number): Who {
     pose.walk = clamp(sp / 1.2) * (sp > 4 ? 0.85 : 1);
     pose.phase = sp > 4 ? 0.25 : s / (2 * STRIDE);
     pose.expr = 'uneasy'; pose.lantern = 0.62 * (1 - smooth(16.2, 16.6, t));
-    let face = t < 16.5 ? lerp(14, at.dir, smooth(16.15, 16.5, t)) : at.dir;
-    if (s >= WALK_L - 0.01) face = 200;
+    const hd = walkHeading(s);
+    let face = t < 16.5 ? lerp(14, hd, smooth(16.15, 16.5, t)) : hd;
+    face = lerp(face, -160, smooth(WALK_L - 0.45, WALK_L, s));   // settles to face the door (200 deg)
     return {show: true, p: [at.x, at.y, 0], face, pose, zone: 'out', glow: 1, lamp: 0};
   }
   // ---- F: the kitchen, listening (20.9 .. 23.9)
