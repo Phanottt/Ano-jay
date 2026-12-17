@@ -155,6 +155,17 @@ export function buildFarm(W: THREE.Group): FarmHandles {
   add(W, [boxG(-0.22, 1.75, 0.02, -0.12, 2.65, 2.0)], {...WOOD_IN, zone: Z.barn, interior: true});
   add(W, [boxG(-0.125, 1.75, 0.02, -0.115, 2.65, 0.06), boxG(-0.125, 2.65, 0.02, -0.115, 2.7, 2.0)], {lit: P.amber, emissive: true, zone: Z.barn, interior: true}, 'none');
   { const leak = flatShape([[-0.13, 1.7], [-0.13, 2.7], [-1.6, 3.1], [-1.6, 1.3]], P.amber, 0.14, 0.03); W.add(leak.obj); }
+  // board-and-batten on the barn's east wall: the camera pushes through this wall into the kitchen (at y 3.85, z 2), so the
+  // battens give the push something to rush past, and lamplight from the kitchen leaks through the gaps between the boards
+  {
+    const bat: THREE.BufferGeometry[] = [], gap: THREE.BufferGeometry[] = [];
+    for (let y = 0.45; y < 7.7; y += 0.45) if (y < 1.6 || y > 2.85) bat.push(boxG(-0.165, y - 0.035, 0.02, -0.12, y + 0.035, 4.86));
+    bat.push(boxG(-0.17, 0.2, 2.95, -0.12, 7.8, 3.07));   // tie rail above the door
+    add(W, bat, {lit: '#535D6D', shade: '#414B5A', zone: Z.barn, interior: true});
+    for (const [y, z0, z1] of [[2.925, 0.5, 2.4], [3.375, 0.3, 2.85], [3.825, 0.2, 2.9], [4.275, 0.6, 2.6], [4.725, 1.0, 2.2]])
+      gap.push(boxG(-0.125, y - 0.011, z0, -0.115, y + 0.011, z1));
+    add(W, gap, {lit: P.amber, emissive: true, zone: Z.barn, interior: true}, 'none');
+  }
 
   // ================================================================= kitchen (x 0..10)
   const kz: ToonOpts = {...PLASTER, zone: Z.kitchen, interior: true};
@@ -172,6 +183,9 @@ export function buildFarm(W: THREE.Group): FarmHandles {
     const pane = flatShape([[x0 - 0.08, y0], [x1 - 0.08, y0], [x1, y1], [x0, y1]], '#C6D2E2', 0.26, 0.035); W.add(pane.obj);
   }
   add(W, [gridFace([0.12, 9.88], [0.2, 7.8], (u, v) => [u, v, 4.88], [0, 0, -1], [hatch], 1.2)], {lit: '#56504A', shade: '#45403B', zone: Z.kitchen, interior: true});
+  // exposed joists under the ceiling, east-west and clear of the hatch (y 2.6..3.4) and the stove pipe: the camera's rise
+  // through the ceiling on "right above him" (y 3.6 between the 3.95 joist and the hatch) rushes past them
+  add(W, [1.0, 2.05, 3.95, 4.95, 5.95, 7.4].map((y) => boxG(0.12, y - 0.09, 4.62, 9.88, y + 0.09, 4.88)), {...WOOD_IN, zone: Z.kitchen, interior: true});
   // window reveal, frame and cross seen from inside; the inner glass shows the night (tinted, see-through)
   add(W, [boxG(4.5, 7.8, 0.95, 5.5, 8.0, 0.97), boxG(4.5, 7.8, 2.23, 5.5, 8.0, 2.25), boxG(4.48, 7.8, 0.95, 4.5, 8.0, 2.25), boxG(5.5, 7.8, 0.95, 5.52, 8.0, 2.25),
     boxG(4.35, 7.5, 0.86, 5.65, 7.82, 0.95)], {...WOOD_IN, zone: Z.kitchen, interior: true});
