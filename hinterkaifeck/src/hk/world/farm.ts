@@ -112,6 +112,12 @@ export function buildFarm(W: THREE.Group): FarmHandles {
   for (const x of [-11, -4, 3.5, 8, 13.5]) shut.push(boxG(x - 0.55, -0.1, 1.0, x + 0.55, 0.0, 2.2));
   shut.push(boxG(5.9, -0.1, 0, 7.1, 0.0, 2.2));
   add(W, shut, {lit: P.door, shade: '#162133'});
+  // the front door made as readable as the back one (the hook compares them): frame, planks, latch, a stone step
+  // under clean snow, no prints
+  add(W, [boxG(5.8, -0.14, 0, 5.9, 0.0, 2.3), boxG(7.1, -0.14, 0, 7.2, 0.0, 2.3), boxG(5.8, -0.14, 2.2, 7.2, 0.0, 2.32)], {lit: P.door, shade: '#162133'});
+  add(W, [boxG(6.0, -0.125, 0.3, 7.0, -0.1, 0.38), boxG(6.0, -0.125, 1.7, 7.0, -0.1, 1.78)], {lit: '#2A3648'}, 'occlude');
+  add(W, [boxG(6.85, -0.15, 0.95, 6.95, -0.1, 1.05)], {lit: P.slate}, 'none');
+  add(W, [boxG(5.75, -0.55, 0, 7.25, 0.0, 0.16)], {lit: P.slate, shade: P.wallShade});
   // west gable: barn doors; east gable: the attic vent
   add(W, [boxG(-16.1, 2.5, 0, -16.0, 5.5, 3.6)], {lit: P.door, shade: '#162133'});
   add(W, [beam(-16.12, 4, 1.8, 0.05, 3.3, 0.14, 0, 0, Math.atan2(3.4, 2.8)), boxG(-16.13, 3.97, 0, -16.1, 4.03, 3.6)], {lit: '#2A3648'}, 'occlude');

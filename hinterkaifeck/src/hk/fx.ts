@@ -64,6 +64,48 @@ export function makeSnow(count = 5200, box = new THREE.Vector3(70, 46, 70)) {
   }};
 }
 
+/** dust (indoors) or snow (outdoors) shaken loose by the footsteps: bursts of points falling from a box, world-fixed */
+export function makeDust(bursts: {t: number; box: number[]; n: number; out: boolean}[]) {
+  const r = rng(23), pos: number[] = [], dat: number[] = [], col: number[] = [];
+  const cOut = hex(P.snow), cIn = hex('#D8C39C');
+  for (const b of bursts) for (let i = 0; i < b.n; i++) {
+    const x = b.box[0] + r() * (b.box[1] - b.box[0]), y = b.box[2] + r() * (b.box[3] - b.box[2]), z = b.box[4] + r() * (b.box[5] - b.box[4]);
+    pos.push(x, z, -y);                                                   // Blender -> three.js
+    dat.push(b.t + Math.pow(r(), 2) * 0.25, (b.out ? 0.9 : 0.35) + r() * (b.out ? 0.9 : 0.6), r(), (b.out ? 0.018 : 0.01) + r() * 0.016);
+    col.push(...(b.out ? cOut : cIn));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('d', new THREE.Float32BufferAttribute(dat, 4));
+  g.setAttribute('col', new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.ShaderMaterial({
+    uniforms: {uT: {value: 0}, uPx: {value: 1}},
+    vertexShader: /* glsl */ `
+      attribute vec4 d; attribute vec3 col; uniform float uT; uniform float uPx; varying float vA; varying vec3 vC;
+      void main(){
+        float a = uT - d.x; vC = col;
+        vec3 p = position;
+        p.y -= d.y * max(a, 0.0) + 0.15 * max(a, 0.0) * max(a, 0.0);
+        p.x += sin(max(a, 0.0) * 2.7 + d.z * 40.0) * 0.05 * max(a, 0.0);
+        p.z += cos(max(a, 0.0) * 2.1 + d.z * 30.0) * 0.05 * max(a, 0.0);
+        vA = (a < 0.0 || a > 2.2 || p.y < 0.03) ? 0.0 : smoothstep(0.0, 0.06, a) * (1.0 - smoothstep(1.2, 2.2, a));
+        vec4 mv = viewMatrix * vec4(p, 1.0);
+        float dist = -mv.z;
+        vA *= smoothstep(0.25, 0.6, dist);
+        gl_PointSize = clamp(d.w * projectionMatrix[1][1] * 960.0 * uPx / max(dist, 0.01), 1.4 * uPx, 7.0 * uPx);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */ `
+      varying float vA; varying vec3 vC;
+      void main(){ float r = length(gl_PointCoord - 0.5); if (r > 0.5 || vA < 0.01) discard;
+        gl_FragColor = vec4(vC, vA * 0.85 * (1.0 - smoothstep(0.3, 0.5, r))); }`,
+    transparent: true, depthWrite: false,
+  });
+  const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 9;
+  const t0 = Math.min(...bursts.map((b) => b.t)), t1 = Math.max(...bursts.map((b) => b.t)) + 2.5;
+  return {obj: pts, update(t: number, px: number) { pts.visible = t > t0 && t < t1; m.uniforms.uT.value = t; m.uniforms.uPx.value = px; }};
+}
+
 /** a flat disc shader (moon, glows, light pools): banded, crisp edge with 1.5 px softness */
 const DISC_VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 

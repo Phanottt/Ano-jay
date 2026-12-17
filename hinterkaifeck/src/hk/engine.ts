@@ -3,14 +3,14 @@ import * as THREE from 'three';
 import {P, hex} from './palette';
 import {U, Z, MAX_LAMPS, v3} from './materials';
 import {Post, type BlurInfo} from './post';
-import {makeGlow, makeMoon, makeSnow, makeStars} from './fx';
+import {makeDust, makeGlow, makeMoon, makeSnow, makeStars} from './fx';
 import {buildGround, buildMountains, buildPrints, buildTrees, groundH, trailPrints} from './world/terrain';
 import {buildFarm, type FarmHandles} from './world/farm';
 import {Cutout} from './cast';
 import {Intruder3D} from './chars/intruder3d';
 import {drawAndreas, drawNeighbourMan, drawNeighbourWoman, type View} from './chars/draw';
 import {applyCam, type CamState} from './camera';
-import {andreasAt, camAt, dawnAt, gutterAt, kitchenLampAt, LOOP, nearAt, neighboursAt, printK, intruderAt, windowsAt, backDoorAt} from './story';
+import {DUST, andreasAt, camAt, dawnAt, gutterAt, kitchenLampAt, LOOP, nearAt, neighboursAt, printK, intruderAt, windowsAt, backDoorAt} from './story';
 import {clamp, smooth} from './math';
 
 const B2T = (x: number, y: number, z: number) => new THREE.Vector3(x, z, -y);
@@ -29,7 +29,7 @@ export function viewFor(face: number, p: [number, number, number], cam: THREE.Ve
 export class Engine {
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam: THREE.PerspectiveCamera; post: Post;
   W = new THREE.Group(); farm: FarmHandles; prints: ReturnType<typeof buildPrints>; nPrints: number;
-  snow = makeSnow(7000); stars = makeStars(170); moon = makeMoon(MOON_DIR, 0.06);
+  snow = makeSnow(7000); dust = makeDust(DUST); stars = makeStars(170); moon = makeMoon(MOON_DIR, 0.06);
   andreas = new Cutout({x0: -0.95, x1: 0.95, y0: -0.12, y1: 2.05}, 'andreas');
   man = new Cutout({x0: -0.85, x1: 0.85, y0: -0.12, y1: 1.9}, 'man', [0.36, 0.14]);
   woman = new Cutout({x0: -0.6, x1: 0.6, y0: -0.12, y1: 1.75}, 'woman', [0.32, 0.13]);
@@ -54,7 +54,7 @@ export class Engine {
     this.prints = buildPrints(list); this.W.add(this.prints.obj);
     this.W.updateMatrixWorld(true);
     // sky and weather
-    this.scene.add(this.stars.obj, this.moon.obj, this.snow.obj);
+    this.scene.add(this.stars.obj, this.moon.obj, this.snow.obj, this.dust.obj);
     for (const c of [this.andreas, this.man, this.woman, this.sil]) c.addTo(this.scene);
     for (const g of [this.glowL, this.glowK, this.glowS, this.glowN]) this.scene.add(g.obj);
   }
@@ -94,6 +94,7 @@ export class Engine {
     this.stars.update(cam.position, this.h / 1920, 1 - dawn);
     this.moon.update(cam, 1 - dawn * 0.75);
     this.snow.update(t, cam.position, this.h / 1920, 1 - dawn * 0.15);
+    this.dust.update(t, this.h / 1920);
 
     // ---- windows, prints
     const wl = windowsAt(t);

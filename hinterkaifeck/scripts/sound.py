@@ -309,8 +309,12 @@ def build_sfx():
     put(fx, 19.82, whoosh(0.55, peak=0.55), 1.0)
     rush = whoosh(2.1, lo=120, hi=2200, peak=0.45, body=0.8)
     put(fx, 20.15, rush, 0.55)
-    for t0, g in [(20.78, 0.6), (21.42, 0.55), (22.06, 0.5), (22.7, 0.45), (23.3, 0.42)]:
+    for t0, g in [(20.78, 0.6), (21.42, 0.55), (22.06, 0.5), (22.7, 0.45), (23.3, 0.42), (23.75, 0.46)]:
         put(fx, t0, verb(thump(96, 0.3, 0.3, 1.0, muffle=0.8), 0.6, 0.25), g)
+    # each step shakes something loose: snow off the barn lintel, then dust sifting through the boards
+    put(fx, 20.82, whoosh(0.9, lo=2500, hi=9000, peak=0.25, body=0.3), 0.12)
+    for t0 in (21.45, 22.09, 22.73, 23.33, 23.78):
+        put(fx, t0, whoosh(0.7, lo=3000, hi=10000, peak=0.2, body=0.25), 0.06)
     put(fx, 23.38, verb(creak(0.62, rate=(18, 46, 26), res=(380, 760, 1300), rough=0.5), 0.7, 0.3), 0.42)
     # G: the ladder rungs, the attic boards, the held silence after "Nobody."
     for t0 in (24.48, 24.8, 25.12):

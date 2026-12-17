@@ -22,11 +22,13 @@ export const KEYS: Key[] = [
   {t: 0.55, p: [HP.x + 0.1, HP.y - 0.6, 1.25], yaw: (HP.yaw * 180) / Math.PI + 1.5, pitch: -52, mm: 40},
   {t: 1.15, p: [12.55, 14.2, 1.75], at: [12.0, 8.0, 0.8], mm: 35, stop: true},
   {t: 1.92, p: [12.5, 13.55, 1.72], at: [12.0, 8.0, 0.8], mm: 35, stop: true},
-  {t: 2.1, p: [21.5, 5.0, 2.2], at: [12.0, 3.0, 1.4], mm: 30},
-  {t: 2.3, p: [12.8, -13.5, 1.25], at: [11.0, 0.0, 2.2], mm: 30, stop: true},
-  {t: 3.4, p: [12.7, -14.6, 1.4], at: [11.0, 0.0, 2.2], mm: 30},
+  {t: 2.08, p: [21.0, 6.0, 2.3], at: [12.0, 3.0, 1.4], mm: 30},
+  {t: 2.2, p: [18.0, -5.0, 2.0], at: [8.0, 0.0, 1.0], mm: 32},
+  // the front door, framed exactly like the back one: the same door, the same step, clean snow, no prints
+  {t: 2.36, p: [6.95, -7.4, 0.9], at: [6.5, 0.0, 2.2], mm: 28, stop: true},
+  {t: 3.75, p: [6.82, -6.5, 0.92], at: [6.5, 0.0, 2.15], mm: 28},
   // B  crane up and round the farm ("Germany, 1922. A farm called Hinterkaifeck."): the trail coming out of the forest
-  {t: 5.6, p: [30.0, -27.0, 15.0], at: [4.0, 4.0, 2.0], mm: 28},
+  {t: 5.75, p: [30.0, -27.0, 15.0], at: [4.0, 4.0, 2.0], mm: 28},
   {t: 7.0, p: [33.0, 21.0, 14.5], at: [5.0, 4.0, 3.0], mm: 28},
   {t: 7.7, p: [10.3, 21, 11.5], at: [9.2, 4, 5.5], mm: 28},
   {t: 7.98, p: [10.36, 20.2, 10.9], at: [9.25, 3.6, 5.4], mm: 28, stop: true},
@@ -51,7 +53,8 @@ export const KEYS: Key[] = [
   // close on him listening (PDF shot 5), then up through the ceiling
   {t: 23.05, p: [4.75, 4.12, 1.72], at: [6.3, 4.25, 1.42], mm: 50},
   {t: 23.3, p: [4.85, 4.05, 2.0], yaw: 42, pitch: -4, mm: 45},          // he leaves frame right before the tilt up
-  {t: 23.55, p: [5.2, 3.85, 3.6], yaw: 60, pitch: 25, mm: 40},
+  {t: 23.52, p: [5.0, 4.0, 1.9], yaw: 60, pitch: 46, mm: 28},          // look up and hold: the joists, dust shaking down with each step
+  {t: 23.92, p: [5.25, 3.95, 2.1], yaw: 64, pitch: 52, mm: 28},
   {t: 24.2, p: [7.2, 3.15, 6.45], yaw: 180, pitch: -18, mm: 35, spin: 1},
   // G  the attic: lantern glow up the hatch, he climbs in and walks to the dark; "Nobody."; slow arc during the pause
   {t: 25.3, p: [7.6, 3.2, 6.4], at: [4.0, 3.0, 5.6], mm: 35},
@@ -131,7 +134,7 @@ function trackCam(t: number) {
   return {p, at};
 }
 const DEG = 180 / Math.PI;
-export const camAt = (t: number) => {
+const camBase = (t: number) => {
   const k = keyCam(t);
   const w = smooth(16.15, 16.55, t) * (1 - smooth(17.35, 17.8, t));
   if (w <= 0) return k;
@@ -144,6 +147,26 @@ export const camAt = (t: number) => {
   let yaw = Math.atan2(at[1] - k.p.y, at[0] - k.p.x) * DEG;
   while (yaw - k.yaw > 180) yaw -= 360; while (yaw - k.yaw < -180) yaw += 360;
   k.yaw = yaw; k.pitch = Math.atan2(at[2] - k.p.z, Math.hypot(at[0] - k.p.x, at[1] - k.p.y)) * DEG;
+  return k;
+};
+/** the footsteps overhead (F): each step jolts the camera a little and shakes dust (or snow, outside) down */
+export const STEPS = [20.78, 21.42, 22.06, 22.7, 23.3, 23.75];
+export type DustBurst = {t: number; box: [number, number, number, number, number, number]; n: number; out: boolean};
+export const DUST: DustBurst[] = [
+  {t: 20.78, box: [-16.5, -16.15, 2.3, 5.7, 3.3, 4.5], n: 260, out: true},     // snow off the barn door lintel
+  {t: 21.42, box: [-9.5, -4.5, 2.0, 6.0, 3.3, 4.4], n: 280, out: false},       // the barn loft
+  {t: 22.06, box: [2.0, 6.5, 3.0, 5.5, 4.45, 4.85], n: 280, out: false},       // the kitchen ceiling
+  {t: 22.7, box: [4.5, 7.5, 3.2, 5.2, 4.45, 4.85], n: 300, out: false},
+  {t: 23.3, box: [5.0, 7.5, 2.6, 4.6, 4.45, 4.85], n: 320, out: false},
+  {t: 23.75, box: [5.2, 7.2, 2.6, 4.4, 4.45, 4.85], n: 320, out: false},
+];
+export const camAt = (t: number) => {
+  const k = camBase(t);
+  for (const t0 of STEPS) {
+    const a = t - t0; if (a < 0 || a > 0.45) continue;
+    const e = Math.exp(-a / 0.08) * Math.sin(a * Math.PI * 2 * 13);
+    k.p.z -= 0.014 * e; k.pitch += 0.45 * e; k.yaw += 0.15 * e;
+  }
   return k;
 };
 
