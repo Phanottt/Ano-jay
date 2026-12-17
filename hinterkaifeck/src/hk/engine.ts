@@ -7,9 +7,10 @@ import {makeGlow, makeMoon, makeSnow, makeStars} from './fx';
 import {buildGround, buildMountains, buildPrints, buildTrees, groundH, trailPrints} from './world/terrain';
 import {buildFarm, type FarmHandles} from './world/farm';
 import {Cutout} from './cast';
-import {drawAndreas, drawNeighbourMan, drawNeighbourWoman, drawWindowSilhouette, type View} from './chars/draw';
+import {Intruder3D} from './chars/intruder3d';
+import {drawAndreas, drawNeighbourMan, drawNeighbourWoman, type View} from './chars/draw';
 import {applyCam, type CamState} from './camera';
-import {andreasAt, camAt, dawnAt, gutterAt, kitchenLampAt, LOOP, nearAt, neighboursAt, printK, silhouetteAt, windowsAt} from './story';
+import {andreasAt, camAt, dawnAt, gutterAt, kitchenLampAt, LOOP, nearAt, neighboursAt, printK, intruderAt, windowsAt} from './story';
 import {clamp, smooth} from './math';
 
 const B2T = (x: number, y: number, z: number) => new THREE.Vector3(x, z, -y);
@@ -28,11 +29,11 @@ export function viewFor(face: number, p: [number, number, number], cam: THREE.Ve
 export class Engine {
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam: THREE.PerspectiveCamera; post: Post;
   W = new THREE.Group(); farm: FarmHandles; prints: ReturnType<typeof buildPrints>; nPrints: number;
-  snow = makeSnow(5200); stars = makeStars(170); moon = makeMoon(MOON_DIR, 0.06);
+  snow = makeSnow(7000); stars = makeStars(170); moon = makeMoon(MOON_DIR, 0.06);
   andreas = new Cutout({x0: -0.95, x1: 0.95, y0: -0.12, y1: 2.05}, 'andreas');
   man = new Cutout({x0: -0.85, x1: 0.85, y0: -0.12, y1: 1.9}, 'man', [0.36, 0.14]);
   woman = new Cutout({x0: -0.6, x1: 0.6, y0: -0.12, y1: 1.75}, 'woman', [0.32, 0.13]);
-  sil = new Cutout({x0: -0.45, x1: 0.45, y0: -0.02, y1: 0.95}, 'intruder', [0.01, 0.01]);
+  sil = new Intruder3D();
   glowL = makeGlow(P.amber, 0.5, 0.34, 0.15); glowK = makeGlow(P.amber, 0.34, 0.32, 0.14);
   glowS = makeGlow(P.amber, 0.62, 0.22, 0.1); glowN = makeGlow(P.amber, 0.55, 0.34, 0.15);
   bgNight = new THREE.Color(P.navy); bgDawn = new THREE.Color(P.dawnSky);
@@ -55,7 +56,6 @@ export class Engine {
     // sky and weather
     this.scene.add(this.stars.obj, this.moon.obj, this.snow.obj);
     for (const c of [this.andreas, this.man, this.woman, this.sil]) c.addTo(this.scene);
-    this.sil.forceT = true; this.sil.mesh.renderOrder = 7; this.sil.shadow.obj.visible = false;
     for (const g of [this.glowL, this.glowK, this.glowS, this.glowN]) this.scene.add(g.obj);
   }
 
@@ -138,8 +138,17 @@ export class Engine {
     this.glowN.set(this.farm.neighLamp, cam, nb.lit ? 1 : 0);
 
     // ---- the intruder at the kitchen window
-    if (silhouetteAt(t)) {
-      this.sil.update(B2T(5.02, 8.16, 0.98), cam, this.h, (c) => drawWindowSilhouette(c, 0.24), {shadow: 0, yaw: 0});
+    const ip = intruderAt(t);
+    if (ip.show) {
+      const gz = groundH(ip.x, ip.y);
+      // look: body and head turn from the walking heading toward the passing camera
+      const cx = cam.position.x, cy = -cam.position.z;
+      const toCam = (Math.atan2(cy - ip.y, cx - ip.x) * 180) / Math.PI;
+      let dl = toCam - ip.face; dl = ((dl + 540) % 360) - 180;
+      const bodyDeg = ip.face + dl * 0.45 * ip.look, headDeg = dl * 0.55 * ip.look;
+      const a = (bodyDeg * Math.PI) / 180;
+      this.sil.update(B2T(ip.x, ip.y, gz), Math.atan2(Math.cos(a), -Math.sin(a)),
+        {walk: ip.walk, phase: ip.phase, tilt: ip.tilt, lean: ip.lean, look: (headDeg * Math.PI) / 180, watch: ip.watch, breath: ip.breath});
     } else this.sil.hide();
 
     // ---- small glows: the table lamp and the stove mouth (hidden by walls when we are outside)

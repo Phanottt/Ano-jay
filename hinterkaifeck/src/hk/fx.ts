@@ -9,7 +9,9 @@ export function makeSnow(count = 5200, box = new THREE.Vector3(70, 46, 70)) {
   const r = rng(7), pos = new Float32Array(count * 3), seed = new Float32Array(count * 4);
   for (let i = 0; i < count; i++) {
     pos.set([r(), r(), r()], i * 3);
-    seed.set([(r() < 0.3 ? 2 : 1) * box.y / 52, r() * 6.283, 0.035 + Math.pow(r(), 2.2) * 0.075, r()], i * 4);
+    // three layers: fine powder, ordinary flakes and a few big soft clumps that drift more
+    const L = r(), size = L < 0.62 ? 0.022 + r() * 0.03 : L < 0.95 ? 0.05 + Math.pow(r(), 1.6) * 0.05 : 0.11 + r() * 0.08;
+    seed.set([(r() < 0.3 ? 2 : 1) * box.y / 52, r() * 6.283, size, r()], i * 4);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -20,13 +22,15 @@ export function makeSnow(count = 5200, box = new THREE.Vector3(70, 46, 70)) {
         new THREE.Vector4(-40.05, 0, -8.05, -31.95), new THREE.Vector4(6.8, 0.05, 0, 0)]}, uAlpha: {value: 1}},
     vertexShader: /* glsl */ `
       attribute vec4 seed; uniform float uT; uniform vec3 uCam; uniform vec3 uBox; uniform float uPx; uniform vec4 uIndoor[4];
-      varying float vA;
+      varying float vA; varying float vPx; varying float vSeed;
       void main(){
         vec3 p = position * uBox;
+        vSeed = seed.w;
         // every flake falls a whole number of box heights per loop, so the last frame flows into the first
         p.y -= uT * seed.x;
-        p.x += sin(uT * 0.24166 * 2.0 + seed.y) * 0.5;
-        p.z += sin(uT * 0.24166 * 3.0 + seed.y * 1.7) * 0.3;
+        float big = smoothstep(0.09, 0.14, seed.z);
+        p.x += sin(uT * 0.24166 * 2.0 + seed.y) * (0.5 + 0.5 * big) + sin(uT * 0.24166 * 9.0 + seed.y * 3.1) * 0.12 * big;
+        p.z += sin(uT * 0.24166 * 3.0 + seed.y * 1.7) * 0.3 + cos(uT * 0.24166 * 9.0 + seed.y * 3.1) * 0.12 * big;
         p = mod(p - uCam + uBox * 0.5, uBox) + uCam - uBox * 0.5;
         vA = 1.0;
         if (p.y < 0.0) vA = 0.0;
@@ -37,13 +41,21 @@ export function makeSnow(count = 5200, box = new THREE.Vector3(70, 46, 70)) {
         float d = -mv.z;
         float s = seed.z * projectionMatrix[1][1] * 960.0 * uPx / max(d, 0.01);
         vA *= smoothstep(0.6, 2.2, d) * (1.0 - smoothstep(uBox.x * 0.36, uBox.x * 0.5, d));
-        gl_PointSize = clamp(s, 1.6 * uPx, 9.0 * uPx);
+        vA *= 0.7 + 0.3 * seed.w;
+        gl_PointSize = clamp(s, 1.6 * uPx, 15.0 * uPx);
+        vPx = gl_PointSize;
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uCol; uniform float uAlpha; varying float vA;
+      uniform vec3 uCol; uniform float uAlpha; varying float vA; varying float vPx; varying float vSeed;
       void main(){ vec2 c = gl_PointCoord - 0.5; float r = length(c); if (r > 0.5 || vA < 0.01) discard;
-        float e = 1.0 - smoothstep(0.36, 0.5, r); gl_FragColor = vec4(uCol, e * vA * 0.92 * uAlpha); }`,
+        // big flakes are lumpy, soft-edged clumps with a brighter core; small ones stay round dots
+        float lump = vPx > 5.0 ? 0.07 * sin(atan(c.y, c.x) * 5.0 + vSeed * 40.0) + 0.04 * sin(atan(c.y, c.x) * 3.0 + vSeed * 17.0) : 0.0;
+        float rr = r / (1.0 + lump);
+        float soft = vPx > 5.0 ? 0.22 : 0.12;
+        float e = 1.0 - smoothstep(0.48 - soft, 0.48, rr);
+        float core = vPx > 5.0 ? 0.72 + 0.28 * (1.0 - smoothstep(0.0, 0.3, rr)) : 1.0;
+        gl_FragColor = vec4(uCol, e * core * vA * 0.92 * uAlpha); }`,
     transparent: true, depthWrite: false,
   });
   const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.renderOrder = 10;

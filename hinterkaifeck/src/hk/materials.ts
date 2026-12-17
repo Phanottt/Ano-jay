@@ -31,8 +31,14 @@ const VERT = /* glsl */ `
 varying vec3 vW;
 varying vec3 vV;
 varying vec2 vUv;
+#ifdef SNOWCAP
+attribute float aSnow; varying float vSnow;
+#endif
 void main() {
   vUv = uv;
+  #ifdef SNOWCAP
+    vSnow = aSnow;
+  #endif
   vec4 w = modelMatrix * vec4(position, 1.0);
   #ifdef USE_INSTANCING
     w = modelMatrix * instanceMatrix * vec4(position, 1.0);
@@ -53,6 +59,42 @@ uniform vec3 uFogCol; uniform vec3 uFog; uniform float uDawn; uniform vec3 uInk;
 uniform vec4 uLampP[MAX_LAMPS]; uniform vec4 uLampC[MAX_LAMPS]; uniform float uLampK[MAX_LAMPS];
 uniform float uZoneAmb[6]; uniform float uFlicker; uniform sampler2D map; uniform float uUseMap;
 varying vec3 vW; varying vec3 vV; varying vec2 vUv;
+#ifdef SNOWCAP
+varying float vSnow; uniform vec3 cSnowL; uniform vec3 cSnowS;
+#endif
+#ifdef SNOWFIELD
+float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + 1.0), f.x), f.y); }
+uniform vec3 cRipple;
+/** surface detail of the snowfield: wind-packed patches, broken wind ripples and a few glints, all fading with distance */
+vec3 snowDetail(vec3 col, vec3 lit, vec3 mid) {
+  vec2 q = vec2(vW.x, -vW.z);
+  float dist = length(vV);
+  // wind-packed patches: flat tone, large and soft-edged
+  float n = vn(q * 0.16) * 0.6 + vn(q * 0.7 + 7.1) * 0.4;
+  float pk = smoothstep(0.6, 0.63, n) * (1.0 - smoothstep(70.0, 220.0, dist));
+  col = mix(col, mid, 0.6 * pk);
+  // wind ripples: long thin broken lines across the wind
+  vec2 wd = normalize(vec2(0.86, 0.5));
+  float w = dot(q, wd) * 1.9 + vn(q * 0.3) * 2.6 + vn(q * 1.3) * 0.35;
+  float fw = fwidth(w);
+  float e = 0.5 - abs(fract(w) - 0.5);
+  float ln = 1.0 - smoothstep(0.05, 0.05 + fw * 1.3, e);
+  float brk = smoothstep(0.42, 0.58, vn(vec2(dot(q, vec2(-wd.y, wd.x)) * 0.55, floor(w) * 3.7)));
+  ln *= brk * (1.0 - smoothstep(0.18, 0.45, fw)) * (1.0 - smoothstep(10.0, 45.0, dist));
+  col = mix(col, cRipple, 0.42 * ln);
+  // glints: sparse, a pixel or two, near the camera only
+  vec2 cell = floor(q / 0.42); float r = h21(cell + 0.37);
+  if (r > 0.9) {
+    vec2 pt = (cell + 0.2 + 0.6 * vec2(h21(cell + 3.1), h21(cell + 5.7))) * 0.42;
+    float px = length(fwidth(q)) * 0.7, rad = max(0.008, px * 1.3);
+    float g = 1.0 - smoothstep(rad * 0.5, rad, length(q - pt));
+    col = mix(col, vec3(1.0), g * (1.0 - smoothstep(4.0, 22.0, dist)) * 0.9);
+  }
+  return col;
+}
+#endif
 
 vec3 dawnify(vec3 c) {
   float l = dot(c, vec3(0.299, 0.587, 0.114));
@@ -70,6 +112,12 @@ void main() {
     float ndl = dot(N, L);
     if (uBands > 2.5) col = ndl > uT2 ? cLit : (ndl > uT1 ? cMid : cShade);
     else col = ndl > uT1 ? cLit : cShade;
+    #ifdef SNOWCAP
+      if (vSnow > 0.5) col = ndl > uT1 - 0.3 ? cSnowL : cSnowS;
+    #endif
+    #ifdef SNOWFIELD
+      col = snowDetail(col, cLit, cMid);
+    #endif
     col *= tex;
     // lamplight: two flat bands per lamp, only inside the lamp's own zone, only on faces turned to it
     float lit = uZoneAmb[int(uZone + 0.5)];
@@ -106,6 +154,10 @@ export type ToonOpts = {
   lit: string; shade?: string; mid?: string; bands?: 2 | 3; t1?: number; t2?: number; zone?: number; emissive?: boolean;
   interior?: boolean; opacity?: number; side?: THREE.Side; fog?: boolean; lamps?: boolean; depthWrite?: boolean; offset?: number;
   map?: THREE.Texture;
+  /** per-vertex snow caps (attribute aSnow): lit and shade colours of the snow */
+  snowCap?: [string, string];
+  /** the snowfield's surface detail (ripples, packed patches, glints) */
+  snowField?: string;
 };
 
 export function toon(o: ToonOpts) {
@@ -124,6 +176,8 @@ export function toon(o: ToonOpts) {
     transparent: (o.opacity ?? 1) < 1,
     depthWrite: o.depthWrite ?? true,
   });
+  if (o.snowCap) { m.defines.SNOWCAP = ''; m.uniforms.cSnowL = {value: v3(o.snowCap[0])}; m.uniforms.cSnowS = {value: v3(o.snowCap[1])}; }
+  if (o.snowField) { m.defines.SNOWFIELD = ''; m.uniforms.cRipple = {value: v3(o.snowField)}; }
   if (o.offset) { m.polygonOffset = true; m.polygonOffsetFactor = -o.offset; m.polygonOffsetUnits = -o.offset * 2; }
   return m;
 }

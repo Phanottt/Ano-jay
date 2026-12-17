@@ -64,20 +64,49 @@ export function buildGround() {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
-  const m = mesh(g, {lit: P.snow, mid: P.snowMid, shade: P.snowShade, bands: 3, t2: 0.6, t1: 0.53}, 'line');
+  const m = mesh(g, {lit: P.snow, mid: P.snowMid, shade: P.snowShade, bands: 3, t2: 0.6, t1: 0.53, snowField: '#BBC7D8'}, 'line');
   m.userData.ground = true;
   return m;
 }
 
 // ---------------------------------------------------------------- trees
-function pineGeo() {
-  const parts: THREE.BufferGeometry[] = [];
-  const tiers = [[0.0, 0.62, 0.5], [0.34, 0.47, 0.42], [0.6, 0.31, 0.4]];   // base z (of 1), radius, height
-  for (const [z, r, h] of tiers) { const c = new THREE.ConeGeometry(r, h, 7, 1, false); c.rotateX(Math.PI / 2); c.translate(0, 0, z + h / 2 + 0.06); parts.push(c.toNonIndexed()); }
-  const tr = new THREE.CylinderGeometry(0.05, 0.07, 0.12, 5); tr.rotateX(Math.PI / 2); tr.translate(0, 0, 0.06); parts.push(tr.toNonIndexed());
-  for (const p of parts) { p.deleteAttribute('normal'); }
-  return mergeGeometries(parts, false) as THREE.BufferGeometry;
+/**
+ * a snowy pine (height 1, base radius ~0.62): stacked star-shaped tiers whose branch tips droop, each tier carrying a cap
+ * of snow with a ragged lower edge (attribute aSnow = 1 on the snow). `tiers` and `pts` set the detail level.
+ */
+function pineGeo(tiers: [number, number, number][], pts: number, seed: number) {
+  const R = rng(seed), pos: number[] = [], snow: number[] = [];
+  const tri = (a: number[], b: number[], c: number[], k: number) => { pos.push(...a, ...b, ...c); snow.push(k, k, k); };
+  tiers.forEach(([z0, r, h], ti) => {
+    const n = pts * 2, rot = R() * 6.283, apex = [0, 0, z0 + h];
+    const base: number[][] = [], cap: number[][] = [];
+    for (let i = 0; i < n; i++) {
+      const a = rot + (i / n) * Math.PI * 2, tip = i % 2 === 0;
+      const rr = r * (tip ? 1.0 + (R() - 0.5) * 0.16 : 0.66), zz = z0 + (tip ? -0.035 * (1 + R()) : 0.03);
+      base.push([Math.cos(a) * rr, Math.sin(a) * rr, zz]);
+      // the snow reaches further down on the branch tips than in the valleys: a ragged edge
+      const f = tip ? 0.5 + R() * 0.16 : 0.3 + R() * 0.1, top = ti === tiers.length - 1 ? 0.8 : 1;
+      cap.push([apex[0] + (base[i][0] - apex[0]) * f * top, apex[1] + (base[i][1] - apex[1]) * f * top, apex[2] + (zz - apex[2]) * f * top]);
+    }
+    const under = [0, 0, z0 + 0.05];
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      tri(apex, cap[i], cap[j], 1);
+      tri(cap[i], base[i], base[j], 0); tri(cap[i], base[j], cap[j], 0);
+      tri(under, base[j], base[i], 0);
+    }
+  });
+  const tr = new THREE.CylinderGeometry(0.05, 0.07, 0.12, 5); tr.rotateX(Math.PI / 2); tr.translate(0, 0, 0.06);
+  const tp = tr.toNonIndexed().getAttribute('position').array as Float32Array;
+  for (let i = 0; i < tp.length; i++) pos.push(tp[i]);
+  for (let i = 0; i < tp.length / 3; i++) snow.push(0);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aSnow', new THREE.Float32BufferAttribute(snow, 1));
+  return g;
 }
+const PINE_NEAR: [number, number, number][] = [[0.06, 0.64, 0.34], [0.25, 0.54, 0.31], [0.42, 0.44, 0.28], [0.58, 0.33, 0.25], [0.72, 0.21, 0.26]];
+const PINE_FAR: [number, number, number][] = [[0.06, 0.62, 0.44], [0.34, 0.47, 0.38], [0.6, 0.31, 0.38]];
 
 type Tree = {x: number; y: number; h: number; w: number; rot: number};
 export function buildTrees(scene: THREE.Object3D) {
@@ -106,21 +135,25 @@ export function buildTrees(scene: THREE.Object3D) {
   for (const [cx, cy, n] of [[-62, 58, 5], [58, 72, 4], [-95, 20, 6], [80, -30, 5], [-50, -55, 4], [40, -80, 6], [110, 40, 5], [-130, 80, 6]] as number[][]) {
     for (let k = 0; k < n; k++) { const s = 6 + R() * 6; add(cx + (R() - 0.5) * 16, cy + (R() - 0.5) * 12, s, s * 0.45); }
   }
-  const geo = pineGeo();
-  const mat = toon({lit: P.pine, shade: P.pineShade, t1: 0.12});
+  // two detail levels: the tree line and the field groups near the farm get 5 star tiers, the far ring 3
+  const geos = {near: [pineGeo(PINE_NEAR, 9, 5), pineGeo(PINE_NEAR, 8, 6)], far: [pineGeo(PINE_FAR, 7, 7)]};
+  const mat = toon({lit: P.pine, shade: P.pineShade, t1: 0.12, snowCap: ['#C3CFDF', '#5D6F8E']});
   // chunks of 80 m so the renderer can skip what is off screen
   const chunks = new Map<string, Tree[]>();
-  for (const t of trees) { const k = `${Math.floor(t.x / 80)},${Math.floor(t.y / 80)}`; if (!chunks.has(k)) chunks.set(k, []); chunks.get(k)!.push(t); }
+  const lod = (t: Tree) => (Math.hypot(t.x - 5, (t.y - 40) * 0.8) < 170 ? 'near' : 'far');
+  for (const t of trees) { const k = `${Math.floor(t.x / 80)},${Math.floor(t.y / 80)},${lod(t)},${t.rot > 3.14 ? 1 : 0}`; if (!chunks.has(k)) chunks.set(k, []); chunks.get(k)!.push(t); }
   const id = newId();
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3();
-  for (const list of chunks.values()) {
+  for (const [key, list] of chunks) {
+    const [, , lv, v] = key.split(','), near = lv === 'near';
+    const geo = near ? geos.near[+v] : geos.far[0];
     const im = new THREE.InstancedMesh(geo, mat, list.length);
     list.forEach((t, i) => {
       q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), t.rot); s.set(t.w * 1.0, t.w * 1.0, t.h);
       p.set(t.x, t.y, groundH(t.x, t.y) - 0.25); m4.compose(p, q, s); im.setMatrixAt(i, m4);
     });
     im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
-    ink(im, 'crease', id);
+    ink(im, near ? 'crease' : 'line', id);
     scene.add(im);
   }
   return trees.length;

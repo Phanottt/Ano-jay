@@ -319,6 +319,10 @@ def build_sfx():
     put(fx, 32.45, boom(64, 40, 1.6), 0.6)
     # I: the lamp gutters, the lens rushes the glass, out into the cold
     put(fx, 36.7, flutter(0.45), 0.25)
+    # the figure at the window turns and walks off: heavy steps in the snow, muffled by the glass, then close as we pass him
+    for t0, g in [(36.47, 0.3), (36.71, 0.34), (36.95, 0.3)]:
+        put(fx, t0, band(crunch(1.0, 0.2), 90, 1600), g)
+    put(fx, 37.33, crunch(1.0, 0.14), 0.2)
     put(fx, 36.62, whoosh(0.85, lo=160, hi=4000, peak=0.62, body=0.6), 0.85)
     # J: "dead", then the six windows go dark one by one, each a soft distant thud, a little lower each time
     put(fx, 41.08, boom(52, 34, 2.2), 0.5)

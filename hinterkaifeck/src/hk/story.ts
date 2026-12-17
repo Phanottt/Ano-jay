@@ -20,8 +20,8 @@ export const KEYS: Key[] = [
   {t: 7.98, p: [10.36, 20.2, 10.9], at: [9.25, 3.6, 5.4], mm: 28, stop: true},
   // C  whip round and down to knee height: the tree line on a long lens, the prints coming out of it (P1)
   {t: 8.34, p: [13.67, 23.6, 0.62], yaw: 89.6, pitch: 3, mm: 100, stop: true, spin: 1},
-  {t: 10.1, p: [13.67, 24.55, 0.64], yaw: 89.6, pitch: 3.2, mm: 100},
-  {t: 11.0, p: [13.67, 25.0, 0.65], yaw: 89.6, pitch: 3.3, mm: 100, stop: true},
+  {t: 10.1, p: [14.0, 24.85, 0.8], yaw: 89.2, pitch: 2.7, mm: 100},
+  {t: 11.0, p: [14.22, 25.3, 0.92], yaw: 89.0, pitch: 2.4, mm: 100, stop: true},
   // D  whip back to the farmstead (P3 wide, Andreas 200-300 px), slow push-in on him
   {t: 11.42, p: [18.0, 31.0, 3.8], at: [10.8, 15.0, 0.9], mm: 35, stop: true, spin: 1},
   {t: 12.9, p: [16.9, 27.4, 3.35], at: [10.9, 15.3, 1.0], mm: 35},
@@ -30,7 +30,7 @@ export const KEYS: Key[] = [
   // E  (16.2 .. 17.8 a tracking camera rides beside him, see trackCam) then arcs in behind him to the amber doorway
   {t: 17.75, p: [-22.4, 11.6, 2.4], at: [-29.4, 5.4, 1.3], mm: 35},
   {t: 18.6, p: [-21.8, 10.6, 2.7], at: [-32.2, 3.6, 0.85], mm: 45},
-  {t: 19.88, p: [-21.4, 10.6, 2.75], at: [-32.2, 3.6, 0.75], mm: 50, stop: true},
+  {t: 19.88, p: [-22.2, 10.05, 2.62], at: [-32.2, 3.6, 0.4], mm: 50, stop: true},
   // F  whip east across the dark field, through the west wall, the barn, into the kitchen; rise through the ceiling
   {t: 20.16, p: [-23.0, 4.5, 2.1], yaw: 0, pitch: -2, mm: 35, stop: true, spin: -1},
   {t: 21.0, p: [-19.2, 4.0, 2.15], yaw: 0, pitch: -2.5, mm: 35},
@@ -54,12 +54,12 @@ export const KEYS: Key[] = [
   {t: 31.75, p: [3.3, 0.85, 1.75], at: [0.5, 4.27, 0.62], mm: 50},        // pan left: he comes in from the left, at the hook
   {t: 32.15, p: [2.85, 2.2, 1.7], at: [0.75, 4.5, 1.0], mm: 50},
   {t: 32.6, p: [2.45, 3.95, 1.62], at: [0.75, 4.5, 1.42], mm: 50},
-  {t: 34.55, p: [2.16, 4.43, 1.52], at: [0.78, 4.58, 1.5], mm: 50},
+  {t: 34.55, p: [1.9, 4.47, 1.5], at: [0.78, 4.58, 1.5], mm: 50},
   // I  pan to the north window, dolly in on the silhouette at the glass, pass through the glass into the empty yard
   {t: 35.35, p: [2.6, 5.15, 1.68], at: [5.05, 8.0, 1.62], mm: 35},
   {t: 36.8, p: [4.32, 6.62, 1.66], at: [5.08, 8.0, 1.7], mm: 35},
   {t: 37.05, p: [5.0, 7.45, 1.84], at: [5.28, 9.4, 1.97], mm: 35},
-  {t: 37.4, p: [5.26, 8.7, 1.97], yaw: 88, pitch: 1, mm: 35},
+  {t: 37.4, p: [5.26, 8.7, 1.97], yaw: 81, pitch: -1, mm: 35},
   {t: 38.0, p: [5.6, 11.8, 2.5], yaw: 88, pitch: 1.5, mm: 28},
   // J  rise and turn back to the farm, pull away: six windows go dark one by one
   {t: 39.9, p: [6.4, 20.5, 8.6], at: [4.5, 4.5, 3.2], mm: 28, spin: 1},
@@ -235,7 +235,26 @@ export const printK = (i: number, n: number, t: number) => {
 };
 export const dawnAt = (t: number) => smooth(47.35, 48.9, t) * (1 - smooth(LOOP - 0.62, LOOP - 0.08, t));
 export const kitchenLampAt = (t: number) => (t >= DARK_AT[DARK_ORDER.indexOf(4)] ? smooth(LOOP - 0.62, LOOP - 0.08, t) : 1);
-/** the intruder at the kitchen window: still, never seen moving; gone while the camera rushes the glass */
-export const silhouetteAt = (t: number) => t > 35.05 && t < 36.86;
+/**
+ * the intruder outside the kitchen window: a whole 3D figure standing in the snow, 0.8 m off the wall. He is already
+ * there before the window comes into frame (31.5 .. 35.1 it is off screen), watches with the knife raised at his chest, a slow lean and a tilt of the hood,
+ * and as the lamp gutters he turns and walks off into the yard, north-east. The camera goes through the glass and passes
+ * him on his left: he has stopped, and his head and shoulders turn to follow it.
+ * face: Blender heading in degrees (0 east, -90 south = toward the window); look: 1 = head and body turn to the camera.
+ */
+export type Intruder = {show: boolean; x: number; y: number; face: number; walk: number; phase: number; tilt: number; lean: number; look: number; watch: number; breath: number};
+export const INTRUDER_X = 5.28, INTRUDER_Y = 8.9, INTRUDER_TO = [5.86, 10.25];
+export const intruderAt = (t: number): Intruder => {
+  const show = t > 32.0 && t < 38.4;
+  const k = smooth(36.42, 37.12, t), dx = INTRUDER_TO[0] - INTRUDER_X, dy = INTRUDER_TO[1] - INTRUDER_Y;
+  const turn = smooth(36.28, 36.55, t);
+  const walk = smooth(36.4, 36.56, t) * (1 - smooth(36.95, 37.15, t));
+  const watch = 1 - turn;
+  const tilt = watch * (0.06 + 0.2 * smooth(33.2, 35.9, t) + 0.03 * Math.sin(t * 1.3));
+  const lean = watch * (0.02 * Math.sin(t * 0.9 + 0.4) + 0.05 * smooth(34.8, 36.1, t));
+  const head = (Math.atan2(dy, dx) * 180) / Math.PI;
+  return {show, x: INTRUDER_X + dx * k, y: INTRUDER_Y + dy * k, face: lerp(-90, head, turn), walk, phase: (k * Math.hypot(dx, dy)) / 1.3,
+    tilt, lean, look: smooth(36.95, 37.25, t), watch, breath: t * 2.3};
+};
 /** a quick gutter of the kitchen lamp as the camera rushes the glass */
 export const gutterAt = (t: number) => 1 - 0.55 * smooth(36.72, 36.84, t) * (1 - smooth(36.95, 37.15, t));

@@ -362,11 +362,52 @@ export function drawNeighbourWoman(ctx: C, p: NPose) {
 }
 
 /** the intruder: one flat near-black shape, no outline, no face, no hat. Head tilted against the glass. */
-export function drawWindowSilhouette(ctx: C, tilt = 0.22) {
-  ctx.fillStyle = P.silhouette;
-  ctx.beginPath(); ctx.moveTo(-0.33, 0); ctx.bezierCurveTo(-0.33, 0.52, 0.33, 0.52, 0.33, 0); ctx.closePath(); ctx.fill();
-  ctx.save(); ctx.translate(0, 0.42); ctx.rotate(tilt);
-  ell(ctx, 0, 0.17, 0.118, 0.14); ctx.fill();
+export type IPose = {walk: number; phase: number; side: number; tilt: number; lean: number};
+export const I0: IPose = {walk: 0, phase: 0, side: 0, tilt: 0.22, lean: 0};
+/** the whole figure, feet on the ground (origin between the feet, metres, y up). side 0 = facing us, 1 = profile walking +x */
+export function drawIntruder(ctx: C, p: IPose = I0) {
+  ctx.fillStyle = P.silhouette; ctx.strokeStyle = P.silhouette; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const sd = p.side, sw = 1 - 0.42 * sd;                          // shoulders narrow as he turns
+  const ph = p.phase * Math.PI * 2, st = p.walk;
+  const bob = st * 0.02 * Math.abs(Math.sin(ph));
+  // legs: a stance from the front, a stride in profile
+  for (const k of [1, -1]) {
+    const sw2 = Math.sin(ph + (k > 0 ? 0 : Math.PI));
+    const hipX = k * 0.09 * (1 - sd), footX = hipX + st * sd * 0.26 * sw2 + k * 0.035 * (1 - sd);
+    const lift = st * Math.max(0, -Math.cos(ph + (k > 0 ? 0 : Math.PI))) * 0.07;
+    const knX = (hipX + footX) / 2 + st * sd * 0.05, knY = 0.36 + lift;
+    ctx.lineWidth = 0.13;
+    ctx.beginPath(); ctx.moveTo(hipX, 0.72 + bob); ctx.lineTo(knX, knY); ctx.lineTo(footX, 0.07 + lift); ctx.stroke();
+    ell(ctx, footX + 0.04 * sd, 0.045 + lift, 0.075 + 0.03 * sd, 0.05); ctx.fill();   // boot
+  }
+  ctx.save(); ctx.translate(0, 0.6 + bob); ctx.rotate(-p.lean - 0.06 * st * sd); ctx.translate(0, -0.6);
+  // long coat, shoulders to below the knee, flaring a little at the hem; swings with the stride
+  const hs = st * sd * 0.05 * Math.sin(ph);
+  ctx.beginPath();
+  ctx.moveTo(-0.25 * sw, 1.5);
+  ctx.bezierCurveTo(-0.29 * sw, 1.44, -0.25 * sw, 1.05, -0.22 * sw, 0.95);
+  ctx.lineTo(-0.29 * sw + hs, 0.5); ctx.quadraticCurveTo(0 + hs, 0.47, 0.29 * sw + hs, 0.5);
+  ctx.lineTo(0.22 * sw, 0.95);
+  ctx.bezierCurveTo(0.25 * sw, 1.05, 0.29 * sw, 1.44, 0.25 * sw, 1.5);
+  ctx.quadraticCurveTo(0, 1.6, -0.25 * sw, 1.5); ctx.closePath(); ctx.fill();
+  // arms hang close; in the stride they swing against the legs
+  for (const k of [1, -1]) {
+    const a = st * sd * 0.35 * Math.sin(ph + (k > 0 ? Math.PI : 0));
+    const sx = k * 0.24 * sw, sy = 1.46;
+    ctx.lineWidth = 0.1;
+    ctx.beginPath(); ctx.moveTo(sx, sy);
+    const ex = sx + k * 0.035 * (1 - sd) + Math.sin(a) * 0.3, ey = sy - Math.cos(a) * 0.3;
+    const hx = ex + Math.sin(a * 1.3) * 0.28 + k * 0.01, hy = ey - Math.cos(a * 1.3) * 0.28;
+    ctx.lineTo(ex, ey); ctx.lineTo(hx, hy); ctx.stroke();
+    ell(ctx, hx, hy - 0.02, 0.05, 0.06); ctx.fill();
+  }
+  // collar, neck and the head, tilted toward the glass
+  ctx.beginPath(); ctx.moveTo(-0.13 * sw, 1.5); ctx.lineTo(-0.1, 1.6); ctx.lineTo(0.1, 1.6); ctx.lineTo(0.13 * sw, 1.5); ctx.closePath(); ctx.fill();
+  ctx.save(); ctx.translate(0.02 * sd, 1.58); ctx.rotate(p.tilt);
   ctx.beginPath(); ctx.rect(-0.05, -0.02, 0.1, 0.1); ctx.fill();
+  ell(ctx, 0.015 * sd, 0.16, 0.112 + 0.01 * sd, 0.135); ctx.fill();
+  ctx.restore();
   ctx.restore();
 }
+/** the old bust (kept for the character sheet) is now the top of the whole figure */
+export function drawWindowSilhouette(ctx: C, tilt = 0.22) { drawIntruder(ctx, {...I0, tilt}); }
