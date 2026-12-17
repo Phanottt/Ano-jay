@@ -141,7 +141,8 @@ export function andreasAt(t: number): Who {
     if (t < 16.25) {
       pose.expr = t < 14.75 ? 'calm' : 'uneasy';
       // lantern lifts on "found them" (14.60): a pushed spring, not a sine
-      pose.lantern = clamp(stepResp(t - 14.55, 1.6, 0.62) * 0.62);
+      // ... and comes down after "snow." (16.14), before he turns at 16.25, so no raised arm swaps sides in the turn
+      pose.lantern = clamp(stepResp(t - 14.55, 1.6, 0.62) * 0.62) * (1 - smooth(15.95, 16.3, t));
       pose.look = [0.15 + 0.3 * smooth(14.6, 15.1, t), -0.7 + 0.45 * smooth(14.6, 15.2, t)];
       pose.headTilt = 0.08 * smooth(14.6, 15.2, t);
       const face = lerp(25, 14, smooth(12, 16, t));
@@ -151,7 +152,7 @@ export function andreasAt(t: number): Who {
     const sp = (walkS(t + 0.01) - walkS(t - 0.01)) / 0.02;
     pose.walk = clamp(sp / 1.2) * (sp > 4 ? 0.85 : 1);
     pose.phase = sp > 4 ? 0.25 : s / (2 * STRIDE);
-    pose.expr = 'uneasy'; pose.lantern = 0.62 * (1 - smooth(16.2, 16.6, t));
+    pose.expr = 'uneasy'; pose.lantern = 0.62 * (1 - smooth(15.95, 16.3, t));
     const hd = walkHeading(s);
     let face = t < 16.5 ? lerp(14, hd, smooth(16.15, 16.5, t)) : hd;
     face = lerp(face, -160, smooth(WALK_L - 0.45, WALK_L, s));   // settles to face the door (200 deg)

@@ -23,7 +23,8 @@ python3 scripts/kit_mix.py public/voice.wav public/music.wav public/sfx.wav 1560
 ```
 
 `scripts/vo_prepare.py` made `public/voice.wav`, `data/words.json` and `src/hk/vo.ts` from the read.
-Checks: `npx tsx scripts/gate.ts` (Andreas against the caption safe zones, every frame), `node scripts/stills.mjs Film out/check 600,1800`.
+Checks: `npx tsx scripts/gate.ts` (Andreas against the caption safe zones, every frame), `npx tsx scripts/jolt.ts` (one-frame camera
+jolts), `npx tsx scripts/views.ts` (his sprite view changes), `node scripts/stills.mjs Film out/check 600,1800` (stills).
 Story timing and the camera path are in `src/hk/story.ts`; the sets are in `src/hk/world/`, the characters in `src/hk/chars/draw.ts`.
 
 ## Where the script and the PDF disagree, and what was chosen
