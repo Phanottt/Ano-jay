@@ -14,4 +14,6 @@ export const Root: React.FC = () => (<>
   {(['all', 'andreas', 'man', 'woman', 'intruder'] as const).map((w) => (
     <Composition key={w} id={'Turn' + w[0].toUpperCase() + w.slice(1)} component={Turntable} durationInFrames={480} fps={FPS} width={1080} height={1920} defaultProps={{who: w}} />
   ))}
+  {/* the three faces close up, the expressions changing every 2 s (calm, uneasy, listening, frightened) */}
+  <Composition id="TurnFaces" component={Turntable} durationInFrames={480} fps={FPS} width={1920} height={1080} defaultProps={{who: 'faces' as const}} />
 </>);
