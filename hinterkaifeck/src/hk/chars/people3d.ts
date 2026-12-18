@@ -92,8 +92,8 @@ function bend(g: THREE.BufferGeometry, prof: [number, number][], zScale: number,
 }
 void onFront; void gridShapeOld;
 /** a head: an ellipsoid whose lower half can narrow towards the chin (taper 0 = plain ellipsoid). Pass phi to make a part of it. */
-function headGeo(rx: number, ry: number, rz: number, taper = 0, w = 28, h = 20, phiStart = 0, phiLen = Math.PI * 2) {
-  const g = new THREE.SphereGeometry(1, w, h, phiStart, phiLen); const pos = g.getAttribute('position') as THREE.BufferAttribute;
+function headGeo(rx: number, ry: number, rz: number, taper = 0, w = 28, h = 20, phiStart = 0, phiLen = Math.PI * 2, thStart = 0, thLen = Math.PI) {
+  const g = new THREE.SphereGeometry(1, w, h, phiStart, phiLen, thStart, thLen); const pos = g.getAttribute('position') as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) { const y = pos.getY(i), k = 1 - taper * Math.pow(Math.max(0, -y), 1.6);
     pos.setXYZ(i, pos.getX(i) * k * rx, y * ry, pos.getZ(i) * k * rz); }
   g.computeVertexNormals(); return g;
@@ -327,7 +327,7 @@ export class Andreas3D extends Figure3D {
     const headId = newId();
     this.part(this.head, headGeo(A.headR, A.headR * 1.05, A.headR * 0.94, 0.12), P.skin, {t1: -0.3}, 'line', headId);
     // grey-brown hair over the back of the skull, under the hat, skin only at the nape
-    const hair = new THREE.SphereGeometry(1, 24, 12, Math.PI, Math.PI, Math.PI * 0.18, Math.PI * 0.5); hair.scale(A.headR * 1.012, A.headR * 1.0, A.headR * 0.952);
+    const hair = headGeo(A.headR * 1.014, A.headR * 1.05 * 1.006, A.headR * 0.954, 0.12, 24, 12, Math.PI, Math.PI, Math.PI * 0.18, Math.PI * 0.5);
     this.part(this.head, hair, '#4F463C', {side: THREE.DoubleSide, t1: -0.3}, 'line', headId);
     for (const s of [-1, 1]) { const e = sph(0.042, 0.5, 1, 0.8, 10, 8); e.translate(s * 0.163, -0.005, -0.01); this.part(this.head, e, P.skin); }
     // a long nose (the model sheet's side view): a stretched drop, tipped down
