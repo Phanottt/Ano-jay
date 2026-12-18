@@ -103,11 +103,15 @@ export const MV = {
     return keys;
   },
   /** push through a wall, a floor or glass at a point: keys + the Melt that opens it round the lens just in time */
-  pushThrough(at: number, from: Eye, wall: V, to: Eye, o: O & {r?: number} = {}): {keys: Key[]; melt: Melt} {
+  /** through a wall, glass or floor. style 'melt' (default): also returns a melt region to add to MELTS (the airplane fade);
+   *  style 'phase': the lens just passes through (keep nearAt at 0.035 m while inside); the melt comes back with style 'phase', so it stays off */
+  pushThrough(at: number, from: Eye, wall: V, to: Eye, o: O & {r?: number; style?: 'melt' | 'phase'} = {}): {keys: Key[]; melt: Melt} {
     const dur = o.dur ?? 1, d0 = len(sub(wall, from.p)), d1 = len(sub(to.p, wall)), tw = at + (dur * d0) / (d0 + d1);
     return {keys: [{t: at, p: from.p, at: from.at, mm: from.mm ?? 35}, {t: at + dur, p: to.p, at: to.at, mm: to.mm ?? 35, stop: o.stop}],
-      melt: {c: wall, open: [tw - Math.max(0.3, dur * 0.45), tw - 0.02, o.r ?? 1.8], close: [tw + 0.25, tw + 0.55]}};
+      melt: {c: wall, open: [tw - Math.max(0.3, dur * 0.45), tw - 0.02, o.r ?? 1.8], close: [tw + 0.25, tw + 0.55], style: o.style ?? 'melt'}};
   },
+  /** the plain phase-through: the same move with no melt (the wall slices past the lens) */
+  phaseThrough(at: number, from: Eye, wall: V, to: Eye, o: O = {}): Key[] { return MV.pushThrough(at, from, wall, to, {...o, style: 'phase'}).keys; },
 };
 export type MoveName = keyof typeof MV;
 
@@ -120,10 +124,10 @@ export const MOVE_FOR_BEAT: Record<string, {moves: MoveName[]; note: string}> = 
   whoFoundIt: {moves: ['whipTo', 'orbitPush'], note: 'whip back to the person, push in as the line names them'},
   journey: {moves: ['fpvGlide', 'groundRise'], note: 'ride beside them; time-compress the middle'},
   witnesses: {moves: ['orbitPush', 'creep'], note: 'arc in behind the visitor to the people in the doorway'},
-  escalation: {moves: ['pushThrough', 'whipTo'], note: 'through walls (melt them open) toward the sound; shake on each step'},
+  escalation: {moves: ['pushThrough', 'phaseThrough', 'whipTo'], note: 'through walls toward the sound (melt them open, or phase straight through); shake on each step'},
   silence: {moves: ['creep', 'skyMatch'], note: 'a held look up while the ceiling melts open on the dark above'},
   smallObject: {moves: ['snapPush', 'revealPullback'], note: 'top-down on the object, then tilt to where it belongs'},
-  watcher: {moves: ['pushThrough', 'orbitPush'], note: 'dolly through the glass, pass the figure on its near side'},
+  watcher: {moves: ['pushThrough', 'phaseThrough', 'orbitPush'], note: 'dolly through the glass, pass the figure on its near side'},
   outcome: {moves: ['craneReveal', 'dronePush'], note: 'rise and pull away while the lights go out (implied, never shown)'},
   loop: {moves: ['dronePush'], note: 'end card high over the place, then dive back onto frame 0'},
 };

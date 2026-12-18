@@ -313,18 +313,30 @@ export const intruderAt = (t: number): Intruder => {
  * The radius is driven from LINEAR progress p and shaped slow-then-fast (r = rMax (0.55 p^1.6 + 0.45 p^6)): the edge visibly eats
  * into the wall first, then the rest goes in a few frames (what worked on the plane body).
  */
-export type Melt = {c: V; open: [number, number, number]; close: [number, number]};
+export type Melt = {c: V; open: [number, number, number]; close: [number, number]; style?: PassStyle};
+/**
+ * TWO WAYS THROUGH A WALL, both kept, pick per crossing:
+ *  'phase' — the lens simply passes through the surface (near clip 0.035 m inside, nearAt): the wall slices past in a frame
+ *            or two, the classic one-take "through the wall" move. Nothing on the set changes.
+ *  'melt'  — the airplane story's fade: the wall melts open around the lens first, then heals behind it (the lens still
+ *            passes the same way, so 'melt' = phase + dissolve).
+ * PASS_STYLE sets every crossing at once; 'each' uses each region's own `style` (default 'melt').
+ */
+export type PassStyle = 'phase' | 'melt';
+export const PASS_STYLE: PassStyle | 'each' = 'each';
+export const passStyleOf = (m: Melt): PassStyle => (PASS_STYLE === 'each' ? m.style ?? 'melt' : PASS_STYLE);
 export const MELTS: Melt[] = [
-  {c: [-16.0, 3.64, 2.14], open: [20.72, 21.19, 2.1], close: [21.55, 21.9]},     // 0: the barn's west gable (barn doors)
-  {c: [-0.12, 3.86, 2.0], open: [21.78, 22.1, 1.75], close: [22.32, 22.62]},     // 1: barn east wall / kitchen west wall
-  {c: [6.42, 3.46, 4.9], open: [23.9, 24.07, 1.45], close: [24.14, 24.42]},      // 2: kitchen ceiling / attic floor (the lens rises through)
-  {c: [6.2, 5.75, 4.8], open: [23.5, 23.98, 1.25], close: [24.16, 24.46]},       // 3: "right above him": the ceiling opens on the dark attic
+  // set style: 'phase' on any line to pass straight through that surface instead of melting it
+  {c: [-16.0, 3.64, 2.14], open: [20.72, 21.19, 2.1], close: [21.55, 21.9], style: 'melt'},     // 0: the barn's west gable (barn doors)
+  {c: [-0.12, 3.86, 2.0], open: [21.78, 22.1, 1.75], close: [22.32, 22.62], style: 'melt'},     // 1: barn east wall / kitchen west wall
+  {c: [6.42, 3.46, 4.9], open: [23.9, 24.07, 1.45], close: [24.14, 24.42], style: 'melt'},      // 2: kitchen ceiling / attic floor (the lens rises through)
+  {c: [6.2, 5.75, 4.8], open: [23.5, 23.98, 1.25], close: [24.16, 24.46], style: 'melt'},       // 3: "right above him": the ceiling opens on the dark attic
 ];
 const meltShape = (p: number) => 0.55 * Math.pow(p, 1.6) + 0.45 * Math.pow(p, 6);
 /** radius of each melt region at t (-1 = off) */
 export const meltAt = (t: number) => MELTS.map((m) => {
   const [a, b, rMax] = m.open, [c, d] = m.close;
-  if (t <= a || t >= d) return -1;
+  if (passStyleOf(m) === 'phase' || t <= a || t >= d) return -1;
   const r = rMax * meltShape(inv(a, b, t)) * (1 - smooth(c, d, t));
   return r > 0.002 ? r : -1;
 });

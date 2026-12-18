@@ -9,7 +9,7 @@ const sets: [string, ReturnType<typeof MV.creep>][] = [
   ['lowAngle', MV.lowAngle(0, [0, 0, 0], {az: -90, d: 3})], ['tiltPunch', MV.tiltPunch(0, e, [0, -2, 0])],
   ['groundRise', MV.groundRise(0, e, {p: [0, -20, 10], at: [0, 0, 1]})], ['dronePush', MV.dronePush(0, {p: [0, -40, 20], at: [0, 0, 0]}, {p: [0, -20, 15], at: [0, 0, 0]}, {dive: e})],
   ['craneDolly', MV.craneDolly(0, e, {p: [12, -12, 9], at: [0, 0, 1]})], ['skyMatch', MV.skyMatch(0, e)],
-  ['fpvGlide', MV.fpvGlide(0, [[0, 0, 0], [3, 1, 0], [6, 3, 0], [9, 6, 0]])], ['pushThrough', MV.pushThrough(0, e, [0, -3, 1.5], {p: [0, 1, 1.5], at: [0, 6, 1.2]}).keys],
+  ['fpvGlide', MV.fpvGlide(0, [[0, 0, 0], [3, 1, 0], [6, 3, 0], [9, 6, 0]])], ['pushThrough', MV.pushThrough(0, e, [0, -3, 1.5], {p: [0, 1, 1.5], at: [0, 6, 1.2]}).keys], ['phaseThrough', MV.phaseThrough(0, e, [0, -3, 1.5], {p: [0, 1, 1.5], at: [0, 6, 1.2]})],
 ];
 for (const [n, k] of sets) {
   ok(k.every((x, i) => i === 0 || x.t > k[i - 1].t), n + ': keys in time order');

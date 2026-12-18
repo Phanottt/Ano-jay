@@ -150,7 +150,7 @@ class FaceDecal {
       const ex = [-0.05, 0.05], ey = 0.014, wr = '#A27D60', fw = lw * 0.62;
       const scared = expr === 'frightened';
       // age lines (drawn first, so the brows sit on top)
-      curve(-0.055, scared ? 0.112 : 0.1, 0, scared ? 0.122 : 0.108, 0.055, scared ? 0.112 : 0.1, fw, wr); curve(-0.04, scared ? 0.128 : 0.117, 0, scared ? 0.136 : 0.124, 0.04, scared ? 0.128 : 0.117, fw, wr);
+      if (!scared) curve(-0.05, 0.08, 0, 0.087, 0.05, 0.08, fw, wr);
       c.strokeStyle = wr;
       for (const s of [-1, 1]) {
         const x = ex[(s + 1) / 2];
@@ -160,7 +160,7 @@ class FaceDecal {
         curve(s * 0.03, -0.036, s * 0.036, -0.046, s * 0.024, -0.05, fw, wr); // the nose wing
       }
       // age spots at the temple and forehead, grey stubble on the chin, the chin crease under the hidden mouth
-      spots([[-0.078, 0.078, 0.007], [-0.066, 0.092, 0.005], [0.072, 0.086, 0.006], [0.028, 0.104, 0.004]], 'rgba(160,112,80,0.45)');
+      spots([[-0.092, 0.06, 0.007], [-0.082, 0.074, 0.005], [0.09, 0.066, 0.006]], 'rgba(160,112,80,0.45)');
       for (let i = 0; i < 16; i++) { const a = i * 2.39996, r = 0.018 + (i % 5) * 0.009; dot(Math.cos(a) * r * 1.5, -0.142 + Math.sin(a) * r * 0.5, 0.0028, 'rgba(110,104,98,0.55)'); }
       curve(-0.024, -0.168, 0, -0.176, 0.024, -0.168, fw, wr);
       if (scared) {
@@ -364,11 +364,15 @@ export class Andreas3D extends Figure3D {
     for (const s of [-1, 1]) { const m = sph(0.05, 1, 0.38, 0.42, 14, 10); m.rotateZ(s * -0.22); m.translate(s * 0.04, -0.058, A.headR * 0.86); this.part(this.head, m, P.moustache, {}, 'line'); }
     this.face = new FaceDecal('andreas', A.headR, A.headR * 1.05, A.headR * 0.94, 0.12); this.head.add(this.face.mesh); this.adopt(this.face.mat);
     // the felt hat: domed crown, band, wide brim
-    const hat = new THREE.Group(); hat.position.set(0, 0.15, 0); this.head.add(hat);
-    const crown = lathe([[0.0, 0.0], [0.146, 0.0], [0.146, 0.06], [0.14, 0.12], [0.11, 0.175], [0.05, 0.195], [0.0, 0.198]], 0.92, 24);
+    // (model sheet: it sits DOWN on the head, the brim just above the brows; a low rounded crown a little narrower than the
+    //  head, a slim band, a brim about 1.4x the head's width)
+    const hat = new THREE.Group(); hat.position.set(0, 0.1, 0); this.head.add(hat);
+    const crown = lathe([[0.0, 0.0], [0.134, 0.0], [0.132, 0.05], [0.124, 0.096], [0.104, 0.124], [0.06, 0.137], [0.0, 0.14]], 0.93, 32);
     this.part(hat, crown, P.hat);
-    const band = new THREE.CylinderGeometry(0.149, 0.149, 0.05, 24, 1, true); band.scale(1, 1, 0.92); band.translate(0, 0.028, 0); this.part(hat, band, P.hatBand, {side: THREE.DoubleSide});
-    const brim = new THREE.CylinderGeometry(0.262, 0.262, 0.016, 32); brim.scale(1, 1, 0.9); brim.translate(0, -0.003, 0.01); this.part(hat, brim, P.hat);
+    const band = new THREE.CylinderGeometry(0.1365, 0.1365, 0.03, 32, 1, true); band.scale(1, 1, 0.93); band.translate(0, 0.017, 0); this.part(hat, band, P.hatBand, {side: THREE.DoubleSide});
+    // the brim: a thin disc whose edge turns down a touch (a felt brim, not a plate)
+    const brim = lathe([[0.0, -0.003], [0.198, -0.003], [0.218, -0.008], [0.226, -0.01], [0.222, -0.002], [0.2, 0.006], [0.0, 0.006]], 0.9, 40); // counter-clockwise, so both faces point out
+    brim.translate(0, -0.002, 0.006); this.part(hat, brim, P.hat);
     // arms: sleeve tubes, round hands
     for (const k of [1, -1]) {
       const s = new THREE.Group(); s.position.set(k * 0.222, A.shoulder, 0); this.torso.add(s);
