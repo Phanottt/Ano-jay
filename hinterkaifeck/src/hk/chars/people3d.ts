@@ -137,7 +137,13 @@ class FaceDecal {
       c.beginPath(); c.moveTo(x0 + nx * w / 2, y0 + ny * w / 2); c.quadraticCurveTo(mx + nx * w * 0.4, my + ny * w * 0.4, x1 + nx * w * 0.18, y1 + ny * w * 0.18);
       c.lineTo(x1 - nx * w * 0.18, y1 - ny * w * 0.18); c.quadraticCurveTo(mx - nx * w * 0.4, my - ny * w * 0.4, x0 - nx * w / 2, y0 - ny * w / 2);
       c.closePath(); c.fillStyle = col; c.fill(); };
-    const openMouth = (y: number, rx: number, ry: number) => { c.beginPath(); c.ellipse(0, y, rx, ry, 0, 0, Math.PI * 2); c.fillStyle = P.ink; c.fill(); };
+    const openMouth = (y: number, rx: number, ry: number, teeth = true) => { c.beginPath(); c.ellipse(0, y, rx, ry, 0, 0, Math.PI * 2); c.fillStyle = P.ink; c.fill();
+      if (!teeth) return; c.save(); c.clip(); c.fillStyle = P.button; c.fillRect(-rx, y + ry * 0.45, rx * 2, ry); // a row of top teeth
+      c.beginPath(); c.ellipse(0, y - ry * 0.75, rx * 0.6, ry * 0.4, 0, 0, Math.PI * 2); c.fillStyle = '#8E3E40'; c.fill(); c.restore(); }; // and the tongue
+    /** a pupil with a catchlight (the small white glint that makes an eye look alive) */
+    const eye = (x: number, y: number, r: number) => { dot(x, y, r); dot(x - r * 0.32, y + r * 0.36, r * 0.3, '#FFFFFF'); };
+    /** a few soft spots (freckles / age spots), fixed per face so they never crawl */
+    const spots = (pts: number[][], col: string) => { for (const [x, y, r] of pts) dot(x, y, r, col); };
     if (this.kind === 'andreas') {
       // ANDREAS, about 60: a long weathered face. Small deep-set eyes under heavy straight brows, bags under the eyes,
       // crow's feet, two forehead lines and cheek lines running down into the big moustache (the mouth hides under it).
@@ -149,15 +155,22 @@ class FaceDecal {
       for (const s of [-1, 1]) {
         const x = ex[(s + 1) / 2];
         L([x - 0.018, ey - 0.027, x + 0.002, ey - 0.032, x + 0.02, ey - 0.027], fw, wr); // the bag under the eye
-        L([x + s * 0.034, ey + 0.004, x + s * 0.048, ey + 0.012], fw, wr); L([x + s * 0.034, ey - 0.006, x + s * 0.049, ey - 0.012], fw, wr); // crow's feet
+        for (const k of [-1, 0, 1]) L([x + s * 0.034, ey + k * 0.007, x + s * 0.047, ey + k * 0.013], fw, wr); // crow's feet: three short fanning lines
         L([s * 0.03, -0.022, s * 0.056, -0.05, s * 0.07, -0.074], fw, wr); // cheek line into the moustache
+        curve(s * 0.03, -0.036, s * 0.036, -0.046, s * 0.024, -0.05, fw, wr); // the nose wing
       }
+      // age spots at the temple and forehead, grey stubble on the chin, the chin crease under the hidden mouth
+      spots([[-0.078, 0.078, 0.007], [-0.066, 0.092, 0.005], [0.072, 0.086, 0.006], [0.028, 0.104, 0.004]], 'rgba(160,112,80,0.45)');
+      for (let i = 0; i < 16; i++) { const a = i * 2.39996, r = 0.018 + (i % 5) * 0.009; dot(Math.cos(a) * r * 1.5, -0.142 + Math.sin(a) * r * 0.5, 0.0028, 'rgba(110,104,98,0.55)'); }
+      curve(-0.024, -0.168, 0, -0.176, 0.024, -0.168, fw, wr);
       if (scared) {
-        for (const x of ex) { eyeW(x, ey + 0.004, 0.029); dot(x + lx * 0.5, ey + 0.004 + ly * 0.5, 0.011); }
+        for (const x of ex) { eyeW(x, ey + 0.004, 0.029); eye(x + lx * 0.5, ey + 0.004 + ly * 0.5, 0.011); }
         brow(ex[0] - 0.006, ey + 0.068, ex[0] - 0.045, ey + 0.058, lw * 1.9, P.ink, 0.006); brow(ex[1] + 0.006, ey + 0.068, ex[1] + 0.045, ey + 0.058, lw * 1.9, P.ink, 0.006);
         openMouth(-0.11, 0.019, 0.028);
       } else {
-        for (const x of ex) dot(x + lx, ey + ly, 0.0155);
+        for (const x of ex) eye(x + lx, ey + ly, 0.0155);
+        // heavy upper lids: an old man's hooded eyes
+        for (const s of [-1, 1]) { const x = ex[(s + 1) / 2]; curve(x - s * 0.02, ey + 0.016, x, ey + 0.027, x + s * 0.024, ey + 0.012, lw * 0.75); }
         if (expr === 'calm') { brow(ex[0] + 0.024, ey + 0.04, ex[0] - 0.042, ey + 0.038, lw * 2.1); brow(ex[1] - 0.024, ey + 0.04, ex[1] + 0.042, ey + 0.038, lw * 2.1); }
         else if (expr === 'uneasy') { brow(ex[0] + 0.024, ey + 0.05, ex[0] - 0.042, ey + 0.032, lw * 2.1); brow(ex[1] - 0.024, ey + 0.05, ex[1] + 0.042, ey + 0.032, lw * 2.1);
           c.beginPath(); c.moveTo(-0.03, -0.1); c.quadraticCurveTo(-0.015, -0.086, 0, -0.102); c.quadraticCurveTo(0.015, -0.118, 0.03, -0.102); c.lineWidth = lw * 0.95; c.strokeStyle = P.ink; c.stroke(); }
@@ -168,15 +181,20 @@ class FaceDecal {
       // big ruddy cheeks above the beard (the bulb nose and the beard are 3D), a small mouth in the beard.
       const gx = glance * 0.016, ey = 0.034, ex = [-0.058, 0.058], bc = '#7E776C', cheek = 'rgba(214,120,100,0.55)';
       for (const s of [-1, 1]) { c.beginPath(); c.ellipse(s * 0.092, -0.022, 0.034, 0.024, 0, 0, Math.PI * 2); c.fillStyle = cheek; c.fill(); }
+      // freckles over the ruddy cheeks, one weathered forehead line, the lower lip under the mouth
+      spots([[-0.104, -0.012, 0.004], [-0.088, -0.03, 0.0035], [-0.076, -0.014, 0.003], [0.1, -0.016, 0.004], [0.084, -0.032, 0.0035], [0.074, -0.012, 0.003]], 'rgba(150,80,60,0.55)');
+      curve(-0.06, 0.112, 0, 0.122, 0.06, 0.112, lw * 0.6, '#B07E62');
+      curve(-0.014, -0.099, 0, -0.104, 0.014, -0.099, lw * 0.55, '#8A6A58');
+      for (const s of [-1, 1]) curve(s * 0.024, -0.034, s * 0.04, -0.048, s * 0.034, -0.062, lw * 0.6, '#B07E62'); // the smile folds beside the nose
       const bushy = (s: number, yIn: number, yOut: number) => { const x0 = s * 0.03, x1 = s * 0.098;
         brow(x0, yIn, x1, yOut, lw * 2.4, bc, 0.01);
         for (let k = 0; k < 3; k++) { const u = 0.2 + k * 0.3, x = x0 + (x1 - x0) * u, y = yIn + (yOut - yIn) * u + 0.012; L([x, y, x + s * 0.012, y + 0.008], lw * 0.7, bc); } };
       if (expr === 'frightened') {
-        for (const x of ex) { eyeW(x, ey, 0.026); dot(x, ey, 0.01); }
+        for (const x of ex) { eyeW(x, ey, 0.026); eye(x, ey, 0.01); }
         bushy(-1, ey + 0.068, ey + 0.058); bushy(1, ey + 0.068, ey + 0.058);
         openMouth(-0.078, 0.016, 0.022);
       } else {
-        for (const x of ex) dot(x + gx + lx, ey + ly, 0.0145);
+        for (const x of ex) eye(x + gx + lx, ey + ly, 0.0145);
         if (expr === 'calm') { // smiling eyes: a lower lid arc and a crinkle at the outer corner
           for (const s of [-1, 1]) { const x = ex[(s + 1) / 2]; curve(x - 0.02, ey - 0.016, x, ey - 0.028, x + 0.02, ey - 0.016, lw * 0.7); L([x + s * 0.03, ey - 0.004, x + s * 0.042, ey - 0.012], lw * 0.6); }
           bushy(-1, ey + 0.042, ey + 0.05); bushy(1, ey + 0.042, ey + 0.05);
@@ -184,7 +202,7 @@ class FaceDecal {
         } else if (expr === 'uneasy') {
           bushy(-1, ey + 0.058, ey + 0.036); bushy(1, ey + 0.058, ey + 0.036);
           c.beginPath(); c.moveTo(-0.026, -0.076); c.quadraticCurveTo(-0.013, -0.064, 0, -0.076); c.quadraticCurveTo(0.013, -0.088, 0.026, -0.076); c.lineWidth = lw * 0.85; c.strokeStyle = P.ink; c.stroke();
-        } else { bushy(-1, ey + 0.044, ey + 0.046); bushy(1, ey + 0.05, ey + 0.068); openMouth(-0.076, 0.01, 0.011); }
+        } else { bushy(-1, ey + 0.044, ey + 0.046); bushy(1, ey + 0.05, ey + 0.068); openMouth(-0.076, 0.01, 0.011, false); }
       }
     } else {
       // THE NEIGHBOUR WOMAN: a narrow oval face with a pointed chin. Dark hair parted in the middle under the scarf,
@@ -193,16 +211,24 @@ class FaceDecal {
       c.beginPath(); c.moveTo(-0.11, 0.098); c.lineTo(0.11, 0.098); c.lineTo(0.1, 0.07); c.quadraticCurveTo(0.05, 0.062, 0.006, 0.088);
       c.lineTo(-0.006, 0.088); c.quadraticCurveTo(-0.05, 0.062, -0.1, 0.07); c.closePath(); c.fillStyle = hc; c.fill(); c.lineWidth = lw * 0.6; c.strokeStyle = P.ink; c.stroke();
       for (const s of [-1, 1]) dot(s * 0.07, -0.038, 0.021, P.blush);
+      // light freckles over the nose, the dip above the lip, a beauty mark
+      spots([[-0.03, -0.02, 0.003], [-0.02, -0.03, 0.0025], [0.022, -0.028, 0.003], [0.032, -0.018, 0.0025], [-0.008, -0.012, 0.0022]], 'rgba(170,100,80,0.5)');
+      L([-0.005, -0.044, -0.004, -0.056], lw * 0.4, '#C49A80'); L([0.005, -0.044, 0.004, -0.056], lw * 0.4, '#C49A80');
+      dot(0.05, -0.084, 0.0042, '#6B4632');
       const lid = (x: number, s: number, up = 0) => { curve(x - 0.017, ey + 0.008 + up, x, ey + 0.02 + up, x + 0.017, ey + 0.008 + up, lw * 0.75);
         L([x + s * 0.017, ey + 0.008 + up, x + s * 0.026, ey + 0.016 + up], lw * 0.65); };
       const arch = (s: number, lift: number, inner = 0) => curve(s * 0.022, ey + 0.036 + lift + inner, s * 0.046, ey + 0.05 + lift, s * 0.07, ey + 0.036 + lift, lw * 0.62);
       if (expr === 'frightened') {
-        for (const s of [-1, 1]) { const x = ex[(s + 1) / 2]; eyeW(x, ey, 0.024); dot(x, ey, 0.009); L([x + s * 0.02, ey + 0.016, x + s * 0.03, ey + 0.026], lw * 0.65); arch(s, 0.022); }
+        for (const s of [-1, 1]) { const x = ex[(s + 1) / 2]; eyeW(x, ey, 0.024); eye(x, ey, 0.009); L([x + s * 0.02, ey + 0.016, x + s * 0.03, ey + 0.026], lw * 0.65); arch(s, 0.022); }
         c.beginPath(); c.ellipse(0, -0.07, 0.014, 0.02, 0, 0, Math.PI * 2); c.fillStyle = P.ink; c.fill(); c.lineWidth = lw * 0.6; c.strokeStyle = lip; c.stroke();
       } else {
-        for (const s of [-1, 1]) { const x = ex[(s + 1) / 2]; dot(x + gx + lx, ey + ly - 0.002, 0.0135); lid(x, s); }
+        for (const s of [-1, 1]) { const x = ex[(s + 1) / 2]; eye(x + gx + lx, ey + ly - 0.002, 0.0135); lid(x, s);
+          curve(x - 0.014, ey - 0.016, x, ey - 0.021, x + 0.014, ey - 0.016, lw * 0.45, '#A9826C'); // the lower lid
+          curve(x - 0.016, ey + 0.026, x, ey + 0.034, x + 0.018, ey + 0.024, lw * 0.45, '#A9826C'); } // the lid crease
         if (expr === 'calm') { arch(-1, 0); arch(1, 0);
-          c.beginPath(); c.moveTo(-0.022, -0.064); c.quadraticCurveTo(0, -0.058, 0.022, -0.064); c.quadraticCurveTo(0, -0.084, -0.022, -0.064); c.fillStyle = lip; c.fill(); c.lineWidth = lw * 0.6; c.strokeStyle = P.ink; c.stroke(); }
+          c.beginPath(); c.moveTo(-0.022, -0.064); c.quadraticCurveTo(-0.01, -0.056, 0, -0.06); c.quadraticCurveTo(0.01, -0.056, 0.022, -0.064); c.quadraticCurveTo(0, -0.084, -0.022, -0.064);
+          c.fillStyle = lip; c.fill(); c.lineWidth = lw * 0.6; c.strokeStyle = P.ink; c.stroke();
+          curve(-0.018, -0.065, 0, -0.069, 0.018, -0.065, lw * 0.45, '#7E3036'); dot(0.006, -0.073, 0.003, 'rgba(255,220,220,0.8)'); }
         else if (expr === 'uneasy') { arch(-1, 0.004, -0.008); arch(1, 0.004, -0.008);
           c.beginPath(); c.moveTo(-0.024, -0.07); c.quadraticCurveTo(-0.012, -0.058, 0, -0.07); c.quadraticCurveTo(0.012, -0.082, 0.024, -0.07); c.lineWidth = lw * 0.85; c.strokeStyle = lip; c.stroke(); }
         else { arch(-1, 0); arch(1, 0.008);
@@ -330,6 +356,8 @@ export class Andreas3D extends Figure3D {
     const hair = headGeo(A.headR * 1.014, A.headR * 1.05 * 1.006, A.headR * 0.954, 0.12, 24, 12, Math.PI, Math.PI, Math.PI * 0.18, Math.PI * 0.5);
     this.part(this.head, hair, '#4F463C', {side: THREE.DoubleSide, t1: -0.3}, 'line', headId);
     for (const s of [-1, 1]) { const e = sph(0.042, 0.5, 1, 0.8, 10, 8); e.translate(s * 0.163, -0.005, -0.01); this.part(this.head, e, P.skin); }
+    // the inner ear: a shallow darker bowl inside each ear, outlined
+    for (const s of [-1, 1]) { const e = sph(0.042, 0.16, 0.62, 0.48, 10, 8); e.translate(s * 0.18, -0.006, -0.004); this.part(this.head, e, '#C99C7C'); }
     // a long nose (the model sheet's side view): a stretched drop, tipped down
     const nose = sph(0.021, 0.82, 1, 2.1, 14, 10); nose.rotateX(0.32); nose.translate(0, -0.024, A.headR * 0.94 + 0.012); this.part(this.head, nose, P.skin);
     // the moustache: two soft lobes under the nose
@@ -430,6 +458,7 @@ export class NeighbourMan3D extends Figure3D {
     const MAN = {rx: 0.18, ry: 0.172, rz: 0.156};
     this.part(this.head, headGeo(MAN.rx, MAN.ry, MAN.rz, -0.06), MAN_SKIN, {t1: -0.3});
     for (const s of [-1, 1]) { const e = sph(0.04, 0.55, 1, 0.8, 10, 8); e.translate(s * 0.176, 0, -0.01); this.part(this.head, e, MAN_SKIN); }
+    for (const s of [-1, 1]) { const e = sph(0.04, 0.17, 0.62, 0.48, 10, 8); e.translate(s * 0.194, -0.002, -0.004); this.part(this.head, e, '#C9977A'); }
     // the beard: a shell round the jaw, front and sides, below the cheekbones
     // its top edge is low at the front (the mouth shows above it) and climbs at the sides into sideburns up to the ears
     const beard = new THREE.SphereGeometry(1, 32, 18, -0.25, Math.PI + 0.5, Math.PI * 0.66, Math.PI * 0.3);
