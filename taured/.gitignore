@@ -5,3 +5,5 @@ public/music.wav
 public/sfx.wav
 public/mix_tp.wav
 final/qa/
+# rendered videos (513 MB master, ~90 MB web copy): GitHub rejects them; rebuild with scripts/encode.sh / encode_web.sh
+final/*.mp4

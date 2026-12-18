@@ -4,7 +4,7 @@
 customs desk. Built on the Tiny Plots storybook-shorts kit (`kits/`, the Hinterkaifeck film), with all-new sets, cast, camera and sound.
 Script, beats and facts: `reference/SCRIPT_AND_VO.md`; cast: `reference/CAST.md`; voice: the ElevenLabs read (`data/vo_elevenlabs.mp3`).
 
-Deliverable: `final/man_from_taured.mp4` (H.264 tagged BT.709, AAC 256k 48 kHz, -14.5 LUFS, true peak below -1 dBTP).
+Deliverables: `final/man_from_taured.mp4`, the CRF 17 master (about 513 MB, rebuilt with `scripts/encode.sh`), and `final/man_from_taured_web.mp4`, a 2-pass encode of about 90 MB (`scripts/encode_web.sh`). Neither is in git: GitHub rejects files this size. Both are H.264 tagged BT.709 with AAC at 48 kHz, -14.5 LUFS and a true peak of -1.5 dBTP.
 
 ## What is on screen
 
@@ -32,7 +32,8 @@ One world, crossed by the camera without cuts:
 npm ci
 node scripts/render.mjs bundle                                            # out/bundle_film
 for k in 0 1 2 3; do node scripts/render.mjs $k 4 60 & done; wait         # out/frames/f0000.jpg ... f5159.jpg (resumable)
-bash scripts/encode.sh                                                    # final/man_from_taured.mp4
+bash scripts/encode.sh                                                    # final/man_from_taured.mp4 (master)
+bash scripts/encode_web.sh                                                # final/man_from_taured_web.mp4 (~90 MB)
 ```
 
 Audio (Python 3 with numpy, scipy, soundfile, pyloudnorm):
