@@ -1,0 +1,59 @@
+# The Man from Taured: animated short
+
+9:16 (1080x1920), 60 fps, 86.0 s, one continuous camera take that loops: the last frame matches frame 0, the passport on the
+customs desk. Built on the Tiny Plots storybook-shorts kit (`kits/`, the Hinterkaifeck film), with all-new sets, cast, camera and sound.
+Script, beats and facts: `reference/SCRIPT_AND_VO.md`; cast: `reference/CAST.md`; voice: the ElevenLabs read (`data/vo_elevenlabs.mp3`).
+
+Deliverable: `final/man_from_taured.mp4` (H.264 tagged BT.709, AAC 256k 48 kHz, -14.5 LUFS, true peak below -1 dBTP).
+
+## What is on screen
+
+One world, crossed by the camera without cuts:
+- **Customs hall, Tokyo airport 1954**: a coffered hall with tall windows, three booths with desk lamps, queue ropes,
+  benches, luggage, pendant lamps, ceiling fans, signs (税関 / 到着), a departures board. Outside are the apron, a parked
+  four-engine airliner, the runway lights, hangars and a control tower. A second plane lands on "Haneda" and takes off on "deported".
+- **The city and the hotel**: streets with tram rails, lamps, telephone wires, parked cars and lit windows, Fuji on the
+  horizon. The hotel has one amber window high up, the room (bed, nightstand lamp, briefcase) and the corridor with the two guards.
+- **The police building**: the detective's office upstairs (desk, files, typewriter, cabinets, corkboard), the bank hall
+  downstairs (marble, teller grilles, a vault door) and the cell with its calendar.
+- **Props drawn in code**: the redrawn Taured passport (the drawn traveller in the photo box, born 11 SEP 88, a machine-readable
+  zone), the folding map with Andorra, the visa stamps ending in TOKYO, the police record, the homemade passport and checks,
+  the Japanese papers and the House of Commons page, the crossed-out wall card. No real photos or faces anywhere.
+- **Cast** (`src/tr/chars/cast3d.ts`): solid toon figures of the traveller, the customs officer, two guards and the
+  detective, each with an expression face. Arm reaches (the finger on Andorra, the passport across the counter, the checks
+  under the grille) are solved at start-up so the hands land on the props.
+- **Look**: flat two-tone toon shading, ink outlines, banded amber lamp pools, dawn grade for the morning beats, camera
+  motion blur on the whips. The "printed storybook" pass (wobble 2.2 px, blotch 11 %, grain 10 %, paper fibres, vignette)
+  re-seeds every 4 frames (`src/tr/post.ts`).
+
+## Rebuild
+
+```bash
+npm ci
+node scripts/render.mjs bundle                                            # out/bundle_film
+for k in 0 1 2 3; do node scripts/render.mjs $k 4 60 & done; wait         # out/frames/f0000.jpg ... f5159.jpg (resumable)
+bash scripts/encode.sh                                                    # final/man_from_taured.mp4
+```
+
+Audio (Python 3 with numpy, scipy, soundfile, pyloudnorm):
+
+```bash
+python3 scripts/sound.py public/music.wav public/sfx.wav                  # drone + music-box bed, places and effects (seeded)
+python3 scripts/kit_mix.py public/voice.wav public/music.wav public/sfx.wav 2580 --music -11 --sfx -7 --out public/mix.wav
+```
+
+`scripts/vo_prepare.py` made `public/voice.wav` and `src/tr/vo.ts` from the read, using word timings from faster-whisper
+(`data/whisper_words_raw.json`). It added a 0.9 s pause before "Empty." and set the total length to 86.0 s.
+Stills: `node scripts/stills.mjs Preview out/check 0,1200,3000 --rebundle`.
+The camera path, the actors and the prop timings are in `src/tr/story.ts`, the renderer in `src/tr/engine.ts`, the sets in
+`src/tr/world/`, and the titles and captions in `src/tr/Overlay.tsx`.
+
+## Choices
+
+- The hook follows option A of the beat sheet: the passport top-down on frame 0, its cover already swinging; TAURED CITIZEN
+  types in; the stamp drops and freezes on "doesn't exist"; then a whip up to the traveller.
+- Beat 3 ("T walks up to the desk") is played as a step up to the counter, because the hook already shows him there.
+- The ending plays the opening whip backwards: across the counter, he looks up into the lens, then the camera tilts down onto
+  the passport as its cover swings shut and open again, which is frame 0.
+- Titles sit in the top band and word-synced captions in the caption band. The cast stays out of both except in face close-ups.
+- The newspaper photo was left out, as asked. The English page shows only the heading and the one underlined word "Taured".
