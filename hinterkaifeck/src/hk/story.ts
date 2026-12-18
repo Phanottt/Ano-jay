@@ -7,6 +7,8 @@ import {TOTAL} from './vo';
 import {trailPrints} from './world/terrain';
 
 type V = [number, number, number];
+/** the cast: 'vol' = solid 3D figures (chars/people3d.ts), 'cut' = the flat 2D cut-outs (cast.ts + draw.ts) */
+export const CHAR_STYLE: 'vol' | 'cut' = 'vol';
 export const LOOP = TOTAL;            // 52.0 s; the last frame flows back into frame 0
 /** the hero print: the first one we see, 4.6 m from the back door; frame 0 looks straight down at it (toe to the top) */
 const PRINTS = trailPrints();
@@ -304,5 +306,27 @@ export const intruderAt = (t: number): Intruder => {
   return {show, x: INTRUDER_X + dx * k, y: INTRUDER_Y + dy * k, face: lerp(-90, head, turn), walk, phase: (k * Math.hypot(dx, dy)) / 1.3,
     tilt, lean, look: smooth(36.95, 37.25, t), watch, breath: t * 2.3};
 };
+/**
+ * MELT (the airplane story's radial dissolve): instead of flying through a wall, the wall melts open around the lens as it
+ * comes, from a point outward with a crumbly inked edge, and heals again once the camera has passed and looks away.
+ * region: which surfaces (materials flagged melt: [i] in world/farm.ts); c: centre (Blender coords); open/close: [t0, t1, rMax].
+ * The radius is driven from LINEAR progress p and shaped slow-then-fast (r = rMax (0.55 p^1.6 + 0.45 p^6)): the edge visibly eats
+ * into the wall first, then the rest goes in a few frames (what worked on the plane body).
+ */
+export type Melt = {c: V; open: [number, number, number]; close: [number, number]};
+export const MELTS: Melt[] = [
+  {c: [-16.0, 3.64, 2.14], open: [20.72, 21.19, 2.1], close: [21.55, 21.9]},     // 0: the barn's west gable (barn doors)
+  {c: [-0.12, 3.86, 2.0], open: [21.78, 22.1, 1.75], close: [22.32, 22.62]},     // 1: barn east wall / kitchen west wall
+  {c: [6.42, 3.46, 4.9], open: [23.9, 24.07, 1.45], close: [24.14, 24.42]},      // 2: kitchen ceiling / attic floor (the lens rises through)
+  {c: [6.2, 5.75, 4.8], open: [23.5, 23.98, 1.25], close: [24.16, 24.46]},       // 3: "right above him": the ceiling opens on the dark attic
+];
+const meltShape = (p: number) => 0.55 * Math.pow(p, 1.6) + 0.45 * Math.pow(p, 6);
+/** radius of each melt region at t (-1 = off) */
+export const meltAt = (t: number) => MELTS.map((m) => {
+  const [a, b, rMax] = m.open, [c, d] = m.close;
+  if (t <= a || t >= d) return -1;
+  const r = rMax * meltShape(inv(a, b, t)) * (1 - smooth(c, d, t));
+  return r > 0.002 ? r : -1;
+});
 /** a quick gutter of the kitchen lamp as the camera rushes the glass */
 export const gutterAt = (t: number) => 1 - 0.55 * smooth(36.72, 36.84, t) * (1 - smooth(36.95, 37.15, t));

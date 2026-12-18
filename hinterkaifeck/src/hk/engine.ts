@@ -8,9 +8,10 @@ import {buildGround, buildMountains, buildPrints, buildTrees, groundH, trailPrin
 import {buildFarm, type FarmHandles} from './world/farm';
 import {Cutout} from './cast';
 import {Intruder3D} from './chars/intruder3d';
+import {Andreas3D, NeighbourMan3D, NeighbourWoman3D} from './chars/people3d';
 import {drawAndreas, drawNeighbourMan, drawNeighbourWoman, type View} from './chars/draw';
 import {applyCam, type CamState} from './camera';
-import {DUST, andreasAt, camAt, dawnAt, gutterAt, kitchenLampAt, LOOP, nearAt, neighboursAt, printK, intruderAt, windowsAt, backDoorAt} from './story';
+import {DUST, andreasAt, camAt, dawnAt, gutterAt, kitchenLampAt, LOOP, nearAt, neighboursAt, printK, intruderAt, windowsAt, backDoorAt, MELTS, meltAt, CHAR_STYLE} from './story';
 import {clamp, smooth} from './math';
 
 const B2T = (x: number, y: number, z: number) => new THREE.Vector3(x, z, -y);
@@ -34,6 +35,7 @@ export class Engine {
   man = new Cutout({x0: -0.85, x1: 0.85, y0: -0.12, y1: 1.9}, 'man', [0.36, 0.14]);
   woman = new Cutout({x0: -0.6, x1: 0.6, y0: -0.12, y1: 1.75}, 'woman', [0.32, 0.13]);
   sil = new Intruder3D();
+  andreas3 = new Andreas3D(); man3 = new NeighbourMan3D(); woman3 = new NeighbourWoman3D();
   glowL = makeGlow(P.amber, 0.5, 0.34, 0.15); glowK = makeGlow(P.amber, 0.34, 0.32, 0.14);
   glowS = makeGlow(P.amber, 0.62, 0.22, 0.1); glowN = makeGlow(P.amber, 0.55, 0.34, 0.15);
   bgNight = new THREE.Color(P.navy); bgDawn = new THREE.Color(P.dawnSky);
@@ -55,7 +57,7 @@ export class Engine {
     this.W.updateMatrixWorld(true);
     // sky and weather
     this.scene.add(this.stars.obj, this.moon.obj, this.snow.obj, this.dust.obj);
-    for (const c of [this.andreas, this.man, this.woman, this.sil]) c.addTo(this.scene);
+    for (const c of [this.andreas, this.man, this.woman, this.sil, this.andreas3, this.man3, this.woman3]) c.addTo(this.scene);
     for (const g of [this.glowL, this.glowK, this.glowS, this.glowN]) this.scene.add(g.obj);
   }
 
@@ -88,6 +90,8 @@ export class Engine {
     // ---- dawn and the loop
     const dawn = dawnAt(t);
     U.uDawn.value = dawn;
+    // ---- melts (walls dissolving open round the lens)
+    meltAt(t).forEach((r, i) => { const c = MELTS[i].c; U.uMeltC.value[i].set(c[0], c[2], -c[1], r); });
     (this.scene.background as THREE.Color).copy(this.bgNight).lerp(this.bgDawn, dawn);
     U.uFogCol.value.set(...hex(P.navy)).lerp(new THREE.Vector3(...hex(P.dawnSky)), dawn);
     U.uInk.value.set(...hex(P.ink)).lerp(new THREE.Vector3(...hex(P.dawnInk)), dawn * 0.7);
@@ -118,6 +122,14 @@ export class Engine {
       const pose = {...a.pose, view: a.view ?? vf.view, flip: a.flip ?? vf.flip};
       const tint = a.zone === 'out' ? [1, 1, 1] : a.zone === 'kitchen' ? [0.94, 0.93, 0.92] : [0.97, 0.95, 0.92];
       const onFloor = a.pose.climb < 0.05;
+      if (CHAR_STYLE === 'vol') {
+        const fr = (a.face * Math.PI) / 180;
+        this.andreas3.update(pos, Math.atan2(Math.cos(fr), -Math.sin(fr)), a.pose, a.zone, cam, this.h, onFloor ? 1 : 0);
+        const lp = this.andreas3.lantern!;
+        const back = lp.clone().sub(cam.position).normalize().multiplyScalar(0.1);
+        this.glowL.set(lp.clone().add(back), cam, a.glow, a.zone === 'attic' ? 1.15 : 1);
+        if (a.lamp > 0) lamps.push({p: lp, r: a.zone === 'attic' ? 3.0 : 3.2, zone: a.zone === 'attic' ? Z.attic : a.zone === 'kitchen' ? Z.kitchen : Z.out, k: a.lamp});
+      } else {
       const ok = this.andreas.update(pos, cam, this.h, (c) => drawAndreas(c, pose),
         {tint, warm: a.zone === 'out' ? 0.0 : a.zone === 'kitchen' ? 0.22 : 0.3, shadow: onFloor ? 1 : 0, groundY: pos.y, lineK: this.h / 1920});
       if (ok && this.andreas.lantern) {
@@ -126,16 +138,24 @@ export class Engine {
         this.glowL.set(lp.clone().add(back), cam, a.glow, a.zone === 'attic' ? 1.15 : 1);
         if (a.lamp > 0) lamps.push({p: lp, r: a.zone === 'attic' ? 3.0 : 3.2, zone: a.zone === 'attic' ? Z.attic : a.zone === 'kitchen' ? Z.kitchen : Z.out, k: a.lamp});
       } else this.glowL.set(new THREE.Vector3(), cam, 0);
-    } else { this.andreas.hide(); this.glowL.set(new THREE.Vector3(), cam, 0); }
+      }
+    } else { this.andreas.hide(); this.andreas3.hide(); this.glowL.set(new THREE.Vector3(), cam, 0); }
 
     // ---- the neighbours
     const nb = neighboursAt(t);
     this.farm.setNeighDoor(nb.door); this.farm.setNeighLit(nb.lit);
     if (nb.show) {
       const warm = nb.lit ? 0.32 : 0;
-      this.man.update(B2T(-32.42, 4.22, 0.02), cam, this.h, (c) => drawNeighbourMan(c, nb.man), {warm, shadow: 0.7, lineK: this.h / 1920});
-      this.woman.update(B2T(-32.62, 3.74, 0.02), cam, this.h, (c) => drawNeighbourWoman(c, nb.woman), {warm, shadow: 0.7, lineK: this.h / 1920});
-    } else { this.man.hide(); this.woman.hide(); }
+      if (CHAR_STYLE === 'vol') {
+        // they face out of their door (east), turned a little toward each other
+        const yawOf = (deg: number) => { const r = (deg * Math.PI) / 180; return Math.atan2(Math.cos(r), -Math.sin(r)); };
+        this.man3.update(B2T(-32.42, 4.22, 0.02), yawOf(-12), nb.man, nb.lit ? 'neigh' : 'out', cam, this.h);
+        this.woman3.update(B2T(-32.62, 3.74, 0.02), yawOf(10), nb.woman, nb.lit ? 'neigh' : 'out', cam, this.h);
+      } else {
+        this.man.update(B2T(-32.42, 4.22, 0.02), cam, this.h, (c) => drawNeighbourMan(c, nb.man), {warm, shadow: 0.7, lineK: this.h / 1920});
+        this.woman.update(B2T(-32.62, 3.74, 0.02), cam, this.h, (c) => drawNeighbourWoman(c, nb.woman), {warm, shadow: 0.7, lineK: this.h / 1920});
+      }
+    } else { this.man.hide(); this.woman.hide(); this.man3.hide(); this.woman3.hide(); }
     if (nb.lit) lamps.push({p: this.farm.neighLamp, r: 3.6, zone: Z.neigh, k: 1});
     this.glowN.set(this.farm.neighLamp, cam, nb.lit ? 1 : 0);
 
@@ -157,6 +177,8 @@ export class Engine {
     this.glowK.set(B2T(6.0, 3.28, 0.98), cam, kLamp);
     this.glowS.set(B2T(1.02, 6.05, 0.42), cam, 0.9 * kitchenLampAt(t) + 0.1);
 
+    // ---- the 3D cast takes one light level each from the same lamps
+    for (const f of [this.andreas3, this.man3, this.woman3]) f.light(lamps);
     // ---- push lamps to the shader
     for (let i = 0; i < MAX_LAMPS; i++) {
       const L = lamps[i];

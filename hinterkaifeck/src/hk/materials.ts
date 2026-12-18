@@ -25,7 +25,23 @@ export const U = {
   uLampK: {value: new Array(MAX_LAMPS).fill(0)},
   uZoneAmb: {value: [1, 0.62, 0.0, 0.55, 1, 1]},
   uFlicker: {value: 1},
+  // MELT (the airplane story's radial dissolve): up to 4 regions, xyz = centre (three.js world), w = radius (<= 0 off).
+  // A material melts only in the regions its uMeltM mask names; the ID pass uses the same test, so the hole edge is inked.
+  uMeltC: {value: Array.from({length: 4}, () => new THREE.Vector4(0, 0, 0, -1))},
+  uMeltW: {value: 0.35},
 };
+/** GLSL: the melt test (needs uMeltC, uMeltW, uMeltM). World-space cells of 1/16 m give the crumbly edge. */
+const MELT_GLSL = /* glsl */ `
+uniform vec4 uMeltC[4]; uniform float uMeltW; uniform vec4 uMeltM;
+bool melted(vec3 w) {
+  float n = fract(sin(dot(floor(w * 16.0), vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+  for (int i = 0; i < 4; i++) {
+    if (uMeltM[i] > 0.5 && uMeltC[i].w > 0.0 && length(w - uMeltC[i].xyz) + n * uMeltW < uMeltC[i].w) return true;
+  }
+  return false;
+}`;
+/** melt mask from region indices */
+export const meltMask = (r?: number[]) => new THREE.Vector4(...[0, 1, 2, 3].map((i) => (r?.includes(i) ? 1 : 0)));
 
 const VERT = /* glsl */ `
 varying vec3 vW;
@@ -34,8 +50,14 @@ varying vec2 vUv;
 #ifdef SNOWCAP
 attribute float aSnow; varying float vSnow;
 #endif
+#ifdef SMOOTHN
+varying vec3 vN;
+#endif
 void main() {
   vUv = uv;
+  #ifdef SMOOTHN
+    vN = mat3(modelMatrix) * normal;
+  #endif
   #ifdef SNOWCAP
     vSnow = aSnow;
   #endif
@@ -59,8 +81,15 @@ uniform vec3 uFogCol; uniform vec3 uFog; uniform float uDawn; uniform vec3 uInk;
 uniform vec4 uLampP[MAX_LAMPS]; uniform vec4 uLampC[MAX_LAMPS]; uniform float uLampK[MAX_LAMPS];
 uniform float uZoneAmb[6]; uniform float uFlicker; uniform sampler2D map; uniform float uUseMap;
 varying vec3 vW; varying vec3 vV; varying vec2 vUv;
+${MELT_GLSL}
 #ifdef SNOWCAP
 varying float vSnow; uniform vec3 cSnowL; uniform vec3 cSnowS;
+#endif
+#ifdef SMOOTHN
+varying vec3 vN;
+#endif
+#ifdef CHARLIT
+uniform float uCharLit; uniform vec3 uCharWarm; uniform float uCharWarmK;
 #endif
 #ifdef SNOWFIELD
 float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -102,9 +131,21 @@ vec3 dawnify(vec3 c) {
   return g * 0.86 + vec3(0.10, 0.11, 0.13);
 }
 void main() {
-  vec3 N = normalize(cross(dFdx(vW), dFdy(vW)));
+  if (melted(vW)) discard;
+  #ifdef SMOOTHN
+    vec3 N = normalize(vN);
+  #else
+    vec3 N = normalize(cross(dFdx(vW), dFdy(vW)));
+  #endif
   vec3 col;
-  vec3 tex = uUseMap > 0.5 ? texture2D(map, vUv).rgb : vec3(1.0);
+  vec3 tex = vec3(1.0);
+  if (uUseMap > 0.5) {
+    vec4 tx = texture2D(map, vUv);
+    #ifdef CUTOUT
+      if (tx.a < 0.5) discard;
+    #endif
+    tex = tx.rgb;
+  }
   if (uEmissive > 0.5) {
     col = cLit * tex;
   } else {
@@ -122,6 +163,9 @@ void main() {
     // lamplight: two flat bands per lamp, only inside the lamp's own zone, only on faces turned to it
     float lit = uZoneAmb[int(uZone + 0.5)];
     vec3 warm = vec3(0.0); float wk = 0.0;
+    #ifdef CHARLIT
+      lit = uCharLit; warm = uCharWarm; wk = uCharWarmK;
+    #else
     if (uLampOn > 0.5) {
       for (int i = 0; i < MAX_LAMPS; i++) {
         if (abs(uLampC[i].a - uZone) > 0.5 || uLampK[i] <= 0.001) continue;
@@ -134,6 +178,7 @@ void main() {
         if (band > wk) { wk = band; warm = uLampC[i].rgb; }
       }
     }
+    #endif
     lit = clamp(lit * uFlicker + (1.0 - uFlicker) * 0.0, 0.0, 1.0);
     vec3 dark = uInk * 0.62;
     // darkness falls off in flat steps, not a gradient
@@ -158,6 +203,14 @@ export type ToonOpts = {
   snowCap?: [string, string];
   /** the snowfield's surface detail (ripples, packed patches, glints) */
   snowField?: string;
+  /** melt regions (0..3) this surface dissolves in (story.ts meltAt) */
+  melt?: number[];
+  /** shade from the vertex normals (round 3D characters: one clean terminator, like a ball) instead of flat facets */
+  smooth?: boolean;
+  /** discard where the map's alpha < 0.5 (face decals) */
+  cutout?: boolean;
+  /** one light level for the whole figure (set per frame from the lamps, see people3d.ts), no lamp rings across it */
+  charLit?: boolean;
 };
 
 export function toon(o: ToonOpts) {
@@ -171,12 +224,16 @@ export function toon(o: ToonOpts) {
       uOpacity: {value: o.opacity ?? 1}, uFogOn: {value: o.fog === false ? 0 : (o.zone ?? 0) === Z.out ? 1 : 0},
       uLampOn: {value: o.lamps === false ? 0 : 1},
       map: {value: o.map ?? null}, uUseMap: {value: o.map ? 1 : 0},
+      uMeltM: {value: meltMask(o.melt)},
     },
     side: o.side ?? THREE.FrontSide,
     transparent: (o.opacity ?? 1) < 1,
     depthWrite: o.depthWrite ?? true,
   });
   if (o.snowCap) { m.defines.SNOWCAP = ''; m.uniforms.cSnowL = {value: v3(o.snowCap[0])}; m.uniforms.cSnowS = {value: v3(o.snowCap[1])}; }
+  if (o.smooth) m.defines.SMOOTHN = '';
+  if (o.cutout) m.defines.CUTOUT = '';
+  if (o.charLit) { m.defines.CHARLIT = ''; m.uniforms.uCharLit = {value: 1}; m.uniforms.uCharWarm = {value: new THREE.Vector3()}; m.uniforms.uCharWarmK = {value: 0}; }
   if (o.snowField) { m.defines.SNOWFIELD = ''; m.uniforms.cRipple = {value: v3(o.snowField)}; }
   if (o.offset) { m.polygonOffset = true; m.polygonOffsetFactor = -o.offset; m.polygonOffsetUnits = -o.offset * 2; }
   return m;
@@ -190,11 +247,13 @@ export const setToon = (m: THREE.ShaderMaterial, lit: string, shade?: string) =>
 const ID_VERT = /* glsl */ `
 varying vec3 vV;
 varying vec2 vUv;
+varying vec3 vW;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   #ifdef USE_INSTANCING
     w = modelMatrix * instanceMatrix * vec4(position, 1.0);
   #endif
+  vW = w.xyz;
   vec4 mv = viewMatrix * w;
   vV = mv.xyz;
   vUv = uv;
@@ -202,19 +261,21 @@ void main() {
 }`;
 const ID_FRAG = /* glsl */ `
 uniform float uCode; uniform sampler2D map; uniform float uUseMap; uniform mat3 uvT; uniform float uDyn;
-varying vec3 vV; varying vec2 vUv;
+varying vec3 vV; varying vec2 vUv; varying vec3 vW;
+${MELT_GLSL}
 void main() {
+  if (melted(vW)) discard;
   if (uUseMap > 0.5) { vec2 uv = (uvT * vec3(vUv, 1.0)).xy; if (texture2D(map, uv).a < 0.5) discard; }
   vec3 n = normalize(cross(dFdx(vV), dFdy(vV)));
   gl_FragColor = vec4(uCode, uDyn > 0.5 ? vV.z : -vV.z, n.x, n.y);
 }`;
 let nextId = 1;
 export const newId = () => nextId++;
-export function idMat(id: number, outlined: boolean, crease: boolean, map?: THREE.Texture) {
+export function idMat(id: number, outlined: boolean, crease: boolean, map?: THREE.Texture, melt?: THREE.Vector4) {
   return new THREE.ShaderMaterial({
     vertexShader: ID_VERT, fragmentShader: ID_FRAG,
     uniforms: {uCode: {value: id * 4 + (outlined ? 2 : 0) + (crease ? 1 : 0)}, map: {value: map ?? null}, uUseMap: {value: map ? 1 : 0},
-      uvT: {value: new THREE.Matrix3()}, uDyn: {value: 0}},
+      uvT: {value: new THREE.Matrix3()}, uDyn: {value: 0}, uMeltC: U.uMeltC, uMeltW: U.uMeltW, uMeltM: {value: melt ?? new THREE.Vector4()}},
     side: THREE.FrontSide,
   });
 }
@@ -224,6 +285,7 @@ export type Ink = 'line' | 'crease' | 'occlude' | 'none';
 /** tag a mesh: 'line' = silhouette ink, 'crease' = silhouette + hard edges, 'occlude' = hides lines behind it, 'none' = skipped */
 export function ink<T extends THREE.Mesh | THREE.InstancedMesh>(m: T, kind: Ink, id?: number): T {
   m.userData.ink = kind;
-  if (kind !== 'none') m.userData.idMat = idMat(id ?? newId(), kind === 'line' || kind === 'crease', kind === 'crease');
+  const mm = (m.material as THREE.ShaderMaterial).uniforms?.uMeltM?.value as THREE.Vector4 | undefined;
+  if (kind !== 'none') m.userData.idMat = idMat(id ?? newId(), kind === 'line' || kind === 'crease', kind === 'crease', undefined, mm);
   return m;
 }

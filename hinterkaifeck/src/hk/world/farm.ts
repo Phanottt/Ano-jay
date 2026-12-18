@@ -60,7 +60,7 @@ export type FarmHandles = {
 
 export function buildFarm(W: THREE.Group): FarmHandles {
   // ================================================================= exterior
-  const wallO: ToonOpts = {lit: P.wall, shade: P.wallShade};
+  const wallO: ToonOpts = {lit: P.wall, shade: P.wallShade, melt: [0]};
   const north = gridFace([-16, 16], [0, 5], (u, v) => [u, 8, v], [0, 1, 0],
     [...WIN_X.map((x) => [x - WIN.w / 2, x + WIN.w / 2, WIN.z0, WIN.z1] as [number, number, number, number]), [DOOR_X - 0.55, DOOR_X + 0.55, -1, 2.1]], 2.5);
   const south = gridFace([-16, 16], [0, 5], (u, v) => [u, 0, v], [0, -1, 0], [], 2.5);
@@ -69,13 +69,13 @@ export function buildFarm(W: THREE.Group): FarmHandles {
   add(W, [north, south, ...gable(16, 1), ...gable(-16, -1)], wallO);
   // plinth band (a darker strip at the foot of the walls) reads the building against the snow
   add(W, [boxG(-16.06, 7.94, 0, 16.06, 8.06, 0.35), boxG(-16.06, -0.06, 0, 16.06, 0.06, 0.35), boxG(15.94, 0, 0, 16.06, 8, 0.35), boxG(-16.06, 0, 0, -15.94, 8, 0.35)],
-    {lit: P.wallShade, shade: P.roofShade}, 'crease');
+    {lit: P.wallShade, shade: P.roofShade, melt: [0]}, 'crease');
   // roof: two slabs with eaves and gable overhangs, a ridge cap and a chimney over the kitchen stove
   const ex = 16.45, eY = 0.6, eaveZ = 5 - eY * 1.25, t = 0.24;
   const nRoof = slab([-ex, 8 + eY, eaveZ], [ex, 8 + eY, eaveZ], [ex, 4, 10], [-ex, 4, 10], [0, -0.78 * t, -0.62 * t].map((v) => -v) as V);
   const sRoof = slab([ex, -eY, eaveZ], [-ex, -eY, eaveZ], [-ex, 4, 10], [ex, 4, 10], [0, -0.78 * t, 0.62 * t]);
   add(W, [nRoof, sRoof, boxG(-ex - 0.02, 3.86, 10.05, ex + 0.02, 4.14, 10.32)], {lit: P.roof, shade: P.roofShade});
-  add(W, [boxG(1.1, 5.0, 7.2, 1.9, 5.8, 11.5), boxG(0.98, 4.88, 11.5, 2.02, 5.92, 11.68)], wallO);
+  add(W, [boxG(1.1, 5.0, 7.2, 1.9, 5.8, 11.5), boxG(0.98, 4.88, 11.5, 2.02, 5.92, 11.68)], {...wallO, melt: []});
   // windows: frame, sill, cross, glass (lit amber / dark) and a warm pool of light on the snow
   const glassMats: THREE.ShaderMaterial[] = [], pools: {inner: ReturnType<typeof flatShape>; outer: ReturnType<typeof flatShape>}[] = [];
   const frameG: THREE.BufferGeometry[] = [], crossG: THREE.BufferGeometry[] = [];
@@ -119,8 +119,8 @@ export function buildFarm(W: THREE.Group): FarmHandles {
   add(W, [boxG(6.85, -0.15, 0.95, 6.95, -0.1, 1.05)], {lit: P.slate}, 'none');
   add(W, [boxG(5.75, -0.55, 0, 7.25, 0.0, 0.16)], {lit: P.slate, shade: P.wallShade});
   // west gable: barn doors; east gable: the attic vent
-  add(W, [boxG(-16.1, 2.5, 0, -16.0, 5.5, 3.6)], {lit: P.door, shade: '#162133'});
-  add(W, [beam(-16.12, 4, 1.8, 0.05, 3.3, 0.14, 0, 0, Math.atan2(3.4, 2.8)), boxG(-16.13, 3.97, 0, -16.1, 4.03, 3.6)], {lit: '#2A3648'}, 'occlude');
+  add(W, [boxG(-16.1, 2.5, 0, -16.0, 5.5, 3.6)], {lit: P.door, shade: '#162133', melt: [0]});
+  add(W, [beam(-16.12, 4, 1.8, 0.05, 3.3, 0.14, 0, 0, Math.atan2(3.4, 2.8)), boxG(-16.13, 3.97, 0, -16.1, 4.03, 3.6)], {lit: '#2A3648', melt: [0]}, 'occlude');
   add(W, [boxG(16.0, 3.5, 7.0, 16.1, 4.5, 7.7)], {lit: P.ink, shade: P.ink});
   add(W, [boxG(16.08, 3.5, 7.16, 16.14, 4.5, 7.22), boxG(16.08, 3.5, 7.34, 16.14, 4.5, 7.4), boxG(16.08, 3.5, 7.52, 16.14, 4.5, 7.58)], {lit: P.door}, 'occlude');
   // woodpile against the east gable, under a lean-to
@@ -150,7 +150,7 @@ export function buildFarm(W: THREE.Group): FarmHandles {
   add(W, [cyl(21.5, 23.5, 1.25, 1.55, 0.14, 7)], WOOD);
 
   // ================================================================= barn (x -16..0): dark, the camera only flies through it
-  const barnO: ToonOpts = {lit: '#5A6474', shade: '#465060', zone: Z.barn, interior: true};
+  const barnO: ToonOpts = {lit: '#5A6474', shade: '#465060', zone: Z.barn, interior: true, melt: [0, 1]};
   add(W, [gridFace([-15.8, -0.12], [0.2, 7.8], (u, v) => [u, v, 0.02], [0, 0, 1], [], 3),
     gridFace([-15.8, -0.12], [0, 4.88], (u, v) => [u, 7.8, v], [0, -1, 0], [], 3), gridFace([-15.8, -0.12], [0, 4.88], (u, v) => [u, 0.2, v], [0, 1, 0], [], 3),
     gridFace([0.2, 7.8], [0, 4.88], (u, v) => [-15.8, u, v], [1, 0, 0], [], 3), gridFace([0.2, 7.8], [0, 4.88], (u, v) => [-0.12, u, v], [-1, 0, 0], [], 3),
@@ -167,8 +167,8 @@ export function buildFarm(W: THREE.Group): FarmHandles {
     W.add(st.obj);
   }
   // the door through to the kitchen (barn side), lamplight leaking round it
-  add(W, [boxG(-0.22, 1.75, 0.02, -0.12, 2.65, 2.0)], {...WOOD_IN, zone: Z.barn, interior: true});
-  add(W, [boxG(-0.125, 1.75, 0.02, -0.115, 2.65, 0.06), boxG(-0.125, 2.65, 0.02, -0.115, 2.7, 2.0)], {lit: P.amber, emissive: true, zone: Z.barn, interior: true}, 'none');
+  add(W, [boxG(-0.22, 1.75, 0.02, -0.12, 2.65, 2.0)], {...WOOD_IN, zone: Z.barn, interior: true, melt: [1]});
+  add(W, [boxG(-0.125, 1.75, 0.02, -0.115, 2.65, 0.06), boxG(-0.125, 2.65, 0.02, -0.115, 2.7, 2.0)], {lit: P.amber, emissive: true, zone: Z.barn, interior: true, melt: [1]}, 'none');
   { const leak = flatShape([[-0.13, 1.7], [-0.13, 2.7], [-1.6, 3.1], [-1.6, 1.3]], P.amber, 0.14, 0.03); W.add(leak.obj); }
   // board-and-batten on the barn's east wall: the camera pushes through this wall into the kitchen (at y 3.85, z 2), so the
   // battens give the push something to rush past, and lamplight from the kitchen leaks through the gaps between the boards
@@ -176,14 +176,14 @@ export function buildFarm(W: THREE.Group): FarmHandles {
     const bat: THREE.BufferGeometry[] = [], gap: THREE.BufferGeometry[] = [];
     for (let y = 0.45; y < 7.7; y += 0.45) if (y < 1.6 || y > 2.85) bat.push(boxG(-0.165, y - 0.035, 0.02, -0.12, y + 0.035, 4.86));
     bat.push(boxG(-0.17, 0.2, 2.95, -0.12, 7.8, 3.07));   // tie rail above the door
-    add(W, bat, {lit: '#535D6D', shade: '#414B5A', zone: Z.barn, interior: true});
+    add(W, bat, {lit: '#535D6D', shade: '#414B5A', zone: Z.barn, interior: true, melt: [1]});
     for (const [y, z0, z1] of [[2.925, 0.5, 2.4], [3.375, 0.3, 2.85], [3.825, 0.2, 2.9], [4.275, 0.6, 2.6], [4.725, 1.0, 2.2]])
       gap.push(boxG(-0.125, y - 0.011, z0, -0.115, y + 0.011, z1));
-    add(W, gap, {lit: P.amber, emissive: true, zone: Z.barn, interior: true}, 'none');
+    add(W, gap, {lit: P.amber, emissive: true, zone: Z.barn, interior: true, melt: [1]}, 'none');
   }
 
   // ================================================================= kitchen (x 0..10)
-  const kz: ToonOpts = {...PLASTER, zone: Z.kitchen, interior: true};
+  const kz: ToonOpts = {...PLASTER, zone: Z.kitchen, interior: true, melt: [1]};
   const kWin: [number, number, number, number] = [5 - WIN.w / 2, 5 + WIN.w / 2, WIN.z0, WIN.z1];
   const hatch: [number, number, number, number] = [3.55, 4.45, 2.6, 3.4];
   add(W, [
@@ -193,14 +193,14 @@ export function buildFarm(W: THREE.Group): FarmHandles {
     gridFace([0.2, 7.8], [0, 4.88], (u, v) => [9.88, u, v], [-1, 0, 0], [], 1.5),                // east wall
   ], kz);
   add(W, [gridFace([0.12, 9.88], [0.2, 7.8], (u, v) => [u, v, 0.02], [0, 0, 1], [], 1.2)], {...WOOD_IN, zone: Z.kitchen, interior: true});
-  add(W, [boxG(0.12, 1.75, 0.02, 0.2, 2.65, 2.0)], {...WOOD_IN, zone: Z.kitchen, interior: true});
+  add(W, [boxG(0.12, 1.75, 0.02, 0.2, 2.65, 2.0)], {...WOOD_IN, zone: Z.kitchen, interior: true, melt: [1]});
   for (const [x0, x1] of [[4.42, 4.93], [5.07, 5.58]] as [number, number][]) for (const [y0, y1] of [[6.05, 6.8], [6.92, 7.68]] as [number, number][]) {
     const pane = flatShape([[x0 - 0.08, y0], [x1 - 0.08, y0], [x1, y1], [x0, y1]], '#C6D2E2', 0.26, 0.035); W.add(pane.obj);
   }
-  add(W, [gridFace([0.12, 9.88], [0.2, 7.8], (u, v) => [u, v, 4.88], [0, 0, -1], [hatch], 1.2)], {lit: '#56504A', shade: '#45403B', zone: Z.kitchen, interior: true});
+  add(W, [gridFace([0.12, 9.88], [0.2, 7.8], (u, v) => [u, v, 4.88], [0, 0, -1], [hatch], 1.2)], {lit: '#56504A', shade: '#45403B', zone: Z.kitchen, interior: true, melt: [2, 3]});
   // exposed joists under the ceiling, east-west and clear of the hatch (y 2.6..3.4) and the stove pipe: the camera's rise
   // through the ceiling on "right above him" (y 3.6 between the 3.95 joist and the hatch) rushes past them
-  add(W, [1.0, 2.05, 3.95, 4.95, 5.95, 7.4].map((y) => boxG(0.12, y - 0.09, 4.62, 9.88, y + 0.09, 4.88)), {...WOOD_IN, zone: Z.kitchen, interior: true});
+  add(W, [1.0, 2.05, 3.95, 4.95, 5.95, 7.4].map((y) => boxG(0.12, y - 0.09, 4.62, 9.88, y + 0.09, 4.88)), {...WOOD_IN, zone: Z.kitchen, interior: true, melt: [2, 3]});
   // window reveal, frame and cross seen from inside; the inner glass shows the night (tinted, see-through)
   add(W, [boxG(4.5, 7.8, 0.95, 5.5, 8.0, 0.97), boxG(4.5, 7.8, 2.23, 5.5, 8.0, 2.25), boxG(4.48, 7.8, 0.95, 4.5, 8.0, 2.25), boxG(5.5, 7.8, 0.95, 5.52, 8.0, 2.25),
     boxG(4.35, 7.5, 0.86, 5.65, 7.82, 0.95)], {...WOOD_IN, zone: Z.kitchen, interior: true});
@@ -236,7 +236,7 @@ export function buildFarm(W: THREE.Group): FarmHandles {
 
   // ================================================================= attic (z 5..10, full length)
   const az: ToonOpts = {...WOOD_IN, zone: Z.attic, interior: true};
-  add(W, [gridFace([-15.85, 15.85], [0.15, 7.85], (u, v) => [u, v, 5.0], [0, 0, 1], [hatch], 1.4)], {lit: '#5E5850', shade: '#4A453F', zone: Z.attic, interior: true});
+  add(W, [gridFace([-15.85, 15.85], [0.15, 7.85], (u, v) => [u, v, 5.0], [0, 0, 1], [hatch], 1.4)], {lit: '#5E5850', shade: '#4A453F', zone: Z.attic, interior: true, melt: [2, 3]});
   // roof underside and the two gable walls, inner faces
   const inN = (u: number, v: number): V => [u, 7.85 - v * 3.82, 5.0 + v * 4.78], inS = (u: number, v: number): V => [u, 0.15 + v * 3.82, 5.0 + v * 4.78];
   add(W, [gridFace([-15.85, 15.85], [0, 1], inN, [0, -0.78, -0.62], [], 1.6), gridFace([-15.85, 15.85], [0, 1], inS, [0, 0.78, -0.62], [], 1.6)],
