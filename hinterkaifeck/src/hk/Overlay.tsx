@@ -68,20 +68,20 @@ export const Overlay: React.FC<{t: number; w: number; h: number}> = ({t, w, h}) 
     const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16)), pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
     return `rgb(${pa.map((v, i) => Math.round(v + (pb[i] - v) * u)).join(',')})`;
   };
-  const endCol = P.ink; // on the snow now (Shorts safe area), so ink all the way
+  const endCol = mixC(P.snow, P.ink, smooth(0.35, 0.8, dawn));
   const card = t > lines[0][1] - 0.05 ? (
-    <div style={{position: 'absolute', top: 1020 * (h / 1920), width: '100%', textAlign: 'center', fontFamily: FONT, fontWeight: 700, fontSize: 58 * k,
+    <div style={{position: 'absolute', top: 66 * k, width: '100%', textAlign: 'center', fontFamily: FONT, fontWeight: 700, fontSize: 58 * k,
       letterSpacing: 4 * k, color: endCol, opacity: endOut, lineHeight: 1.18}}>
       {lines.map(([s, ts], i) => {
         const a = clamp((t - ts) / 0.09); const dy = (1 - clamp(stepResp(t - ts, 2.6, 0.6), 0, 1.1)) * 16 * k;
         return <div key={i} style={{opacity: a, transform: `translateY(${dy}px)`}}>{s}</div>;
       })}
     </div>) : null;
-  // ---------- running captions: inside the YouTube Shorts safe area (nothing under the bottom UI from y 1500, or the right-hand buttons from x 950)
+  // ---------- running captions
   const g = GROUPS.find((x) => t >= x.start - 0.02 && t < x.end);
   const cap = g ? (
-    <div style={{position: 'absolute', top: 1280 * (h / 1920), width: '100%', textAlign: 'center', fontFamily: FONT, fontWeight: 700, boxSizing: 'border-box',
-      fontSize: 68 * k, lineHeight: 1.1, WebkitTextStroke: `${9 * k}px ${P.ink}`, paintOrder: 'stroke fill', letterSpacing: 0.5 * k, padding: `0 ${130 * k}px`}}>
+    <div style={{position: 'absolute', top: 1500 * (h / 1920), width: '100%', textAlign: 'center', fontFamily: FONT, fontWeight: 700,
+      fontSize: 74 * k, lineHeight: 1.1, WebkitTextStroke: `${10 * k}px ${P.ink}`, paintOrder: 'stroke fill', letterSpacing: 0.5 * k, padding: `0 ${60 * k}px`}}>
       {WORDS.slice(g.a, g.b + 1).map((wd, i) => {
         const idx = g.a + i; const on = t >= WORDS[idx][1] - 0.03;
         return <React.Fragment key={i}>{i ? ' ' : ''}<Word text={clean(wd[0])} on={on && (idx === g.b || t < WORDS[idx + 1][1] - 0.03)} /></React.Fragment>;
