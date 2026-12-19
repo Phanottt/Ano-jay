@@ -1,0 +1,16 @@
+# Hinterkaifeck kitchen table lamp (1922 paraffin lamp). Z-up, metres, origin at the table top, centred on the lamp.
+units("m")
+
+# heavy round foot with a stepped, bevelled rim
+foot = cyl(0.062, 0.014, segs=32, z0=0) | bevel(top_rim, 0.004, segs=2) | mat("iron", color=(0.24,0.22,0.21), metallic=0.6, roughness=0.6)
+step = cyl(0.045, 0.012, segs=32, z0=0.014) | bevel(top_rim, 0.003, segs=2) | mat("iron", color=(0.24,0.22,0.21), metallic=0.6, roughness=0.6)
+
+# slim turned stem
+stem = revolve([(0.0,0.026),(0.014,0.026),(0.009,0.036),(0.009,0.05),(0.016,0.058),(0.0,0.058)], segs=24) | mat("iron", color=(0.24,0.22,0.21), metallic=0.6, roughness=0.6)
+
+# round oil font (the glass belly), a squashed sphere
+font = sphere(0.048, segs=32, rings=20) | scale(1,1,0.8) | move(0,0,0.092) | mat("font", color=(0.62,0.66,0.7), roughness=0.15, alpha=0.9)
+
+# brass collar and burner on top of the font
+collar = cyl(0.026, 0.01, segs=32, z0=0.126) | mat("brass", color=(0.62,0.5,0.28), metallic=1, roughness=0.4)
+burner = revolve([(0.0,0.136),(0.02,0.136),(0.02,0.143),(0.014,0.149),(0.0,0.149)], segs=24) | mat("brass", color=(0.62,0.5,0.28), metallic=1, roughness=0.4)

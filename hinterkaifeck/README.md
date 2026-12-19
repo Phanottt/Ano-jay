@@ -39,3 +39,10 @@ Story timing and the camera path are in `src/hk/story.ts`; the sets are in `src/
   silence was added there, as the script asks.
 - The moon sits low so it stays clear of the title; the six windows go dark east to west on "One by one, the lights went out".
 - Nothing graphic is shown. The window silhouette is dramatized, as the script's pinned comment says.
+
+## 3D props from sculta
+
+Props can be modelled with [sculta](https://www.npmjs.com/package/sculta-3d) instead of hand-assembled boxes.
+`models/kitchen_lamp.sculta` is the script (preview + `.glb` alongside); `node scripts/glb2ts.mjs models/kitchen_lamp.glb src/hk/world/kitchenLamp.ts`
+bakes it into plain arrays that `src/hk/world/farm.ts` turns into toon-shaded meshes (no loader at render time).
+Rebuild: `npx -y -p sculta-3d sculta eval --scene --out models/kitchen_lamp.glb models/kitchen_lamp.sculta`, then the bake line above.

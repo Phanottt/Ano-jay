@@ -6,6 +6,8 @@ import {toon, setToon, Z, ink, newId, type ToonOpts, type Ink} from '../material
 import {gridFace, tris, boxG, merge, mesh, beam} from './geo';
 import {flatShape} from './terrain';
 import {rng} from '../math';
+import {mergeVertices} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {KITCHEN_LAMP_PARTS} from './kitchenLamp';
 
 type V = [number, number, number];
 const WOOD = {lit: '#5E6A78', shade: '#434E5C'};          // cold grey timber (outdoors)
@@ -229,8 +231,24 @@ export function buildFarm(W: THREE.Group): FarmHandles {
   add(W, [beam(0.2, 3.84, 1.6, 0.07, 0.02, 0.02), beam(0.2, 4.0, 1.6, 0.07, 0.02, 0.02), beam(0.2, 4.16, 1.6, 0.07, 0.02, 0.02)],
     {lit: '#2A2F3A', zone: Z.kitchen, interior: true}, 'occlude');
   // the table lamp and the newspaper nobody bought
-  add(W, [cyl(6.0, 3.28, 0.8, 0.86, 0.07, 7), cyl(6.0, 3.28, 0.86, 0.9, 0.03, 6)], {lit: '#3E3A36', zone: Z.kitchen, interior: true});
-  const flame = new THREE.Mesh(cyl(6.0, 3.28, 0.9, 1.06, 0.045, 7), toon({lit: P.amber, emissive: true})); ink(flame, 'line'); W.add(flame);
+  // the lamp body is modelled in sculta (models/kitchen_lamp.sculta, baked by scripts/glb2ts.mjs): turned iron foot and stem,
+  // a round glass oil font and a brass collar and burner. The flame (lampFlame) sits on the burner.
+  const LAMP_AT: V = [6.0, 3.28, 0.8], LAMP_K = 1.5;   // 1.5x: a full-size table lamp, and big enough that the ink doesn't swallow it
+  const LAMP_MATS: Record<string, ToonOpts> = {
+    iron: {lit: '#3E3A36', shade: '#2C2926'},
+    font: {lit: '#6A7480', shade: '#454E59', smooth: true, t1: 0.1},
+    brass: {lit: '#7A6C4C', shade: '#52492F', smooth: true},
+  };
+  for (const part of KITCHEN_LAMP_PARTS) {
+    let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(part.pos, 3));
+    g.scale(LAMP_K, LAMP_K, LAMP_K); g.translate(...LAMP_AT);
+    const mo = LAMP_MATS[part.mat] ?? LAMP_MATS.iron;
+    if (mo.smooth) { g = mergeVertices(g, 1e-4); g.computeVertexNormals(); }
+    else g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((part.pos.length / 3) * 2), 2));
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    W.add(mesh(g, {...mo, zone: Z.kitchen, interior: true}, 'line'));
+  }
+  const flame = new THREE.Mesh(cyl(6.0, 3.28, 1.025, 1.15, 0.04, 7), toon({lit: P.amber, emissive: true})); ink(flame, 'line'); W.add(flame);
   const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.31), toon({lit: '#F1EEE6', emissive: false, zone: Z.kitchen, interior: true, map: paperTexture(), offset: 2}));
   paper.position.set(5.12, 2.98, 0.806); paper.rotation.z = 0.2; ink(paper, 'line'); W.add(paper);
 
@@ -308,7 +326,7 @@ export function buildFarm(W: THREE.Group): FarmHandles {
       setToon(glassMats[i], mix);
       pools[i].inner.setA(0.2 * lit); pools[i].outer.setA(0.1 * lit);
     },
-    kitchenLamp: toT(6.0, 3.28, 1.0), stove: toT(1.0, 6.0, 0.45), hatchSpill: toT(4, 3, 5.05),
+    kitchenLamp: toT(6.0, 3.28, 1.08), stove: toT(1.0, 6.0, 0.45), hatchSpill: toT(4, 3, 5.05),
     hook: [0.2, 4.0, 1.6], table: [5.4, 3, 0.8], paper: [5.12, 2.98, 0.806],
     setNeighDoor(open) { doorPivot.rotation.z = -open * 2.5; },
     setBackDoor(open) { backPivot.rotation.z = open * 1.25; },
