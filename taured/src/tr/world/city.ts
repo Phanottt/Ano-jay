@@ -219,7 +219,7 @@ export function buildCity(W: THREE.Group): CityHandles {
   b.add(cw, [wall('s', C.y1, C.x0, C.x1, rz, Rm.z1, [[Rm.doorX - Rm.doorW / 2, Rm.doorX + Rm.doorW / 2, rz, rz + 2.1]], 1), wall('n', C.y0, C.x0, C.x1, rz, Rm.z1, [], 1)]);
   b.add({...cw, pattern: {...cw.pattern, axis: 2 as const}}, [wall('e', C.x0, C.y0, C.y1, rz, Rm.z1, [[-56.7, -55.6, rz + 0.9, rz + 2.6]], 1), wall('w', C.x1, C.y0, C.y1, rz, Rm.z1, [], 1)]);
   // wainscot, other doors (closed) with number plates, sconces
-  b.add({...CI('#4A3F38', '#3A312C'), pattern: {kind: 8, axis: 1, s: 1.0, c2: '#3E352F', c3: '#2A2420'}}, [box(C.x0, C.y1 - 0.04, rz, Rm.doorX - Rm.doorW / 2 - 0.1, C.y1, rz + 1.0), box(Rm.doorX + Rm.doorW / 2 + 0.1, C.y1 - 0.04, rz, C.x1, C.y1, rz + 1.0), box(C.x0, C.y0, rz, C.x1, C.y0 + 0.04, rz + 1.0)]);
+  b.add({...CI('#4A3F38', '#3A312C'), pattern: {kind: 8, axis: 1, s: 1.0, c2: '#3E352F', c3: '#2A2420'}}, [box(C.x0, C.y1 - 0.04, rz, Rm.doorX - Rm.doorW / 2 - 0.1, C.y1 - 0.012, rz + 1.0), box(Rm.doorX + Rm.doorW / 2 + 0.1, C.y1 - 0.04, rz, C.x1, C.y1 - 0.012, rz + 1.0), box(C.x0, C.y0, rz, C.x1, C.y0 + 0.04, rz + 1.0)]);
   const corrLamps: THREE.Vector3[] = [];
   const doorsC = new Batch();
   for (const dx of [-6.2, -3.2, 4.4, 7.2]) doorStub(doorsC, 's', C.y1, dx, rz, zc);

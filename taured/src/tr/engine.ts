@@ -9,10 +9,10 @@ import {buildHall, DESK_Z, type HallHandles} from './world/hall';
 import {buildCity, type CityHandles} from './world/city';
 import {buildPolice, type PoliceHandles} from './world/police';
 import {Calendar, FoldMap, Homemade, Papers, PoliceFile, TauredPassport, WallCard} from './world/props';
-import {type Arm, makeDetective, makeGuardStout, makeGuardTall, makeOfficer, makeTraveller, type Person3D, pose, type Pose3} from './chars/cast3d';
+import {type Arm, makeDetective, makeGuardStout, makeGuardTall, makeOfficer, makeTeller, makeTraveller, type Person3D, pose, type Pose3} from './chars/cast3d';
 import {
   ANDORRA, bankPropsAt, CAL_P, calendarAt, camAt, CARD_P, cellDoorAt, CHECKS_HAND, cuffsAt, dawnAt, detectiveAt, fileAt, guardsAt, LOOP, mapAt,
-  nearAt, officerAt, papersAt, passportAt, pencilAt, planeAt, REACH, roomDoorAt, roomLit, roomStateAt, T_BANK, T_DESK, travellerAt, wallCardAt, type Actor,
+  nearAt, officerAt, parkedAt, tellerAt, papersAt, passportAt, pencilAt, planeAt, REACH, roomDoorAt, roomLit, roomStateAt, T_BANK, T_DESK, travellerAt, wallCardAt, type Actor,
 } from './story';
 import {clamp} from './math';
 
@@ -64,7 +64,7 @@ export class Engine {
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam: THREE.PerspectiveCamera; post: Post;
   W = new THREE.Group(); hall: HallHandles; city: CityHandles; police: PoliceHandles;
   pass: TauredPassport; map: FoldMap; file: PoliceFile; papers: Papers; home: Homemade; cal: Calendar; card: WallCard; rigs: HandRigs;
-  T = makeTraveller(); O = makeOfficer(); G1 = makeGuardTall(); G2 = makeGuardStout(); D = makeDetective();
+  T = makeTraveller(); O = makeOfficer(); G1 = makeGuardTall(); G2 = makeGuardStout(); D = makeDetective(); TL = makeTeller();
   stars = makeStars(220); moon = makeMoon(MOON_DIR, 0.05);
   glows = Array.from({length: 6}, () => makeGlow(P.amber, 0.3, 0.32, 0.13));
   bgNight = new THREE.Color(P.navy); bgDawn = new THREE.Color(P.dawnSky);
@@ -89,10 +89,10 @@ export class Engine {
     this.W.updateMatrixWorld(true);
     this.scene.add(this.stars.obj, this.moon.obj);
     for (const g of this.glows) this.scene.add(g.obj);
-    for (const c of [this.T, this.O, this.G1, this.G2, this.D]) c.addTo(this.scene);
+    for (const c of [this.T, this.O, this.G1, this.G2, this.D, this.TL]) c.addTo(this.scene);
     this.solveReaches();
     // names for the QA probe
-    for (const [k, c] of [['T', this.T], ['O', this.O], ['G1', this.G1], ['G2', this.G2], ['D', this.D]] as const) {
+    for (const [k, c] of [['T', this.T], ['O', this.O], ['G1', this.G1], ['G2', this.G2], ['D', this.D], ['TL', this.TL]] as const) {
       c.root.name = k; c.head.name = 'head'; c.torso.name = 'torso'; c.pelvis.name = 'legs';
       c.sh.forEach((a, i) => { a.name = i ? 'armR' : 'armL'; }); c.hand.forEach((a, i) => { a.name = i ? 'handR' : 'handL'; });
     }
@@ -124,7 +124,7 @@ export class Engine {
     return best;
   }
   private solveReaches() {
-    const pt = pose({lean: 0.3, head: [0, 0.38, 0], propL: 'briefcase'});
+    const pt = pose({lean: 0.12, head: [0, 0.25, 0], propL: 'briefcase'});
     REACH.point = this.solve(this.T, [T_DESK[0], T_DESK[1], 0], -90, pt, [ANDORRA[0], ANDORRA[1], DESK_Z + 0.02], 1, -0.12);
     REACH.take = this.solve(this.T, [T_DESK[0], T_DESK[1], 0], -90, pose({lean: 0.12}), [T_DESK[0] - 0.1, 0.36, DESK_Z + 0.16], 1);
     REACH.checks = this.solve(this.T, [T_BANK[0], T_BANK[1], 0], 90, pose({lean: 0.12}), [CHECKS_HAND[0], CHECKS_HAND[1], CHECKS_HAND[2] + 0.02], 1);
@@ -237,7 +237,7 @@ void main() { float d = floor(clamp(vD / 4.0, 0.0, 1.0) * 65535.0);
     const pl = planeAt(t);
     this.hall.takeoff.g.visible = pl.vis;
     this.hall.takeoff.set(pl.x, 90, pl.z, 0, pl.pitch, t * 40);
-    this.hall.parked.set(-2, 36, 0, Math.PI, 0, t * 6);
+    const pk = parkedAt(t); this.hall.parked.set(pk.x, 36, pk.z, Math.PI, pk.pitch, t * 6 + (t > 68.4 ? (t - 68.4) * 40 * pk.roll : 0));
     const lit = roomLit(t);
     this.city.setRoomWindow(lit);
     this.city.door.rotation.z = roomDoorAt(t);
@@ -287,6 +287,7 @@ void main() { float d = floor(clamp(vD / 4.0, 0.0, 1.0) * 65535.0);
     this.actor(this.O, officerAt(t), lamps);
     const [g1, g2] = guardsAt(t); this.actor(this.G1, g1, lamps); this.actor(this.G2, g2, lamps);
     this.actor(this.D, detectiveAt(t), lamps);
+    this.actor(this.TL, tellerAt(t), lamps);
 
     // ---- glows on the nearest bulbs (hidden by walls through the depth test)
     this.glowRel = 0;

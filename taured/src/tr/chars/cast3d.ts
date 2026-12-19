@@ -106,7 +106,7 @@ export const POSE0: Pose3 = {walk: 0, phase: 0, bob: 0, lean: 0, twist: 0, sit: 
   expr: 'calm', look: [0, 0], propL: 'none', propR: 'none'};
 export const pose = (p: Partial<Pose3>): Pose3 => ({...POSE0, ...p});
 
-type Kind = 'traveller' | 'officer' | 'guardTall' | 'guardStout' | 'detective';
+type Kind = 'traveller' | 'officer' | 'guardTall' | 'guardStout' | 'detective' | 'teller';
 type Spec = {
   kind: Kind; skin: string; coat: string; coatShade?: string; trousers: string; shoe: string; hair: string;
   hipY: number; shY: number; neckY: number; headY: number; headR: [number, number, number]; taper: number;
@@ -151,7 +151,7 @@ class Face {
     // per-kind layout: eye height/spacing, brow weight, mouth height, line tone for creases
     const lay = {traveller: {ey: 0.018, ex: 0.05, bw: 2.0, my: -0.085, cr: '#B08868'}, officer: {ey: 0.018, ex: 0.054, bw: 1.4, my: -0.08, cr: '#B08868'},
       guardTall: {ey: 0.02, ex: 0.046, bw: 2.3, my: -0.09, cr: '#A88060'}, guardStout: {ey: 0.026, ex: 0.058, bw: 2.0, my: -0.07, cr: '#B88A68'},
-      detective: {ey: 0.02, ex: 0.05, bw: 2.4, my: -0.085, cr: '#A88060'}}[kind];
+      detective: {ey: 0.02, ex: 0.05, bw: 2.4, my: -0.085, cr: '#A88060'}, teller: {ey: 0.02, ex: 0.05, bw: 1.8, my: -0.085, cr: '#B08868'}}[kind];
     const {ey, ex, bw, my, cr} = lay;
     const xs = [-ex, ex];
     // creases and cheeks (who they are)
@@ -167,7 +167,8 @@ class Face {
       for (const x of xs) eye(x + lx, ey + ly, kind === 'guardStout' ? 0.013 : 0.0145);
       if (expr === 'bored') for (const s of [-1, 1]) { const x = xs[(s + 1) / 2]; c.beginPath(); c.moveTo(x - 0.02, ey + 0.004); c.lineTo(x + 0.02, ey + 0.004); c.lineTo(x + 0.02, ey + 0.03); c.lineTo(x - 0.02, ey + 0.03); c.closePath();
         c.fillStyle = kind === 'guardStout' ? '#E0BB95' : '#E0BB95'; c.fill(); L([x - 0.02, ey + 0.004, x + 0.02, ey + 0.004], lw * 0.9); }
-      if (expr === 'smile' || (kind === 'traveller' && expr === 'calm')) for (const s of [-1, 1]) { const x = xs[(s + 1) / 2]; curve(x - 0.016, ey - 0.014, x, ey - 0.022, x + 0.016, ey - 0.014, lw * 0.6); }
+      // (no smile creases: the film is a mystery, nobody looks friendly)
+      if (kind === 'teller') for (const x of xs) { c.beginPath(); c.arc(x, ey, 0.03, 0, Math.PI * 2); c.lineWidth = lw * 0.55; c.strokeStyle = INK; c.stroke(); }
       if (expr === 'suspicious' || expr === 'skeptical') for (const s of [-1, 1]) { const x = xs[(s + 1) / 2]; L([x - 0.02, ey + 0.012, x + 0.02, ey + 0.012], lw * 0.9); }
     }
     // brows by expression
@@ -180,18 +181,17 @@ class Face {
       case 'puzzled': B(-1, by, by + 0.002); B(1, by + 0.012, by + 0.026, 0.006); break;
       case 'skeptical': B(-1, by - 0.006, by + 0.004); B(1, by + 0.014, by + 0.03, 0.008); break;
       case 'bored': B(-1, by - 0.002, by - 0.004); B(1, by - 0.002, by - 0.004); break;
-      default: B(-1, by + 0.002, by + 0.004); B(1, by + 0.002, by + 0.004);
+      default: B(-1, by - 0.006, by + 0.006); B(1, by - 0.006, by + 0.006);   // heavy, level-to-low brows: wary, never friendly
     }
     // mouth by expression (the traveller's sits on his beard: drawn light-on-dark)
     const mc = kind === 'traveller' ? '#E9D3BC' : INK, mw = lw * 0.95;
     switch (expr) {
-      case 'smile': curve(-0.03, my + 0.006, 0, my - 0.016, 0.03, my + 0.006, mw, mc); break;
-      case 'calm': if (kind === 'traveller') curve(-0.024, my + 0.004, 0, my - 0.01, 0.024, my + 0.004, mw, mc); else curve(-0.02, my, 0, my - 0.006, 0.02, my, mw, mc); break;
+      case 'smile': case 'calm': curve(-0.022, my - 0.004, 0, my + 0.003, 0.022, my - 0.004, mw, mc); break;   // a tight, slightly turned-down mouth
       case 'insistent': c.beginPath(); c.roundRect(-0.022, my - 0.012, 0.044, 0.018, 0.008); c.fillStyle = kind === 'traveller' ? '#2A1E18' : INK; c.fill(); break;
       case 'shocked': openMouth(my - 0.004, 0.014, 0.02); break;
       case 'uneasy': c.beginPath(); c.moveTo(-0.026, my); c.quadraticCurveTo(-0.013, my + 0.01, 0, my); c.quadraticCurveTo(0.013, my - 0.01, 0.026, my); c.lineWidth = mw; c.strokeStyle = mc; c.stroke(); break;
       case 'puzzled': L([-0.022, my - 0.004, 0.022, my + 0.006], mw, mc); break;
-      case 'skeptical': curve(-0.02, my - 0.002, 0.004, my - 0.004, 0.026, my + 0.01, mw, mc); break;
+      case 'skeptical': curve(-0.022, my - 0.002, 0.004, my + 0.002, 0.024, my - 0.007, mw, mc); break;   // pressed, one corner down: no smirk
       default: L([-0.018, my, 0.018, my], mw, mc);
     }
   }
@@ -313,10 +313,10 @@ export class Person3D {
       this.part(this.torso, belt, P.trenchBelt, {side: THREE.DoubleSide});
       const bk = new THREE.BoxGeometry(0.06, 0.05, 0.012); bk.translate(0, s.hipY + 0.14, profR(prof, s.hipY + 0.14) * Zs * 1.03 + 0.006); this.part(this.torso, bk, '#3E4652');
       const hair = headGeo(rx * 1.03, ry * 1.03, rz * 1.0, s.taper, 26, 14, 0, Math.PI * 2, 0, Math.PI * 0.36);
-      this.part(this.head, hair, P.dHair, {side: THREE.DoubleSide, t1: -0.3});
+      this.part(this.head, hair, s.hair, {side: THREE.DoubleSide, t1: -0.3});
       const back = headGeo(rx * 1.02, ry * 1.02, rz * 0.98, s.taper, 24, 12, Math.PI, Math.PI, Math.PI * 0.3, Math.PI * 0.32);
-      this.part(this.head, back, P.dHair, {side: THREE.DoubleSide, t1: -0.3});
-      const quiff = sph(0.07, 1.4, 0.45, 1, 14, 8); quiff.rotateZ(0.2); quiff.translate(0.03, ry * 0.86, rz * 0.35); this.part(this.head, quiff, P.dHair);
+      this.part(this.head, back, s.hair, {side: THREE.DoubleSide, t1: -0.3});
+      const quiff = sph(0.07, 1.4, 0.45, 1, 14, 8); quiff.rotateZ(0.2); quiff.translate(0.03, ry * 0.86, rz * 0.35); this.part(this.head, quiff, s.hair);
     }
   }
   /** hand props (shown per pose) */
@@ -430,5 +430,7 @@ export const makeGuardTall = () => new Person3D({...base, kind: 'guardTall', ski
   hipY: 0.54, shY: 1.24, neckY: 1.3, headY: 1.5, thigh: 0.26, shin: 0.28, upper: 0.31, fore: 0.28, headR: [0.13, 0.165, 0.13], taper: 0.2, body: TUNIC.map(([r, y]) => [r * 0.92, y * 1.065]) as [number, number][]});
 export const makeGuardStout = () => new Person3D({...base, kind: 'guardStout', skin: P.gSkin, hand: P.glove, coat: P.gTunic, coatShade: P.gTunicShade, trousers: P.gTrousers, hair: P.oHair,
   hipY: 0.48, shY: 1.12, neckY: 1.18, headY: 1.37, thigh: 0.23, shin: 0.245, shX: 0.255, legX: 0.1, bodyZ: 0.7, headR: [0.165, 0.152, 0.152], taper: -0.05, body: STOUT, legR: 0.075, armR: 0.062});
+export const makeTeller = () => new Person3D({...base, kind: 'teller', skin: P.oSkin, hand: P.oSkin, coat: '#3C4250', coatShade: '#2C313C', trousers: '#2A2E38', hair: '#8A8C90',
+  headR: [0.146, 0.156, 0.14], taper: 0.1, body: TRENCH, shoe: '#22262E'});
 export const makeDetective = () => new Person3D({...base, kind: 'detective', skin: P.dSkin, hand: P.dSkin, coat: P.trench, coatShade: P.trenchShade, trousers: P.dTrousers, hair: P.dHair,
   headR: [0.14, 0.158, 0.138], taper: 0.16, body: TRENCH, shoe: '#22262E'});

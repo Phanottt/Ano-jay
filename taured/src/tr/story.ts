@@ -64,7 +64,7 @@ const K_REVEAL = top(45.5, 0.2, 0.0, DZ + 0.66, 40);
 const K_HOME = top(65.4, HOME_P[0], HOME_P[1], BANK.top + 0.38, 40, {stop: true});
 const K_CELL: Key = {t: 65.95, p: [-33.0, 2.7, 1.62], at: [T_CELL[0], T_CELL[1], 1.38], mm: 35};
 const K_CAL: Key = {t: 69.22, p: [-32.85, -1.45, 1.72], at: [-32.0, -2.62, 1.72], mm: 35, stop: true};
-const K_PLANE: Key = {t: 69.55, p: [-5.3, 7.6, 2.15], at: [-6.5, 60, 4.5], mm: 35};
+const K_PLANE: Key = {t: 69.55, p: [-5.3, 7.6, 2.15], at: [-5.0, 36, 2.4], mm: 35};
 const K_CARD: Key = {t: 81.55, p: [-27.88, 2.2, 6.42], at: [CARD_P[0], CARD_P[1], CARD_P[2]], mm: 45, stop: true};
 const K_END: Key = {t: 81.95, p: [0.44, -0.32, 1.36], at: [T_DESK[0], T_DESK[1], 1.45], mm: 50};
 
@@ -92,16 +92,16 @@ export const KEYS: Key[] = [
   top(16.85, 0.2, 0.035, DZ + 0.42, 40, {stop: true}),
   {t: 17.08, p: [-0.6, 0.42, 1.88], at: OF, mm: 40},                       // swing round west of him, clear of his hat
   // 4  over the traveller's shoulder: the officer shakes his head ("Nobody has ever heard of it")
-  {t: 17.3, p: [-0.38, 1.45, 1.6], at: OF, mm: 40},
-  {t: 19.3, p: [-0.3, 1.38, 1.62], at: [OF[0], OF[1], 1.3], mm: 40, stop: true},
+  {t: 17.3, p: [-0.65, 1.95, 1.78], at: OF, mm: 45},
+  {t: 19.3, p: [-0.6, 1.9, 1.8], at: [OF[0], OF[1], 1.3], mm: 45, stop: true},
   {t: 19.5, p: [-0.68, 0.72, 2.3], at: [MAPC[0], MAPC[1], DZ], mm: 38},      // rise west of him, clear of his hat
   // the map slaps onto the counter and unfolds (top-down)
   top(19.72, MAPC[0], MAPC[1] - 0.02, DZ + 1.4, 36),
   top(20.6, MAPC[0], MAPC[1] - 0.03, DZ + 1.3, 36),
   // 5  the finger lands on Andorra; push in on the dot
-  // (from inside the east end of the booth: the booth's side panel is at x = 1.38)
-  {t: 21.1, p: [1.2, 0.14, 1.86], at: [ANDORRA[0] + 0.02, ANDORRA[1] + 0.12, DZ + 0.15], mm: 32},
-  {t: 22.3, p: [1.16, 0.18, 1.68], at: [ANDORRA[0] + 0.02, ANDORRA[1] + 0.08, DZ + 0.07], mm: 38, stop: true},
+  // (from the officer's side of the desk, west of him: the traveller faces us across the map)
+  {t: 21.1, p: [-0.4, -0.62, 1.7], at: [ANDORRA[0], ANDORRA[1] + 0.12, DZ + 0.2], mm: 32},
+  {t: 22.3, p: [-0.3, -0.48, 1.62], at: [ANDORRA[0], ANDORRA[1] + 0.1, DZ + 0.16], mm: 36, stop: true},
   // tilt up to his face: insistent ("Taured, he insists"), push in close
   {t: 23.3, p: [0.28, -0.28, 1.42], at: TF, mm: 50},
   {t: 25.38, p: [0.22, 0.06, 1.44], at: [TF[0], TF[1], 1.46], mm: 50, stop: true},
@@ -166,7 +166,7 @@ export const KEYS: Key[] = [
   // whip-pan cut: the plane lifts off beyond the same tall windows ("deported")
   ...whip(K_CAL, K_PLANE, CUTS.hall, 60),
   K_PLANE,
-  {t: 70.42, p: [-5.1, 7.65, 2.2], at: [6, 60, 8.5], mm: 35, stop: true},
+  {t: 70.42, p: [-5.1, 7.65, 2.2], at: [-12.0, 36, 4.2], mm: 35, stop: true},
   // 13 top-down on the police desk: Japanese columns scroll past, then the English page and the red underline
   top(70.8, PAPER_P[0], PAPER_P[1] - 0.02, PZ + 0.8, 40, {spin: 1}),
   top(74.6, PAPER_P[0], PAPER_P[1], PZ + 0.72, 40),
@@ -245,7 +245,7 @@ const A_CASE: Arm = [0.04, 0.1, 0.08];
 function travellerEnd(t: number): Actor {
   const up = smoother(82.0, 82.7, t);
   return {show: true, p: [T_DESK[0], T_DESK[1], 0], face: -90 + 6 * up, zone: Z.hall,
-    pose: pose({armL: A_CASE, armR: A_DOWN, propL: 'briefcase', expr: t > 82.45 || t < 4 ? 'smile' : 'calm',
+    pose: pose({armL: A_CASE, armR: A_DOWN, propL: 'briefcase', expr: t > 82.45 || t < 4 ? 'suspicious' : 'calm',
       head: [0.04 * up, lerp(0.32, -0.04, up), 0.07 * up], look: [0.1 * up, lerp(0.5, 0.0, up)], bob: -0.01 * (1 - up)})};
 }
 
@@ -271,7 +271,7 @@ export function travellerAt(t: number): Actor {
     if (t > 19.6 && t < 20.6) head = [0, 0.32 * smooth(19.6, 19.9, t), 0];
     // the finger on Andorra
     const pt = smooth(20.55, 21.06, t), ret = smooth(22.5, 23.1, t);
-    if (t > 20.5 && t < 23.2) { armR = arm(arm(A_DOWN, REACH.point, pt), A_DOWN, ret); lean = 0.3 * pt * (1 - ret); head = [0, 0.38 * pt * (1 - ret), 0]; expr = 'insistent'; propR = pt > 0.3 && ret < 0.7 ? 'finger' : 'none'; }
+    if (t > 20.5 && t < 23.2) { armR = arm(arm(A_DOWN, REACH.point, pt), A_DOWN, ret); lean = 0.12 * pt * (1 - ret); head = [0, 0.25 * pt * (1 - ret), 0]; expr = 'insistent'; propR = pt > 0.3 && ret < 0.7 ? 'finger' : 'none'; }
     // insisting: the forearm up, a small nod on each beat
     if (t >= 23.1 && t < 27.4) {
       const g = smooth(23.1, 23.5, t) * (1 - smooth(26.6, 27.2, t));
@@ -296,7 +296,7 @@ export function travellerAt(t: number): Actor {
     const sl = smooth(58.35, 58.8, t), rel = smooth(59.15, 59.6, t);
     const armR = arm(arm([-0.45, 0.1, 1.2], REACH.checks, sl), [-0.45, 0.1, 1.2], rel);
     return {show: true, p: [T_BANK[0], T_BANK[1], 0], face: 90, zone: Z.bank,
-      pose: pose({armL: A_CASE, armR, propL: 'briefcase', propR: t < 58.7 ? 'checks' : 'none', lean: 0.12 * sl * (1 - rel), expr: t > 60 ? 'smile' : 'calm', head: [0.1 * Math.sin(t * 0.7), 0.08, 0]})};
+      pose: pose({armL: A_CASE, armR, propL: 'briefcase', propR: t < 58.7 ? 'checks' : 'none', lean: 0.12 * sl * (1 - rel), expr: t > 60 ? 'uneasy' : 'calm', head: [0.1 * Math.sin(t * 0.7), 0.08, 0]})};
   }
   if (t < 69.3) {
     // the cell: hands together, uneasy; flinches at the clang
@@ -454,11 +454,19 @@ export function planeAt(t: number) {
     if (t < 11.98) return {x: lerp(-330, 0, u), z: 30 * Math.pow(1 - u, 1.5), pitch: 0.06, vis: true};
     const r = t - 11.98; return {x: 0 + 70 * r - 10 * r * r, z: 0, pitch: 0, vis: true};
   }
-  if (t > 69.0 && t < 72.0) {
-    const r = t - 69.0; const x = -70 + 60 * r + 35 * r * r; const lift = Math.max(0, x + 10);
-    return {x, z: 0.004 * lift * lift + 0.08 * lift, pitch: clamp(lift / 50) * 0.18, vis: true};
-  }
   return {x: -400, z: 0, pitch: 0, vis: false};
+}
+/** the plane parked in front of the windows: it is the one that takes him away (rolls west, lifts off), back in place off-screen */
+export function parkedAt(t: number) {
+  if (t < 68.4 || t > 75) return {x: -2, z: 0, pitch: 0, roll: 0.1};
+  const r = t - 68.4, x = -2 - 2.5 * r * r, lift = Math.max(0, -6 - x);
+  return {x, z: 0.35 * lift + 0.05 * lift * lift, pitch: clamp(lift / 8) * 0.22, roll: 1};
+}
+export const T_TELLER: V = [-27.0, 2.08, 0.28];   // behind the middle window, on the cashiers' step
+export function tellerAt(t: number): Actor {
+  if (t < 55.4 || t > 65.6) return HIDE;
+  return {show: true, p: T_TELLER, face: -90, zone: Z.bank,
+    pose: pose({armL: [-0.35, 0.12, 0.95], armR: [-0.35, 0.12, 0.95], expr: t > 60 ? 'skeptical' : 'suspicious', head: [0.05 * Math.sin(t * 0.5), 0.14, 0], look: [0, -0.15]})};
 }
 /** titles: when each stamped card appears (overlay) */
 export const CUES = {july: 5.4, ripple: [8.85, 9.75] as [number, number], born: 48.92, oct: 53.86};

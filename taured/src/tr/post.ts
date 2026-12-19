@@ -151,7 +151,7 @@ export class Post {
   rtMain: THREE.WebGLRenderTarget; rtId: THREE.WebGLRenderTarget; rtA: THREE.WebGLRenderTarget; rtB: THREE.WebGLRenderTarget;
   quad: THREE.Mesh; cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); qs = new THREE.Scene();
   mComp: THREE.ShaderMaterial; mFxaa: THREE.ShaderMaterial; mBlur: THREE.ShaderMaterial; mCopy: THREE.ShaderMaterial; mPaper: THREE.ShaderMaterial;
-  rtC: THREE.WebGLRenderTarget; paper = {seed: 0, wobble: 2.2, blotch: 0.11, grain: 0.1, fibres: 1, vig: 0.22};
+  rtC: THREE.WebGLRenderTarget; paper = {seed: 0, wobble: 2.2, blotch: 0.075, grain: 0.055, fibres: 0.6, vig: 0.22};
   inkK = 1; fade = 0; fadeCol = new THREE.Vector3();
   constructor(public r: THREE.WebGLRenderer, w: number, h: number, shared: {uInk: any; uFogCol: any; uFog: any}) {
     this.w = w; this.h = h; this.scale = h / 1920;
