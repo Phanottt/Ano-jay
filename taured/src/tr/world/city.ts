@@ -169,9 +169,9 @@ export function buildCity(W: THREE.Group): CityHandles {
     b.add(IN(P.curtain, '#2E3A52'), cg);
   }
   b.add(IN('#2A303C'), cylAx('x', 0, Rm.y1 - 0.16, Rm.z1 - 0.12, 3.2, 0.02, 6), 'line');
-  b.add(IN('#3E4452', '#2E3340'), [box(Rm.x0, Rm.y0, rz, Rm.x1, Rm.y0 + 0.04, rz + 0.12), box(Rm.x0, Rm.y1 - 0.04, rz, Rm.x1, Rm.y1, rz + 0.12),
-    box(Rm.x0, Rm.y0, rz, Rm.x0 + 0.04, Rm.y1, rz + 0.12), box(Rm.x1 - 0.04, Rm.y0, rz, Rm.x1, Rm.y1, rz + 0.12),
-    box(Rm.x0, Rm.y0, Rm.z1 - 0.35, Rm.x1, Rm.y0 + 0.03, Rm.z1 - 0.31), box(Rm.x0, Rm.y0, Rm.z1 - 0.35, Rm.x0 + 0.03, Rm.y1, Rm.z1 - 0.31), box(Rm.x1 - 0.03, Rm.y0, Rm.z1 - 0.35, Rm.x1, Rm.y1, Rm.z1 - 0.31)]);
+  b.add(IN('#3E4452', '#2E3340'), [box(Rm.x0, Rm.y0 + 0.008, rz, Rm.x1, Rm.y0 + 0.04, rz + 0.12),   // (off the corridor wall's plane: no show-through) box(Rm.x0, Rm.y1 - 0.04, rz, Rm.x1, Rm.y1, rz + 0.12),
+    box(Rm.x0, Rm.y0 + 0.008, rz, Rm.x0 + 0.04, Rm.y1, rz + 0.12), box(Rm.x1 - 0.04, Rm.y0 + 0.008, rz, Rm.x1, Rm.y1, rz + 0.12),
+    box(Rm.x0, Rm.y0 + 0.008, Rm.z1 - 0.35, Rm.x1, Rm.y0 + 0.03, Rm.z1 - 0.31), box(Rm.x0, Rm.y0 + 0.008, Rm.z1 - 0.35, Rm.x0 + 0.03, Rm.y1, Rm.z1 - 0.31), box(Rm.x1 - 0.03, Rm.y0 + 0.008, Rm.z1 - 0.35, Rm.x1, Rm.y1, Rm.z1 - 0.31)]);
   // bed (against the west wall, head to the west), headboard, nightstand with the lamp, wardrobe, desk + chair, rug, radiator
   const bx0 = Rm.x0 + 0.05, bxx = Rm.x0 + 2.05, by0 = -53.6, by1 = -52.2;
   b.add(IN(P.deskWood, P.deskWoodShade), [box(bx0, by0, rz, bxx, by1, rz + 0.32), box(bx0, by0 - 0.05, rz, bx0 + 0.08, by1 + 0.05, rz + 1.1)]);
@@ -231,9 +231,10 @@ export function buildCity(W: THREE.Group): CityHandles {
     b.add({lit: P.amber, emissive: true, zone: zc}, sphere(sx, C.y1 - 0.14, rz + 2.12, 0.045), 'line');
     corrLamps.push(T([sx, C.y1 - 0.4, rz + 2.0]));
   }
-  // a room number on our door (corridor side)
+  // the room number: on the wall above the door frame (it must not hang in the air when the door swings open)
+  b.add(CI('#3E3530', '#2E2723'), box(Rm.doorX - 0.14, C.y1 - 0.03, rz + 2.27, Rm.doorX + 0.14, C.y1 - 0.012, rz + 2.43));
   panel(W, canvasTex(128, 64, (g, w, hh) => { g.fillStyle = '#AEB8C4'; g.fillRect(0, 0, w, hh); g.fillStyle = P.ink; g.font = '700 46px "Space Grotesk", sans-serif'; g.textAlign = 'center'; g.fillText('812', w / 2, 49); }),
-    [Rm.doorX, C.y1 - 0.06, rz + 1.6], 0.2, 0.1, 's', {zone: zr, interior: true});
+    [Rm.doorX, C.y1 - 0.036, rz + 2.35], 0.24, 0.12, 's', {zone: zc, interior: true});
   // corridor end window (west end): night navy, later dawn grey
   const dawnWin = new THREE.Mesh(mergeG([box(C.x0 - 0.05, -56.7, rz + 0.9, C.x0 - 0.02, -55.6, rz + 2.6)]), toon({lit: P.glassNight, emissive: true, zone: zc}));
   inkIt(dawnWin); W.add(dawnWin);

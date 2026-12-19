@@ -24,7 +24,7 @@ const lathe = (prof: [number, number][], zScale: number, segs = 28) => {
   const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), segs); g.scale(1, 1, zScale); g.computeVertexNormals(); return g;
 };
 /** radius of a lathe profile at height y */
-const profR = (prof: [number, number][], y: number) => {
+export const profR = (prof: [number, number][], y: number) => {
   for (let i = 1; i < prof.length; i++) { const [r0, y0] = prof[i - 1], [r1, y1] = prof[i];
     if ((y - y0) * (y - y1) <= 0 && y0 !== y1) return r0 + ((r1 - r0) * (y - y0)) / (y1 - y0); }
   return prof[prof.length - 1][0];
@@ -287,6 +287,9 @@ export class Person3D {
       front([[-0.11, top], [-0.07, top], [-0.004, s.shY - 0.3], [-0.03, s.shY - 0.3]], shadeOf(P.suit), 0.007);
       front([[0.11, top], [0.07, top], [0.004, s.shY - 0.3], [0.03, s.shY - 0.3]], shadeOf(P.suit), 0.007);
       buttons([s.shY - 0.36, s.shY - 0.48], '#3A3530');
+      // coat collar turned up round the neck
+      for (const q of [-1, 1]) { const c = new THREE.BoxGeometry(0.12, 0.15, 0.028); c.rotateZ(q * 0.28); c.rotateX(-0.22); c.translate(q * 0.088, s.shY + 0.06, 0.06); this.part(this.torso, c, P.suitShade); }
+      const cb = new THREE.CylinderGeometry(0.1, 0.12, 0.13, 18, 1, true, Math.PI * 0.62, Math.PI * 1.76); cb.translate(0, s.shY + 0.07, -0.005); this.part(this.torso, cb, P.suitShade, {side: THREE.DoubleSide});
       // breast pocket square
       front([[0.07, s.shY - 0.12], [0.13, s.shY - 0.12], [0.13, s.shY - 0.135], [0.07, s.shY - 0.135]], '#3A3530', 0.008);
       // beard: from the cheek line down round the jaw and under the chin, its back edge running up into the sideburns
@@ -297,7 +300,7 @@ export class Person3D {
       // short back and sides under the fedora, sideburns down to the beard
       const hair = shellGeo(rx * 1.025, ry * 1.02, rz * 1.025, s.taper, () => 0.0001, hairline(0.3, 0.47, 0.63, 0.1));
       this.part(this.head, hair, P.tBeard, {side: THREE.DoubleSide, t1: -0.3});
-      const hat = new THREE.Group(); hat.position.set(0, ry * 0.62, 0); hat.rotation.x = -0.06; this.head.add(hat);
+      const hat = new THREE.Group(); hat.position.set(0, ry * 0.58, 0.004); hat.rotation.x = 0.1; this.head.add(hat);   // brim pulled low over the eyes
       const crown = lathe([[0, 0], [0.142, 0], [0.14, 0.05], [0.13, 0.1], [0.104, 0.13], [0.05, 0.138], [0.02, 0.126], [0, 0.13]], 0.9, 32);
       this.part(hat, crown, P.fedora);
       const dent = sph(0.07, 1, 0.22, 1.4, 14, 8); dent.translate(0, 0.128, 0); this.part(hat, dent, shadeOf(P.fedora));
@@ -370,8 +373,8 @@ export class Person3D {
       const c = new THREE.BoxGeometry(0.16, 0.006, 0.075); c.translate(0, -0.03, 0.05); this.part(ck, c, '#C3D0C8');
       // pointing finger (index), continuing the forearm
       const fg = mk(i, 'finger');
-      const f1 = new THREE.CylinderGeometry(0.014, 0.016, 0.07, 10); f1.translate(0, -0.075, 0.01); this.part(fg, f1, this.s.hand);
-      const f2 = sph(0.0145, 1, 1, 1, 10, 8); f2.translate(0, -0.11, 0.01); this.part(fg, f2, this.s.hand);
+      const f1 = new THREE.CylinderGeometry(0.0105, 0.0125, 0.085, 10); f1.translate(0, -0.085, 0.012); this.part(fg, f1, this.s.hand);
+      const f2 = sph(0.0108, 1, 1, 1, 10, 8); f2.translate(0, -0.127, 0.012); this.part(fg, f2, this.s.hand);
       // notebook
       const nb = mk(i, 'notebook');
       const n = new THREE.BoxGeometry(0.1, 0.14, 0.02); n.translate(0, -0.05, 0.03); this.part(nb, n, P.notebook);
@@ -439,6 +442,23 @@ export class Person3D {
     this.root.updateMatrixWorld(true);
     this.face.draw(p.expr, p.look, this.faceLW(cam, viewH));
   }
+  /** QA / reach solver: how deep (m) any point of either arm (mid upper arm, elbow, mid forearm, wrist, hand) sits inside the
+   *  torso (the lathe body, flattened front to back). 0 = the arms are clear of the body: no limb passing through it. */
+  armPen() {
+    const s = this.s, v = new THREE.Vector3(); let worst = 0;
+    this.root.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(this.torso.matrixWorld).invert();
+    for (let i = 0; i < 2; i++) {
+      const pts: [THREE.Object3D, number][] = [[this.sh[i], -s.upper * 0.55], [this.el[i], 0], [this.el[i], -s.fore * 0.33], [this.el[i], -s.fore * 0.66], [this.hand[i], 0]];
+      for (const [g, y] of pts) {
+        v.set(0, y, 0).applyMatrix4(g.matrixWorld).applyMatrix4(inv);
+        if (v.y < s.body[0][1] + 0.02 || v.y > s.shY - 0.02) continue;
+        const r = profR(s.body, v.y), k = Math.hypot(v.x / r, v.z / (r * s.bodyZ));
+        if (k < 1) worst = Math.max(worst, (1 - k) * r);
+      }
+    }
+    return worst;
+  }
   /** world position of a hand (for props that leave the hand) */
   handPos(i: 0 | 1) { const v = new THREE.Vector3(); this.hand[i].getWorldPosition(v); return v; }
 }
@@ -450,15 +470,15 @@ const STOUT: [number, number][] = [[0, 0.48], [0.25, 0.485], [0.272, 0.6], [0.27
 const TRENCH: [number, number][] = [[0, 0.3], [0.245, 0.305], [0.238, 0.42], [0.215, 0.62], [0.2, 0.8], [0.198, 1.0], [0.206, 1.14], [0.184, 1.21], [0.115, 1.24], [0.045, 1.25], [0, 1.25]];
 /** taller, longer-legged figures (the mystery look): legs x1.2, the body above the hips x1.08, arms x1.1; heads unchanged */
 export const LEG_K = 1.2, BODY_K = 1.08;
-function tall<S extends {hipY: number; shY: number; neckY: number; headY: number; thigh: number; shin: number; upper: number; fore: number; body: [number, number][]}>(s: S): S {
-  const h = s.hipY, y = (v: number) => (v <= h ? v * LEG_K : h * LEG_K + (v - h) * BODY_K);
-  return {...s, hipY: y(s.hipY), shY: y(s.shY), neckY: y(s.neckY), headY: y(s.headY), thigh: s.thigh * LEG_K, shin: s.shin * LEG_K, upper: s.upper * 1.1, fore: s.fore * 1.1,
+function tall<S extends {hipY: number; shY: number; neckY: number; headY: number; thigh: number; shin: number; upper: number; fore: number; body: [number, number][]}>(s: S, LK = LEG_K, BK = BODY_K): S {
+  const h = s.hipY, y = (v: number) => (v <= h ? v * LK : h * LK + (v - h) * BK);
+  return {...s, hipY: y(s.hipY), shY: y(s.shY), neckY: y(s.neckY), headY: y(s.headY), thigh: s.thigh * LK, shin: s.shin * LK, upper: s.upper * 1.1, fore: s.fore * 1.1,
     body: s.body.map(([r, v]) => [r, y(v)] as [number, number])};
 }
 const base = {hipY: 0.5, shY: 1.16, neckY: 1.22, headY: 1.42, taper: 0.12, bodyZ: 0.62, armR: 0.056, legR: 0.066, upper: 0.29, fore: 0.27, thigh: 0.24, shin: 0.26, legX: 0.08, shX: 0.21, shoe: '#1B1F28'};
 
 export const makeTraveller = () => new Person3D(tall({...base, kind: 'traveller', skin: P.tSkin, hand: P.tSkin, coat: P.suit, coatShade: P.suitShade, trousers: P.suitTrousers, hair: P.tBeard,
-  headR: [0.15, 0.16, 0.142], body: SUIT, shoe: '#2A2420'}));
+  headR: [0.15, 0.16, 0.142], body: SUIT, shoe: '#2A2420'}, 1.3, 1.12));   // the tallest in every room
 export const makeOfficer = () => new Person3D(tall({...base, kind: 'officer', skin: P.oSkin, hand: P.oSkin, coat: P.oJacket, coatShade: P.oJacketShade, trousers: P.oTrousers, hair: P.oHair,
   headR: [0.148, 0.155, 0.14], taper: 0.05, body: TUNIC}));
 export const makeGuardTall = () => new Person3D(tall({...base, kind: 'guardTall', skin: P.gSkin, hand: P.glove, coat: P.gTunic, coatShade: P.gTunicShade, trousers: P.gTrousers, hair: P.oHair,

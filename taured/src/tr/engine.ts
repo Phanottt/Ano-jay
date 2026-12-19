@@ -109,7 +109,7 @@ export class Engine {
     const err = (a: Arm) => {
       person.sh[i].rotation.set(a[0], 0, k * (0.08 + a[1])); person.el[i].rotation.set(-Math.abs(a[2]), 0, 0);
       person.hand[i].updateWorldMatrix(true, false); hp.set(0, tipY, tipY ? 0.01 : 0).applyMatrix4(person.hand[i].matrixWorld);
-      return hp.distanceTo(tgt) + 0.02 * Math.abs(a[1]);
+      return hp.distanceTo(tgt) + 0.02 * Math.abs(a[1]) + 3 * person.armPen();   // never through his own body
     };
     let best: Arm = [-1, 0, 0.3], be = Infinity;
     for (let p = -2.2; p <= 0.2; p += 0.08) for (let o = -0.5; o <= 0.6; o += 0.08) for (let e = 0; e <= 1.6; e += 0.08) {
@@ -125,7 +125,7 @@ export class Engine {
   }
   private solveReaches() {
     const pt = pose({lean: 0.12, head: [0, 0.25, 0], propL: 'briefcase'});
-    REACH.point = this.solve(this.T, [T_DESK[0], T_DESK[1], 0], -90, pt, [ANDORRA[0], ANDORRA[1], DESK_Z + 0.02], 1, -0.12);
+    REACH.point = this.solve(this.T, [T_DESK[0], T_DESK[1], 0], -90, pt, [ANDORRA[0], ANDORRA[1], DESK_Z + 0.02], 1, -0.137);
     REACH.take = this.solve(this.T, [T_DESK[0], T_DESK[1], 0], -90, pose({lean: 0.12}), [T_DESK[0] - 0.1, 0.36, DESK_Z + 0.16], 1);
     REACH.checks = this.solve(this.T, [T_BANK[0], T_BANK[1], 0], 90, pose({lean: 0.12}), [CHECKS_HAND[0], CHECKS_HAND[1], CHECKS_HAND[2] + 0.02], 1);
   }
@@ -141,6 +141,14 @@ export class Engine {
     this.post.render(this.scene, this.cam, blur);
   }
 
+  /** QA: arms inside bodies at time t (each figure on screen; metres of penetration) */
+  limbs(t: number) {
+    this.stage(t);
+    const out: Record<string, number> = {};
+    for (const [k, c] of [['T', this.T], ['O', this.O], ['G1', this.G1], ['G2', this.G2], ['D', this.D], ['TL', this.TL]] as const)
+      if (c.root.visible) { const p = c.armPen(); if (p > 0.004) out[k] = +p.toFixed(3); }
+    return {t: +t.toFixed(3), ...out};
+  }
   /** QA: a tiny depth + object-id image of time t; reports how much of the frame is very close to the lens or cut by the near plane */
   private qa?: {rt: THREE.WebGLRenderTarget; mat: THREE.ShaderMaterial; buf: Uint8Array};
   probe(t: number, W = 54, H = 96) {

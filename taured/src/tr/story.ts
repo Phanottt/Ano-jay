@@ -20,7 +20,7 @@ export const T_DESK: [number, number] = [0.15, 0.82];   // the traveller at the 
 const T_BACK: [number, number] = [0.25, 1.55];          // one step back (the hook)
 const O_POS: [number, number] = [0.5, -0.84];           // the customs officer behind the desk
 /** the map is placed so that Andorra sits exactly under the traveller's fingertip (engine solves the reach) */
-export const ANDORRA: V = [0.1, 0.25, DZ + 0.05];
+export const ANDORRA: V = [-0.04, 0.3, DZ + 0.05];   // straight out in front of his right shoulder: a natural reach
 export const MAPC: V = [ANDORRA[0] + 0.053, ANDORRA[1] + 0.053, DZ + 0.004];
 export const PSIDE: V = [0.85, -0.22, DZ];             // passport pushed aside while the map is out
 export const FILE_P: V = [-28.05, -0.2, PZ + 0.004];
@@ -43,7 +43,7 @@ export const REACH: {point: Arm; checks: Arm; take: Arm} = {point: [-1.4, 0.0, 0
 const TOPZ = DZ + 0.8;
 export const START: Key = {t: 0, p: [0.2, 0.0, TOPZ], yaw: 90, pitch: -89, mm: 40};
 const top = (t: number, x: number, y: number, z: number, mm = 40, o: Partial<Key> = {}): Key => ({t, p: [x, y, z], yaw: 90, pitch: -89, mm, ...o});
-const TF: V = [T_DESK[0], T_DESK[1], 1.62];            // T's face at the counter
+const TF: V = [T_DESK[0], T_DESK[1], 1.71];            // T's face at the counter
 const OF: V = [O_POS[0], O_POS[1], 1.6];              // O's face
 const ypOf = (k: Key): [number, number] => {
   if (!k.at) return [k.yaw!, k.pitch!];
@@ -62,11 +62,11 @@ const K_CITY: Key = {t: 33.35, p: [0.4, -13.5, 30.5], yaw: -90, pitch: -5, mm: 2
 const K_HOTEL_OUT: Key = {t: 45.0, p: [0.0, -34.5, 30.4], at: [0, -50, 27.3], mm: 28, stop: true};
 const K_REVEAL = top(45.5, 0.2, 0.0, DZ + 0.66, 40);
 const K_HOME = top(65.4, HOME_P[0], HOME_P[1], BANK.top + 0.38, 40, {stop: true});
-const K_CELL: Key = {t: 65.95, p: [-33.0, 2.7, 1.62], at: [T_CELL[0], T_CELL[1], 1.55], mm: 35};
+const K_CELL: Key = {t: 65.95, p: [-33.0, 2.7, 1.62], at: [T_CELL[0], T_CELL[1], 1.64], mm: 35};
 const K_CAL: Key = {t: 69.22, p: [-32.85, -1.45, 1.72], at: [-32.0, -2.62, 1.72], mm: 35, stop: true};
 const K_PLANE: Key = {t: 69.55, p: [-5.3, 7.6, 2.15], at: [-5.0, 36, 2.4], mm: 35};
 const K_CARD: Key = {t: 81.55, p: [-27.88, 2.2, 6.42], at: [CARD_P[0], CARD_P[1], CARD_P[2]], mm: 45, stop: true};
-const K_END: Key = {t: 81.95, p: [0.44, -0.32, 1.52], at: [T_DESK[0], T_DESK[1], 1.62], mm: 50};
+const K_END: Key = {t: 81.95, p: [0.44, -0.32, 1.61], at: [T_DESK[0], T_DESK[1], 1.71], mm: 50};
 
 export const KEYS: Key[] = [
   START,
@@ -75,8 +75,8 @@ export const KEYS: Key[] = [
   top(2.58, 0.2, 0.015, DZ + 0.66, 40, {yaw: 91.2}),
   top(3.62, 0.205, 0.02, DZ + 0.63, 40, {yaw: 91.3, stop: true}),
   // whip up across the counter to the traveller (calm, half-smile, fedora, briefcase)
-  {t: 3.95, p: [0.36, -0.3, 1.5], at: [0.25, 1.55, 1.62], mm: 50},
-  {t: 4.5, p: [0.36, -0.36, 1.54], at: [0.25, 1.55, 1.6], mm: 50},
+  {t: 3.95, p: [0.36, -0.3, 1.59], at: [0.25, 1.55, 1.71], mm: 50},
+  {t: 4.5, p: [0.36, -0.36, 1.63], at: [0.25, 1.55, 1.69], mm: 50},
   // 2  crane up and back over the counters: the hall, the hanging lamps, the plane outside the tall windows
   {t: 5.15, p: [0.05, -0.9, 2.1], at: [0.25, 1.6, 1.5], mm: 46},          // up past the officer's west shoulder, clear of his cap
   {t: 6.0, p: [1.3, -2.4, 2.9], at: [0.3, 2.2, 1.2], mm: 40},
@@ -93,19 +93,19 @@ export const KEYS: Key[] = [
   top(16.85, 0.2, 0.035, DZ + 0.42, 40, {stop: true}),
   {t: 17.08, p: [-0.6, 0.42, 1.88], at: OF, mm: 40},                       // swing round west of him, clear of his hat
   // 4  over the traveller's shoulder: the officer shakes his head ("Nobody has ever heard of it")
-  {t: 17.3, p: [-0.65, 1.95, 1.95], at: OF, mm: 45},
-  {t: 19.3, p: [-0.6, 1.9, 1.97], at: [OF[0], OF[1], 1.45], mm: 45, stop: true},
+  {t: 17.3, p: [-0.68, 1.98, 2.1], at: OF, mm: 45},
+  {t: 19.3, p: [-0.62, 1.92, 2.12], at: [OF[0], OF[1], 1.45], mm: 45, stop: true},
   {t: 19.5, p: [-0.68, 0.72, 2.3], at: [MAPC[0], MAPC[1], DZ], mm: 38},      // rise west of him, clear of his hat
   // the map slaps onto the counter and unfolds (top-down)
   top(19.72, MAPC[0], MAPC[1] - 0.02, DZ + 1.4, 36),
   top(20.6, MAPC[0], MAPC[1] - 0.03, DZ + 1.3, 36),
   // 5  the finger lands on Andorra; push in on the dot
   // (from the officer's side of the desk, west of him: the traveller faces us across the map)
-  {t: 21.1, p: [-0.4, -0.62, 1.7], at: [ANDORRA[0], ANDORRA[1] + 0.12, DZ + 0.2], mm: 32},
-  {t: 22.3, p: [-0.3, -0.48, 1.62], at: [ANDORRA[0], ANDORRA[1] + 0.1, DZ + 0.16], mm: 36, stop: true},
+  {t: 21.1, p: [-0.42, -0.66, 1.78], at: [ANDORRA[0], ANDORRA[1] + 0.16, DZ + 0.3], mm: 31},
+  {t: 22.3, p: [-0.32, -0.52, 1.72], at: [ANDORRA[0], ANDORRA[1] + 0.14, DZ + 0.26], mm: 34, stop: true},
   // tilt up to his face: insistent ("Taured, he insists"), push in close
-  {t: 23.3, p: [0.28, -0.28, 1.58], at: TF, mm: 50},
-  {t: 25.38, p: [0.22, 0.06, 1.6], at: [TF[0], TF[1], 1.63], mm: 50, stop: true},
+  {t: 23.3, p: [0.28, -0.28, 1.67], at: TF, mm: 50},
+  {t: 25.38, p: [0.22, 0.06, 1.69], at: [TF[0], TF[1], 1.72], mm: 50, stop: true},
   // whip-pan to the officer's eyebrow ("A thousand years old")
   {t: 25.72, p: [0.25, 0.16, 1.62], at: OF, mm: 50, spin: 1},
   {t: 27.15, p: [0.3, 0.0, 1.62], at: OF, mm: 50, stop: true},
@@ -120,7 +120,7 @@ export const KEYS: Key[] = [
   {t: 34.95, p: [-0.36, -47.7, 27.15], at: [-0.36, -50, 27.05], mm: 32},
   // through the glass: he sits on the bed, briefcase beside him
   {t: 35.4, p: [-0.38, -50.9, 27.05], at: [-0.45, -53.1, 26.35], mm: 32},
-  {t: 35.95, p: [0.35, -51.55, 27.0], at: [-0.5, -52.9, 26.8], mm: 35},
+  {t: 35.95, p: [0.35, -51.55, 27.0], at: [-0.5, -52.9, 26.88], mm: 35},
   // back out through the door, still facing him: the two guards either side of it, bored
   {t: 36.35, p: [1.15, -54.15, 27.05], yaw: 92, pitch: -4, mm: 30, spin: -1},
   {t: 36.66, p: [1.2, -55.6, 27.08], yaw: 90, pitch: -2, mm: 32},
@@ -162,7 +162,7 @@ export const KEYS: Key[] = [
   // 12 whip-pan cut to the cell: the door closes on him ("prison"); push past the bars to the calendar
   ...whip(K_HOME, K_CELL, CUTS.cell),
   K_CELL,
-  {t: 67.45, p: [-33.2, 1.55, 1.6], at: [T_CELL[0], T_CELL[1], 1.58], mm: 40},
+  {t: 67.45, p: [-33.2, 1.55, 1.6], at: [T_CELL[0], T_CELL[1], 1.67], mm: 40},
   {t: 68.25, p: [-32.95, -1.25, 1.72], at: [-32.0, -2.6, 1.72], mm: 35},
   K_CAL,
   // whip-pan cut: the plane lifts off beyond the same tall windows ("deported")
@@ -182,8 +182,8 @@ export const KEYS: Key[] = [
   // (the opening whip, played backwards: across the counter, he looks up into the lens; then down onto the passport)
   ...whip(K_CARD, K_END, CUTS.end),
   K_END,
-  {t: 84.8, p: [0.37, -0.16, 1.56], at: [TF[0], TF[1], 1.64], mm: 50, stop: true},
-  {t: 85.5, p: [0.26, -0.04, 1.72], yaw: 91, pitch: -55, mm: 44},
+  {t: 84.8, p: [0.37, -0.16, 1.65], at: [TF[0], TF[1], 1.73], mm: 50, stop: true},
+  {t: 85.5, p: [0.26, -0.04, 1.8], yaw: 91, pitch: -55, mm: 44},
   {...START, t: LOOP},
 ];
 const camBase = makeCam(KEYS);

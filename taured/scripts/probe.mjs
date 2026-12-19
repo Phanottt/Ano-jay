@@ -6,7 +6,7 @@ import {ROOT, chromium, bundleSite} from './common.mjs';
 const [t0, t1, dt, out] = process.argv.slice(2);
 const bdir = path.join(ROOT, 'out/bundle');
 if (process.argv.includes('--rebundle') || !fs.existsSync(bdir)) await bundleSite(bdir);
-const opts = chromium(), inputProps = {t0: +t0, t1: +t1, dt: +dt, sig: process.argv.includes('--sig')};
+const opts = chromium(), inputProps = {t0: +t0, t1: +t1, dt: +dt, sig: process.argv.includes('--sig'), limbs: process.argv.includes('--limbs')};
 const composition = await selectComposition({serveUrl: bdir, id: 'Probe', inputProps, ...opts});
 const lines = [];
 await renderStill({composition, serveUrl: bdir, output: path.join(ROOT, 'out/probe.png'), frame: 0, inputProps, ...opts,
