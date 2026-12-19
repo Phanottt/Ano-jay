@@ -32,6 +32,9 @@ Would you have checked the attic? 👇
 ## Pinned comment
 Would you have checked the attic, or called the police? 👇
 
+## Shorts cover
+`cover_9x16.jpg` is exactly 1080x1920 (9:16, the Shorts format) with all text inside the safe area (x 70-950, y 220-1500), so the Shorts UI (search on top, title and buttons at the bottom and right) does not cover it. Use it as the Shorts cover/thumbnail. `thumb_16x9.jpg` is only for a long-form upload.
+
 ## Notes
 - No claims beyond the script (no suspect named, no gore). If you want a stronger hook line, keep it a fact from the script.
 - Post the 9:16 video with the 9:16 cover; use the 16:9 only for a YouTube long-form or the YouTube thumbnail field.
