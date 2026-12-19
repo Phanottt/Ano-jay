@@ -56,13 +56,15 @@ const whip = (a: Key, b: Key, n: number, deg = 75, to: Partial<Key> = {}): Key[]
   const tc = n / 60 + 0.005, [ya, pa] = ypOf(a), [yb, pb] = ypOf(b);
   return [{t: tc, p: a.p, yaw: ya + deg, pitch: pa, mm: a.mm}, {t: tc + 0.004, p: b.p, yaw: yb - deg, pitch: pb, mm: b.mm, spin: 1, ...to}];
 };
-export const CUTS = {rise: 1921, hotelOut: 2707, cell: 3931, end: 4900};
+export const CUTS = {rise: 1921, hotelOut: 2707, cell: 3931, hall: 4160, end: 4900};
 const K_STAMPS = top(31.9, 0.27, 0.02, DZ + 0.4, 40, {stop: true});
 const K_CITY: Key = {t: 33.35, p: [0.4, -13.5, 30.5], yaw: -90, pitch: -5, mm: 28};
 const K_HOTEL_OUT: Key = {t: 45.0, p: [0.0, -34.5, 30.4], at: [0, -50, 27.3], mm: 28, stop: true};
 const K_REVEAL = top(45.5, 0.2, 0.0, DZ + 0.66, 40);
 const K_HOME = top(65.4, HOME_P[0], HOME_P[1], BANK.top + 0.38, 40, {stop: true});
 const K_CELL: Key = {t: 65.95, p: [-33.0, 2.7, 1.62], at: [T_CELL[0], T_CELL[1], 1.38], mm: 35};
+const K_CAL: Key = {t: 69.22, p: [-32.85, -1.45, 1.72], at: [-32.0, -2.62, 1.72], mm: 35, stop: true};
+const K_PLANE: Key = {t: 69.55, p: [-5.3, 7.6, 2.15], at: [-6.5, 60, 4.5], mm: 35};
 const K_CARD: Key = {t: 81.55, p: [-27.88, 2.2, 6.42], at: [CARD_P[0], CARD_P[1], CARD_P[2]], mm: 45, stop: true};
 const K_END: Key = {t: 81.95, p: [0.44, -0.32, 1.36], at: [T_DESK[0], T_DESK[1], 1.45], mm: 50};
 
@@ -160,9 +162,10 @@ export const KEYS: Key[] = [
   K_CELL,
   {t: 67.45, p: [-33.2, 1.55, 1.6], at: [T_CELL[0], T_CELL[1], 1.42], mm: 40},
   {t: 68.25, p: [-32.95, -1.25, 1.72], at: [-32.0, -2.6, 1.72], mm: 35},
-  {t: 69.22, p: [-32.85, -1.45, 1.72], at: [-32.0, -2.62, 1.72], mm: 35, stop: true},
-  // the plane lifts off beyond the same tall windows ("deported")
-  {t: 69.55, p: [-5.3, 7.6, 2.15], at: [-6.5, 60, 4.5], mm: 35},
+  K_CAL,
+  // whip-pan cut: the plane lifts off beyond the same tall windows ("deported")
+  ...whip(K_CAL, K_PLANE, CUTS.hall, 60),
+  K_PLANE,
   {t: 70.42, p: [-5.1, 7.65, 2.2], at: [6, 60, 8.5], mm: 35, stop: true},
   // 13 top-down on the police desk: Japanese columns scroll past, then the English page and the red underline
   top(70.8, PAPER_P[0], PAPER_P[1] - 0.02, PZ + 0.8, 40, {spin: 1}),

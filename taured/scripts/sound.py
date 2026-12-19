@@ -439,7 +439,7 @@ def build_sfx():
     put(fx, 67.5, clang(), 0.75)
     for k in range(12):
         put(fx, 68.0 + k * (1.15 / 12) + rng.uniform(-0.01, 0.01), flip(1.0, 0.12), 0.22)
-    put(fx, 69.15, whoosh(0.42, peak=0.55), 0.8)
+    put(fx, 69.13, whoosh(0.42, peak=0.5), 0.8)   # whip-pan cut at 69.34
     to = seg(3.0)
     roar = plane_engine(3.0, np.interp(to, [0, 1, 3], [0.9, 1.0, 1.0]), np.interp(to, [0, 0.4, 1.2, 3.0], [0.4, 0.9, 0.7, 0.2]))
     put(fx, 69.3, norm(roar) * np.interp(to, [0, 0.25, 1.2, 2.0, 3.0], [0, 1.0, 0.9, 0.25, 0]), 0.55)
