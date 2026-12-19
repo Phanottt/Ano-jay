@@ -9,6 +9,7 @@ import {rng} from '../math';
 import {mergeVertices} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {KITCHEN_LAMP_PARTS} from './kitchenLamp';
 import {STOVE_PARTS} from './stoveModel';
+import {LADDER_PARTS} from './ladderModel';
 
 type V = [number, number, number];
 const WOOD = {lit: '#5E6A78', shade: '#434E5C'};          // cold grey timber (outdoors)
@@ -241,12 +242,11 @@ export function buildFarm(W: THREE.Group): FarmHandles {
   });
   const fire = new THREE.Mesh(gridFace([0.75, 1.3], [0.22, 0.6], (u, v) => [u, 6.19, v], [0, -1, 0], [], 5), toon({lit: P.amber, emissive: true}));
   ink(fire, 'line'); W.add(fire);
-  const lad: THREE.BufferGeometry[] = [];
-  const LB: V = [4, 2.37, 0], LT: V = [4, 3.4, 5.0];
-  for (const dx of [-0.24, 0.24]) { const a: V = [LB[0] + dx, LB[1], LB[2]], b: V = [LT[0] + dx, LT[1], LT[2]];
-    const len = Math.hypot(b[1] - a[1], b[2] - a[2]); lad.push(beam(a[0], (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, 0.06, 0.08, len, 0, 0, -Math.atan2(b[1] - a[1], b[2] - a[2]))); }
-  for (let k = 1; k < 16; k++) { const u = k / 16; lad.push(boxG(3.76, LB[1] + (LT[1] - LB[1]) * u - 0.025, LB[2] + (LT[2] - LB[2]) * u - 0.02, 4.24, LB[1] + (LT[1] - LB[1]) * u + 0.025, LB[2] + (LT[2] - LB[2]) * u + 0.02)); }
-  add(W, lad, {...WOOD_IN, zone: Z.kitchen, interior: true});
+  // the attic ladder: round rails, dowel rungs, iron tie rods, foot blocks (models/ladder.sculta). Foot (4, 2.37, 0), top on the hatch's north rim (4, 3.4, 5.0)
+  addBaked(W, LADDER_PARTS, [4, 2.37, 0], 1, {
+    wood: {...WOOD_IN, smooth: true, ...KZ},
+    iron: {lit: '#2A2F3A', shade: '#1E222B', ...KZ},
+  });
   add(W, [boxG(0.12, 3.72, 1.53, 0.17, 4.28, 1.67)], {...WOOD_IN, zone: Z.kitchen, interior: true});
   add(W, [beam(0.2, 3.84, 1.6, 0.07, 0.02, 0.02), beam(0.2, 4.0, 1.6, 0.07, 0.02, 0.02), beam(0.2, 4.16, 1.6, 0.07, 0.02, 0.02)],
     {lit: '#2A2F3A', zone: Z.kitchen, interior: true}, 'occlude');

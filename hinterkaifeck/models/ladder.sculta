@@ -1,0 +1,20 @@
+# Hinterkaifeck attic ladder: round rails, turned dowel rungs, iron tie rods, wooden foot blocks.
+# Z-up, metres. Origin = centre of the foot on the kitchen floor. The ladder leans toward +y:
+# foot (0,0,0), top (0,1.03,5.0) = the north rim of the hatch. Rails are 0.48 m apart (x = +-0.24).
+units("m")
+def rung_y(k) = 1.03*k/16
+def rung_z(k) = 5.0*k/16
+
+# ---- the two rails
+rail_l = tube([(-0.24,0.0,0.03),(-0.24,1.03,5.0)], r=0.036, segs=16) | mat("wood", color=(0.42,0.38,0.33), roughness=0.8)
+rail_r = tube([( 0.24,0.0,0.03),( 0.24,1.03,5.0)], r=0.036, segs=16) | mat("wood", color=(0.42,0.38,0.33), roughness=0.8)
+
+# ---- 15 dowel rungs, running through the rails and poking out 2 cm
+rungs = union([cyl(0.022, 0.52, segs=12, axis=x) | move(0, rung_y(k), rung_z(k)) for k in range(1,16)]) | mat("wood", color=(0.5,0.45,0.38), roughness=0.8)
+
+# ---- iron tie rods under rungs 4 and 11 (stop the rails spreading), with round nuts at the ends
+rods = union([cyl(0.008, 0.56, segs=10, axis=x) | move(0, rung_y(k)-0.014, rung_z(k)-0.07) for k in [4,11]]) | mat("iron", color=(0.18,0.18,0.2), metallic=0.7, roughness=0.5)
+nuts = union([cyl(0.017, 0.012, segs=6, axis=x) | move(0.275, rung_y(k)-0.014, rung_z(k)-0.07) for k in [4,11]] + [cyl(0.017, 0.012, segs=6, axis=x) | move(-0.275, rung_y(k)-0.014, rung_z(k)-0.07) for k in [4,11]]) | mat("iron", color=(0.18,0.18,0.2), metallic=0.7, roughness=0.5)
+
+# ---- worn foot blocks the rails sit in
+feet = union([box(0.10, 0.16, 0.05) | bevel(top_rim, 0.008) | move(sx*0.24, 0.0, 0.025) for sx in [1,-1]]) | mat("iron", color=(0.18,0.18,0.2), metallic=0.7, roughness=0.5)
