@@ -248,7 +248,7 @@ void main() { float d = floor(clamp(vD / 4.0, 0.0, 1.0) * 65535.0);
     // ---- props
     const ps = passportAt(t);
     this.pass.g.visible = ps.show;
-    if (ps.show) this.pass.set(ps.p, ps.yaw, {cover: ps.cover, typed: ps.typed, circle: ps.circle, visa: ps.visa, stampsN: ps.stampsN, flip: ps.flip});
+    if (ps.show) this.pass.set(ps.p, ps.yaw, {cover: ps.cover, typed: ps.typed, circle: ps.circle, visa: ps.visa, stampsN: ps.stampsN, flip: ps.flip, underline: ps.underline});
     const mp = mapAt(t); this.map.set(mp.p, 0, mp.unfold, mp.show);
     const fl = fileAt(t); this.file.set(fl.p, 0, fl.open, fl.show);
     const pp = papersAt(t); this.papers.set(pp.p, 0, pp.jpY, pp.enIn, pp.underline, pp.show);

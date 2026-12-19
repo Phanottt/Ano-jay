@@ -46,7 +46,7 @@ const setZone = (o: THREE.Object3D, zone: number) => o.traverse((m: any) => { if
 
 // ============================================================ the Taured passport
 export const PP = {w: 0.27, h: 0.2};        // data page size in metres (a storybook passport, a little larger than life)
-export type PassState = {cover: number; typed: number; circle: number; visa: number; stampsN: number; flip: number; zone?: number};
+export type PassState = {cover: number; typed: number; circle: number; visa: number; stampsN: number; flip: number; underline?: number; zone?: number};
 export class TauredPassport {
   g = new THREE.Group(); page: THREE.Mesh; leaf = new THREE.Group(); leafMesh: THREE.Mesh; flips: THREE.Group[] = [];
   sPage = new Sheet(2048, 1536); sVisa = new Sheet(2048, 1536); sCover = new Sheet(1024, 768);
@@ -80,9 +80,9 @@ export class TauredPassport {
     this.g.position.set(...pos); this.g.rotation.set(0, 0, yaw);
     // the data page / visa spread
     if (s.visa < 0.5) {
-      this.sPage.draw(`p${Math.round(s.typed * 14)}|${Math.round(s.circle * 60)}`, (g, w, h) => {
+      this.sPage.draw(`p${Math.round(s.typed * 14)}|${Math.round(s.circle * 60)}|${Math.round((s.underline ?? 0) * 40)}`, (g, w, h) => {
         const k = w / (PASSPORT_W + 28); g.setTransform(k, 0, 0, k, 14 * k, 12 * k + (h - (PASSPORT_H + 26) * k) / 2);
-        drawPassport(g, {typed: s.typed, circleDob: s.circle});
+        drawPassport(g, {typed: s.typed, circleDob: s.circle, underline: s.underline ?? 0});
       });
       (this.page.material as THREE.ShaderMaterial).uniforms.map.value = this.sPage.tex;
     } else {

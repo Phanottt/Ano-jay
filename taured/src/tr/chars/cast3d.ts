@@ -94,6 +94,29 @@ function headGeo(rx: number, ry: number, rz: number, taper = 0, w = 28, h = 20, 
 
 void onFront; void gridShapeOld;
 
+/** a shell over the head between two smooth boundary lines: th0(a)..th1(a) (polar angle from the crown, radians) for each
+ *  azimuth a (0 = the face, +-PI = the back of the head), a in [a0, a1]. Same taper as headGeo, so it hugs the skull
+ *  everywhere (no z-fight, no seams), and its edges are clean curves (a hairline, a nape, a jaw line). */
+function shellGeo(rx: number, ry: number, rz: number, taper: number, th0: (a: number) => number, th1: (a: number) => number, a0 = -Math.PI, a1 = Math.PI, na = 56, nt = 14) {
+  const pos: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= na; i++) {
+    const a = a0 + ((a1 - a0) * i) / na, t0 = th0(a), t1 = th1(a);
+    for (let j = 0; j <= nt; j++) {
+      const th = t0 + ((t1 - t0) * j) / nt, y = Math.cos(th), k = 1 - taper * Math.pow(Math.max(0, -y), 1.6);
+      pos.push(Math.sin(a) * Math.sin(th) * k * rx, y * ry, Math.cos(a) * Math.sin(th) * k * rz);
+    }
+  }
+  for (let i = 0; i < na; i++) for (let j = 0; j < nt; j++) { const p = i * (nt + 1) + j, q = p + nt + 1; idx.push(p, p + 1, q, p + 1, q + 1, q); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+const PI = Math.PI;
+/** hairline: low at the nape, up over the ears, a sideburn in front of each ear, high at the brow */
+const hairline = (front: number, ear: number, back: number, burn: number) => (a: number) => {
+  const u = (1 - Math.cos(a)) / 2;   // 0 face .. 1 back
+  return PI * (front + (back - front) * Math.pow(u, 0.9) + (ear - (front + (back - front) * Math.pow(0.5, 0.9))) * Math.exp(-(((Math.abs(a) - PI / 2) / 0.5) ** 2)) + burn * Math.exp(-(((Math.abs(a) - 1.2) / 0.16) ** 2)));
+};
+
 // ------------------------------------------------------------------ pose
 export type Prop = 'none' | 'briefcase' | 'passport' | 'stamp' | 'checks' | 'notebook' | 'finger';
 export type Arm = [number, number, number];    // shoulder pitch (- = forward/up), shoulder out (+ = away from body), elbow bend (+)
@@ -266,10 +289,13 @@ export class Person3D {
       buttons([s.shY - 0.36, s.shY - 0.48], '#3A3530');
       // breast pocket square
       front([[0.07, s.shY - 0.12], [0.13, s.shY - 0.12], [0.13, s.shY - 0.135], [0.07, s.shY - 0.135]], '#3A3530', 0.008);
-      const bd = headGeo(rx * 1.03, ry * 1.03, rz * 1.03, s.taper, 30, 18, Math.PI * 0.04, Math.PI * 0.92, Math.PI * 0.53, Math.PI * 0.47);
+      // beard: from the cheek line down round the jaw and under the chin, its back edge running up into the sideburns
+      const bd = shellGeo(rx * 1.03, ry * 1.03, rz * 1.03, s.taper, (a) => PI * (0.56 - 0.07 * Math.pow(Math.abs(a) / 1.32, 2)),
+        (a) => PI * (0.93 - 0.3 * Math.pow(Math.abs(a) / 1.32, 1.6)), -1.32, 1.32, 40, 10);
       this.part(this.head, bd, P.tBeard, {side: THREE.DoubleSide, t1: -0.2});
       for (const q of [-1, 1]) { const m = sph(0.042, 1, 0.34, 0.42, 14, 10); m.rotateZ(q * -0.25); m.translate(q * 0.032, -0.055, rz * 0.97); this.part(this.head, m, P.tBeard); }
-      const hair = headGeo(rx * 1.016, ry * 1.01, rz * 0.96, s.taper, 24, 12, Math.PI, Math.PI, Math.PI * 0.22, Math.PI * 0.46);
+      // short back and sides under the fedora, sideburns down to the beard
+      const hair = shellGeo(rx * 1.025, ry * 1.02, rz * 1.025, s.taper, () => 0.0001, hairline(0.3, 0.47, 0.63, 0.1));
       this.part(this.head, hair, P.tBeard, {side: THREE.DoubleSide, t1: -0.3});
       const hat = new THREE.Group(); hat.position.set(0, ry * 0.62, 0); hat.rotation.x = -0.06; this.head.add(hat);
       const crown = lathe([[0, 0], [0.142, 0], [0.14, 0.05], [0.13, 0.1], [0.104, 0.13], [0.05, 0.138], [0.02, 0.126], [0, 0.13]], 0.9, 32);
@@ -289,8 +315,8 @@ export class Person3D {
         this.part(this.torso, belt, P.belt, {side: THREE.DoubleSide}); const bk = new THREE.BoxGeometry(0.05, 0.045, 0.012); bk.translate(0, s.hipY + 0.1, profR(prof, s.hipY + 0.1) * Zs * 1.03 + 0.006); this.part(this.torso, bk, '#C9D2DC'); }
       if (off) { const bd = sph(0.018, 1, 1, 0.4, 10, 8); bd.translate(0.1, s.shY - 0.07, profR(prof, s.shY - 0.07) * Zs + 0.01); this.part(this.torso, bd, P.badge); }
       // hair under the cap
-      const hair = headGeo(rx * 1.016, ry * 1.01, rz * 0.97, s.taper, 24, 12, Math.PI, Math.PI, Math.PI * 0.25, Math.PI * 0.42);
-      this.part(this.head, hair, P.oHair, {side: THREE.DoubleSide, t1: -0.3});
+      const hair = shellGeo(rx * 1.025, ry * 1.02, rz * 1.025, s.taper, () => 0.0001, hairline(0.3, 0.46, 0.61, 0.03));
+      this.part(this.head, hair, s.hair, {side: THREE.DoubleSide, t1: -0.3});
       // peaked cap: band, flared crown, top, visor, badge
       const cap = new THREE.Group(); cap.position.set(0, ry * 0.5, 0.0); cap.rotation.x = -0.05; this.head.add(cap);
       this.part(cap, lathe([[0, 0], [rx * 1.04, 0], [rx * 1.05, 0.05], [rx * 1.22, 0.11], [rx * 1.24, 0.125], [rx * 1.1, 0.135], [0, 0.135]], 0.95, 32), capC);
@@ -312,11 +338,13 @@ export class Person3D {
       const belt = new THREE.CylinderGeometry(profR(prof, s.hipY + 0.16) * 1.03, profR(prof, s.hipY + 0.12) * 1.03, 0.055, 28, 1, true); belt.scale(1, 1, Zs); belt.translate(0, s.hipY + 0.14, 0);
       this.part(this.torso, belt, P.trenchBelt, {side: THREE.DoubleSide});
       const bk = new THREE.BoxGeometry(0.06, 0.05, 0.012); bk.translate(0, s.hipY + 0.14, profR(prof, s.hipY + 0.14) * Zs * 1.03 + 0.006); this.part(this.torso, bk, '#3E4652');
-      const hair = headGeo(rx * 1.03, ry * 1.03, rz * 1.0, s.taper, 26, 14, 0, Math.PI * 2, 0, Math.PI * 0.36);
+      const det = s.kind === 'detective';
+      const hair = shellGeo(rx * 1.03, ry * 1.035, rz * 1.03, s.taper, () => 0.0001, hairline(det ? 0.24 : 0.27, 0.45, 0.62, 0.04));
       this.part(this.head, hair, s.hair, {side: THREE.DoubleSide, t1: -0.3});
-      const back = headGeo(rx * 1.02, ry * 1.02, rz * 0.98, s.taper, 24, 12, Math.PI, Math.PI, Math.PI * 0.3, Math.PI * 0.32);
-      this.part(this.head, back, s.hair, {side: THREE.DoubleSide, t1: -0.3});
-      const quiff = sph(0.07, 1.4, 0.45, 1, 14, 8); quiff.rotateZ(0.2); quiff.translate(0.03, ry * 0.86, rz * 0.35); this.part(this.head, quiff, s.hair);
+      if (det) { // a side-parted sweep, lying on the shell
+        const sw = shellGeo(rx * 1.07, ry * 1.075, rz * 1.07, s.taper, () => 0.0001, (a) => PI * (0.2 + 0.07 * Math.cos(a)), -0.9, 2.4, 30, 8);
+        this.part(this.head, sw, s.hair, {side: THREE.DoubleSide, t1: -0.3});
+      }
     }
   }
   /** hand props (shown per pose) */
@@ -420,17 +448,24 @@ const SUIT: [number, number][] = [[0, 0.46], [0.205, 0.465], [0.218, 0.52], [0.2
 const TUNIC: [number, number][] = [[0, 0.5], [0.2, 0.505], [0.205, 0.56], [0.198, 0.78], [0.196, 1.0], [0.2, 1.14], [0.18, 1.21], [0.11, 1.24], [0.045, 1.25], [0, 1.25]];
 const STOUT: [number, number][] = [[0, 0.48], [0.25, 0.485], [0.272, 0.6], [0.278, 0.8], [0.255, 1.0], [0.228, 1.13], [0.19, 1.2], [0.11, 1.23], [0.045, 1.24], [0, 1.24]];
 const TRENCH: [number, number][] = [[0, 0.3], [0.245, 0.305], [0.238, 0.42], [0.215, 0.62], [0.2, 0.8], [0.198, 1.0], [0.206, 1.14], [0.184, 1.21], [0.115, 1.24], [0.045, 1.25], [0, 1.25]];
+/** taller, longer-legged figures (the mystery look): legs x1.2, the body above the hips x1.08, arms x1.1; heads unchanged */
+export const LEG_K = 1.2, BODY_K = 1.08;
+function tall<S extends {hipY: number; shY: number; neckY: number; headY: number; thigh: number; shin: number; upper: number; fore: number; body: [number, number][]}>(s: S): S {
+  const h = s.hipY, y = (v: number) => (v <= h ? v * LEG_K : h * LEG_K + (v - h) * BODY_K);
+  return {...s, hipY: y(s.hipY), shY: y(s.shY), neckY: y(s.neckY), headY: y(s.headY), thigh: s.thigh * LEG_K, shin: s.shin * LEG_K, upper: s.upper * 1.1, fore: s.fore * 1.1,
+    body: s.body.map(([r, v]) => [r, y(v)] as [number, number])};
+}
 const base = {hipY: 0.5, shY: 1.16, neckY: 1.22, headY: 1.42, taper: 0.12, bodyZ: 0.62, armR: 0.056, legR: 0.066, upper: 0.29, fore: 0.27, thigh: 0.24, shin: 0.26, legX: 0.08, shX: 0.21, shoe: '#1B1F28'};
 
-export const makeTraveller = () => new Person3D({...base, kind: 'traveller', skin: P.tSkin, hand: P.tSkin, coat: P.suit, coatShade: P.suitShade, trousers: P.suitTrousers, hair: P.tBeard,
-  headR: [0.15, 0.16, 0.142], body: SUIT, shoe: '#2A2420'});
-export const makeOfficer = () => new Person3D({...base, kind: 'officer', skin: P.oSkin, hand: P.oSkin, coat: P.oJacket, coatShade: P.oJacketShade, trousers: P.oTrousers, hair: P.oHair,
-  headR: [0.148, 0.155, 0.14], taper: 0.05, body: TUNIC});
-export const makeGuardTall = () => new Person3D({...base, kind: 'guardTall', skin: P.gSkin, hand: P.glove, coat: P.gTunic, coatShade: P.gTunicShade, trousers: P.gTrousers, hair: P.oHair,
-  hipY: 0.54, shY: 1.24, neckY: 1.3, headY: 1.5, thigh: 0.26, shin: 0.28, upper: 0.31, fore: 0.28, headR: [0.13, 0.165, 0.13], taper: 0.2, body: TUNIC.map(([r, y]) => [r * 0.92, y * 1.065]) as [number, number][]});
-export const makeGuardStout = () => new Person3D({...base, kind: 'guardStout', skin: P.gSkin, hand: P.glove, coat: P.gTunic, coatShade: P.gTunicShade, trousers: P.gTrousers, hair: P.oHair,
-  hipY: 0.48, shY: 1.12, neckY: 1.18, headY: 1.37, thigh: 0.23, shin: 0.245, shX: 0.255, legX: 0.1, bodyZ: 0.7, headR: [0.165, 0.152, 0.152], taper: -0.05, body: STOUT, legR: 0.075, armR: 0.062});
-export const makeTeller = () => new Person3D({...base, kind: 'teller', skin: P.oSkin, hand: P.oSkin, coat: '#3C4250', coatShade: '#2C313C', trousers: '#2A2E38', hair: '#8A8C90',
-  headR: [0.146, 0.156, 0.14], taper: 0.1, body: TRENCH, shoe: '#22262E'});
-export const makeDetective = () => new Person3D({...base, kind: 'detective', skin: P.dSkin, hand: P.dSkin, coat: P.trench, coatShade: P.trenchShade, trousers: P.dTrousers, hair: P.dHair,
-  headR: [0.14, 0.158, 0.138], taper: 0.16, body: TRENCH, shoe: '#22262E'});
+export const makeTraveller = () => new Person3D(tall({...base, kind: 'traveller', skin: P.tSkin, hand: P.tSkin, coat: P.suit, coatShade: P.suitShade, trousers: P.suitTrousers, hair: P.tBeard,
+  headR: [0.15, 0.16, 0.142], body: SUIT, shoe: '#2A2420'}));
+export const makeOfficer = () => new Person3D(tall({...base, kind: 'officer', skin: P.oSkin, hand: P.oSkin, coat: P.oJacket, coatShade: P.oJacketShade, trousers: P.oTrousers, hair: P.oHair,
+  headR: [0.148, 0.155, 0.14], taper: 0.05, body: TUNIC}));
+export const makeGuardTall = () => new Person3D(tall({...base, kind: 'guardTall', skin: P.gSkin, hand: P.glove, coat: P.gTunic, coatShade: P.gTunicShade, trousers: P.gTrousers, hair: P.oHair,
+  hipY: 0.54, shY: 1.24, neckY: 1.3, headY: 1.5, thigh: 0.26, shin: 0.28, upper: 0.31, fore: 0.28, headR: [0.13, 0.165, 0.13], taper: 0.2, body: TUNIC.map(([r, y]) => [r * 0.92, y * 1.065]) as [number, number][]}));
+export const makeGuardStout = () => new Person3D(tall({...base, kind: 'guardStout', skin: P.gSkin, hand: P.glove, coat: P.gTunic, coatShade: P.gTunicShade, trousers: P.gTrousers, hair: P.oHair,
+  hipY: 0.48, shY: 1.12, neckY: 1.18, headY: 1.37, thigh: 0.23, shin: 0.245, shX: 0.255, legX: 0.1, bodyZ: 0.7, headR: [0.165, 0.152, 0.152], taper: -0.05, body: STOUT, legR: 0.075, armR: 0.062}));
+export const makeTeller = () => new Person3D(tall({...base, kind: 'teller', skin: P.oSkin, hand: P.oSkin, coat: '#3C4250', coatShade: '#2C313C', trousers: '#2A2E38', hair: '#8A8C90',
+  headR: [0.146, 0.156, 0.14], taper: 0.1, body: TRENCH, shoe: '#22262E'}));
+export const makeDetective = () => new Person3D(tall({...base, kind: 'detective', skin: P.dSkin, hand: P.dSkin, coat: P.trench, coatShade: P.trenchShade, trousers: P.dTrousers, hair: P.dHair,
+  headR: [0.14, 0.158, 0.138], taper: 0.16, body: TRENCH, shoe: '#22262E'}));

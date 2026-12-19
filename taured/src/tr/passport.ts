@@ -8,6 +8,7 @@ import {P} from './palette';
 export type PassportOpts = {
   typed?: number;       // 0..1: how much of "TAURED CITIZEN" has typed in (hook 0.5–1.1 s)
   circleDob?: number;   // 0..1: red-pencil circle drawn round the birth date (reveal beat)
+  underline?: number;   // 0..1: red-pencil line drawn under TAURED in the header (the check)
 };
 export const PASSPORT_W = 1000, PASSPORT_H = 740;
 const MONO = '"Liberation Mono", "Courier New", monospace', SANS = '"Space Grotesk", "DejaVu Sans", sans-serif';
@@ -64,6 +65,21 @@ export function drawPassport(ctx: CanvasRenderingContext2D, o: PassportOpts = {}
   ctx.fillStyle = ink; ctx.font = `700 25px ${MONO}`;
   ctx.fillText('P<TAURED<<<<JENANSFER<<<BERHODRICK<<<<<<<<<<<<<', 26, H - 54);
   ctx.fillText('9250764733GBR8809117M2007162<<<<<<<<<<<<<<<<08', 26, H - 18);
+  // red-pencil underline under the country, TAURED (the officer's check): two quick strokes
+  const ul = o.underline ?? 0;
+  if (ul > 0) {
+    ctx.font = `700 40px ${SANS}`;
+    const full = ctx.measureText('UNITED KINGDOM OF TAURED').width, pre = ctx.measureText('UNITED KINGDOM OF ').width, wd = ctx.measureText('TAURED').width;
+    const x0 = W / 2 + 30 - full / 2 + pre - 6, x1 = x0 + wd + 14;
+    ctx.strokeStyle = '#B8343A'; ctx.lineWidth = 6;
+    for (const [k, dy, a0, a1] of [[0, 74, 0, 0.62], [1, 82, 0.55, 1]] as const) {
+      const u = Math.min(1, Math.max(0, (ul - a0) / (a1 - a0))); if (u <= 0) continue;
+      ctx.beginPath();
+      for (let i = 0; i <= 30 * u; i++) { const x = k ? x1 - 6 - (i / 30) * (x1 - x0 - 10) : x0 + (i / 30) * (x1 - x0), y = dy + Math.sin(i * 0.5 + k) * 1.2 + (k ? 0 : i * 0.06);
+        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.stroke();
+    }
+  }
   // red-pencil circle round the birth date (the reveal)
   const c = o.circleDob ?? 0;
   if (c > 0) {
