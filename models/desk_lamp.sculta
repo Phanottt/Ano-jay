@@ -1,0 +1,23 @@
+# Desk lamp — Z-up, metres
+units("m")
+
+# Weighted round base with a bevelled rim
+base = cyl(0.09, 0.025, segs=64, z0=0) | bevel(top_rim, 0.006, segs=3) | mat("base_metal", color=(0.12,0.12,0.14), metallic=0.8, roughness=0.35)
+
+# Switch button on the base
+button = cyl(0.012, 0.01, segs=32, at=(0.05,0,0), z0=0.025) | bevel(top_rim, 0.003, segs=2) | mat("button", color=(0.85,0.2,0.15), roughness=0.4)
+
+# Vertical stem
+stem = cyl(0.008, 0.28, segs=32, z0=0.025) | mat("brass", color=(0.78,0.6,0.3), metallic=1, roughness=0.25)
+
+# Joint at the top of the stem
+joint = sphere(0.016, segs=32, at=(0,0,0.305)) | mat("brass", color=(0.78,0.6,0.3), metallic=1, roughness=0.25)
+
+# Angled arm reaching forward
+arm = tube([(0,0,0.305),(0.07,0,0.34),(0.15,0,0.35)], r=0.007) | mat("brass", color=(0.78,0.6,0.3), metallic=1, roughness=0.25)
+
+# Conical shade, hollow, open at the bottom, tilted down
+shade = revolve([(0.0,0.0),(0.075,0.0),(0.03,0.09),(0.0,0.09)], segs=64) | shell(0.003, open_top=true) | rot(180,0,0) | rot(0,-20,0) | move(0.17,0,0.36) | mat("shade", color=(0.1,0.35,0.3), roughness=0.5, double_sided=true)
+
+# Bulb inside the shade
+bulb = sphere(0.025, segs=32, at=(0.175,0,0.305)) | mat("bulb", color=(1,0.95,0.8), emissive=(1,0.9,0.6), roughness=0.2)
