@@ -1,0 +1,29 @@
+# Hinterkaifeck kitchen stove: a cast-iron range (Sparherd) with a hob, firebox frame, oven door and a flue to the ceiling.
+# Z-up, metres. Origin = centre of the footprint on the floor. FRONT faces -y (into the room).
+units("m")
+
+# ---- cast iron body on four short legs
+body = box(1.40, 1.50, 0.93) | bevel(vertical, 0.025, segs=2) | bevel(top_rim, 0.015) | move(0,0,0.12+0.465) | mat("body", color=(0.30,0.32,0.36), metallic=0.5, roughness=0.6)
+legs = [box(0.09,0.09,0.12) | move(sx*0.62, sy*0.66, 0.06) for (sx,sy) in [(1,1),(1,-1),(-1,1),(-1,-1)]]
+leg_all = union(legs) | mat("body", color=(0.30,0.32,0.36), metallic=0.5, roughness=0.6)
+
+# ---- top plate, a little proud of the body, with two hob rings
+plate = box(1.50, 1.62, 0.07) | bevel(top_rim, 0.012) | move(0,0,1.05+0.035) | mat("plate", color=(0.17,0.18,0.2), metallic=0.6, roughness=0.55)
+ring_a = pipe(0.15, 0.105, 0.016) | move(-0.38, -0.2, 1.12) | mat("plate", color=(0.17,0.18,0.2), metallic=0.6, roughness=0.55)
+ring_b = pipe(0.15, 0.105, 0.016) | move( 0.38, -0.2, 1.12) | mat("plate", color=(0.17,0.18,0.2), metallic=0.6, roughness=0.55)
+
+# ---- firebox door frame with an open mouth (the fire glows behind it), low on the front
+frame = box(0.70, 0.055, 0.54) | cut(box(0.56, 0.2, 0.40)) | bevel(outer_rim, 0.008) | move(0, -0.775, 0.41) | mat("body", color=(0.30,0.32,0.36), metallic=0.5, roughness=0.6)
+# ---- oven door above it, with a brass handle
+oven = box(0.84, 0.035, 0.30) | bevel(outer_rim, 0.01) | move(0, -0.7675, 0.87) | mat("plate", color=(0.17,0.18,0.2), metallic=0.6, roughness=0.55)
+handle = tube([(-0.30,-0.82,0.87),(0.30,-0.82,0.87)], r=0.012) | mat("trim", color=(0.62,0.5,0.28), metallic=1, roughness=0.4)
+posts = union([cyl(0.01,0.045, axis=y) | move(sx*0.30, -0.80, 0.87) for sx in [1,-1]]) | mat("trim", color=(0.62,0.5,0.28), metallic=1, roughness=0.4)
+
+# ---- rail along the front (for drying cloths)
+rail = tube([(-0.76,-0.86,0.78),(0.76,-0.86,0.78)], r=0.011) | mat("trim", color=(0.62,0.5,0.28), metallic=1, roughness=0.4)
+rail_ends = union([cyl(0.009,0.15, axis=y) | move(sx*0.76, -0.79, 0.78) for sx in [1,-1]]) | mat("trim", color=(0.62,0.5,0.28), metallic=1, roughness=0.4)
+
+# ---- flue: collar, pipe up to the ceiling (4.88 m), a damper ring on the way
+collar = cyl(0.17, 0.04, z0=1.12) | move(0.0, 0.05, 0) | mat("flue", color=(0.2,0.21,0.24), metallic=0.5, roughness=0.6)
+flue = cyl(0.13, 3.83, segs=24, z0=1.12) | move(0.0, 0.05, 0) | mat("flue", color=(0.2,0.21,0.24), metallic=0.5, roughness=0.6)
+damper = cyl(0.15, 0.03, segs=24, z0=2.1) | move(0.0, 0.05, 0) | mat("flue", color=(0.2,0.21,0.24), metallic=0.5, roughness=0.6)

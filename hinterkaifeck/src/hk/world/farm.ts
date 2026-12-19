@@ -8,6 +8,7 @@ import {flatShape} from './terrain';
 import {rng} from '../math';
 import {mergeVertices} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {KITCHEN_LAMP_PARTS} from './kitchenLamp';
+import {STOVE_PARTS} from './stoveModel';
 
 type V = [number, number, number];
 const WOOD = {lit: '#5E6A78', shade: '#434E5C'};          // cold grey timber (outdoors)
@@ -32,6 +33,18 @@ const add = (parent: THREE.Object3D, gs: THREE.BufferGeometry[], o: ToonOpts, ro
 
 function cyl(x: number, y: number, z0: number, z1: number, r: number, n = 7, rot = 0) {
   const g = new THREE.CylinderGeometry(r, r, z1 - z0, n, 1, false, rot); g.rotateX(Math.PI / 2); g.translate(x, y, (z0 + z1) / 2); return g.toNonIndexed();
+}
+
+/** meshes from a baked sculta model (see scripts/glb2ts.mjs): placed at `at`, scaled by `k`, one toon material per sculta material name */
+function addBaked(parent: THREE.Object3D, parts: {name: string; mat: string; pos: number[]}[], at: V, k: number, mats: Record<string, ToonOpts>, role: Ink = 'line') {
+  for (const part of parts) {
+    let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(part.pos, 3));
+    g.scale(k, k, k); g.translate(...at);
+    const mo = mats[part.mat] ?? Object.values(mats)[0];
+    if (mo.smooth) { g = mergeVertices(g, 1e-4); g.computeVertexNormals(); }
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    parent.add(mesh(g, mo, role));
+  }
 }
 
 // ---------------------------------------------------------------- newspaper texture (generic: no real paper, no readable text)
@@ -218,8 +231,15 @@ export function buildFarm(W: THREE.Group): FarmHandles {
   tableT.push(boxG(2.2, 5.6, 0.42, 2.6, 6.0, 0.46), boxG(2.24, 5.64, 0, 2.29, 5.69, 0.42), boxG(2.51, 5.64, 0, 2.56, 5.69, 0.42), boxG(2.24, 5.91, 0, 2.29, 5.96, 0.42), boxG(2.51, 5.91, 0, 2.56, 5.96, 0.42));
   tableT.push(boxG(6.8, 0.2, 0, 8.8, 0.7, 1.9), boxG(6.75, 0.2, 1.9, 8.85, 0.75, 1.98));
   add(W, tableT, {...WOOD_IN, zone: Z.kitchen, interior: true});
-  add(W, [boxG(0.3, 6.15, 0, 1.75, 7.75, 1.15), boxG(0.25, 6.1, 1.15, 1.8, 7.8, 1.22), boxG(0.85, 6.85, 1.22, 1.15, 7.15, 4.88)], {lit: '#4C525C', shade: '#383D45', zone: Z.kitchen, interior: true});
-  const fire = new THREE.Mesh(gridFace([0.75, 1.3], [0.22, 0.6], (u, v) => [u, 6.13, v], [0, -1, 0], [], 5), toon({lit: P.amber, emissive: true}));
+  const KZ = {zone: Z.kitchen, interior: true};
+  // the stove: a cast-iron range modelled in sculta (models/stove.sculta). Front faces -y; the firebox mouth is at y 6.15..6.20, x 0.745..1.305
+  addBaked(W, STOVE_PARTS, [1.025, 6.95, 0], 1, {
+    body: {lit: '#4C525C', shade: '#383D45', ...KZ},
+    plate: {lit: '#34383F', shade: '#25282E', ...KZ},
+    flue: {lit: '#3A3F48', shade: '#2A2E35', smooth: true, ...KZ},
+    trim: {lit: '#7A6C4C', shade: '#52492F', smooth: true, ...KZ},
+  });
+  const fire = new THREE.Mesh(gridFace([0.75, 1.3], [0.22, 0.6], (u, v) => [u, 6.19, v], [0, -1, 0], [], 5), toon({lit: P.amber, emissive: true}));
   ink(fire, 'line'); W.add(fire);
   const lad: THREE.BufferGeometry[] = [];
   const LB: V = [4, 2.37, 0], LT: V = [4, 3.4, 5.0];
@@ -233,21 +253,11 @@ export function buildFarm(W: THREE.Group): FarmHandles {
   // the table lamp and the newspaper nobody bought
   // the lamp body is modelled in sculta (models/kitchen_lamp.sculta, baked by scripts/glb2ts.mjs): turned iron foot and stem,
   // a round glass oil font and a brass collar and burner. The flame (lampFlame) sits on the burner.
-  const LAMP_AT: V = [6.0, 3.28, 0.8], LAMP_K = 1.5;   // 1.5x: a full-size table lamp, and big enough that the ink doesn't swallow it
-  const LAMP_MATS: Record<string, ToonOpts> = {
-    iron: {lit: '#3E3A36', shade: '#2C2926'},
-    font: {lit: '#6A7480', shade: '#454E59', smooth: true, t1: 0.1},
-    brass: {lit: '#7A6C4C', shade: '#52492F', smooth: true},
-  };
-  for (const part of KITCHEN_LAMP_PARTS) {
-    let g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(part.pos, 3));
-    g.scale(LAMP_K, LAMP_K, LAMP_K); g.translate(...LAMP_AT);
-    const mo = LAMP_MATS[part.mat] ?? LAMP_MATS.iron;
-    if (mo.smooth) { g = mergeVertices(g, 1e-4); g.computeVertexNormals(); }
-    else g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((part.pos.length / 3) * 2), 2));
-    if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-    W.add(mesh(g, {...mo, zone: Z.kitchen, interior: true}, 'line'));
-  }
+  addBaked(W, KITCHEN_LAMP_PARTS, [6.0, 3.28, 0.8], 1.5, {   // 1.5x: a full-size table lamp, and big enough that the ink doesn't swallow it
+    iron: {lit: '#3E3A36', shade: '#2C2926', ...KZ},
+    font: {lit: '#6A7480', shade: '#454E59', smooth: true, t1: 0.1, ...KZ},
+    brass: {lit: '#7A6C4C', shade: '#52492F', smooth: true, ...KZ},
+  });
   const flame = new THREE.Mesh(cyl(6.0, 3.28, 1.025, 1.15, 0.04, 7), toon({lit: P.amber, emissive: true})); ink(flame, 'line'); W.add(flame);
   const paper = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.31), toon({lit: '#F1EEE6', emissive: false, zone: Z.kitchen, interior: true, map: paperTexture(), offset: 2}));
   paper.position.set(5.12, 2.98, 0.806); paper.rotation.z = 0.2; ink(paper, 'line'); W.add(paper);
