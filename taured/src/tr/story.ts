@@ -45,6 +45,26 @@ export const START: Key = {t: 0, p: [0.2, 0.0, TOPZ], yaw: 90, pitch: -89, mm: 4
 const top = (t: number, x: number, y: number, z: number, mm = 40, o: Partial<Key> = {}): Key => ({t, p: [x, y, z], yaw: 90, pitch: -89, mm, ...o});
 const TF: V = [T_DESK[0], T_DESK[1], 1.45];            // T's face at the counter
 const OF: V = [O_POS[0], O_POS[1], 1.43];              // O's face
+const ypOf = (k: Key): [number, number] => {
+  if (!k.at) return [k.yaw!, k.pitch!];
+  const dx = k.at[0] - k.p[0], dy = k.at[1] - k.p[1], dz = k.at[2] - k.p[2];
+  return [k.yaw ?? (Math.atan2(dy, dx) * 180) / Math.PI, k.pitch ?? (Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI];
+};
+/** whip-pan cut between frames n and n+1 (60 fps): spin away from key a, cut, land spinning into key b.
+ *  Used where the old move flew through ceilings and walls: the motion blur of the spin carries the cut. */
+const whip = (a: Key, b: Key, n: number, deg = 75, to: Partial<Key> = {}): Key[] => {
+  const tc = n / 60 + 0.005, [ya, pa] = ypOf(a), [yb, pb] = ypOf(b);
+  return [{t: tc, p: a.p, yaw: ya + deg, pitch: pa, mm: a.mm}, {t: tc + 0.004, p: b.p, yaw: yb - deg, pitch: pb, mm: b.mm, spin: 1, ...to}];
+};
+export const CUTS = {rise: 1921, hotelOut: 2707, cell: 3931, end: 4900};
+const K_STAMPS = top(31.9, 0.27, 0.02, DZ + 0.4, 40, {stop: true});
+const K_CITY: Key = {t: 33.35, p: [0.4, -13.5, 30.5], yaw: -90, pitch: -5, mm: 28};
+const K_HOTEL_OUT: Key = {t: 45.0, p: [0.0, -34.5, 30.4], at: [0, -50, 27.3], mm: 28, stop: true};
+const K_REVEAL = top(45.5, 0.2, 0.0, DZ + 0.66, 40);
+const K_HOME = top(65.4, HOME_P[0], HOME_P[1], BANK.top + 0.38, 40, {stop: true});
+const K_CELL: Key = {t: 65.95, p: [-33.0, 2.7, 1.62], at: [T_CELL[0], T_CELL[1], 1.38], mm: 35};
+const K_CARD: Key = {t: 81.55, p: [-27.88, 2.2, 6.42], at: [CARD_P[0], CARD_P[1], CARD_P[2]], mm: 45, stop: true};
+const K_END: Key = {t: 81.95, p: [0.44, -0.32, 1.36], at: [T_DESK[0], T_DESK[1], 1.45], mm: 50};
 
 export const KEYS: Key[] = [
   START,
@@ -68,15 +88,18 @@ export const KEYS: Key[] = [
   top(14.9, 0.2, 0.0, DZ + 0.6),
   top(16.25, 0.2, 0.03, DZ + 0.44),
   top(16.85, 0.2, 0.035, DZ + 0.42, 40, {stop: true}),
+  {t: 17.08, p: [-0.6, 0.42, 1.88], at: OF, mm: 40},                       // swing round west of him, clear of his hat
   // 4  over the traveller's shoulder: the officer shakes his head ("Nobody has ever heard of it")
   {t: 17.3, p: [-0.38, 1.45, 1.6], at: OF, mm: 40},
   {t: 19.3, p: [-0.3, 1.38, 1.62], at: [OF[0], OF[1], 1.3], mm: 40, stop: true},
+  {t: 19.5, p: [-0.68, 0.72, 2.3], at: [MAPC[0], MAPC[1], DZ], mm: 38},      // rise west of him, clear of his hat
   // the map slaps onto the counter and unfolds (top-down)
   top(19.72, MAPC[0], MAPC[1] - 0.02, DZ + 1.4, 36),
   top(20.6, MAPC[0], MAPC[1] - 0.03, DZ + 1.3, 36),
   // 5  the finger lands on Andorra; push in on the dot
-  {t: 21.1, p: [0.36, -0.34, 1.42], at: [ANDORRA[0], ANDORRA[1], DZ], mm: 45},
-  {t: 22.3, p: [0.3, -0.2, 1.36], at: [ANDORRA[0], ANDORRA[1], DZ + 0.01], mm: 50, stop: true},
+  // (from inside the east end of the booth: the booth's side panel is at x = 1.38)
+  {t: 21.1, p: [1.2, 0.14, 1.86], at: [ANDORRA[0] + 0.02, ANDORRA[1] + 0.12, DZ + 0.15], mm: 32},
+  {t: 22.3, p: [1.16, 0.18, 1.68], at: [ANDORRA[0] + 0.02, ANDORRA[1] + 0.08, DZ + 0.07], mm: 38, stop: true},
   // tilt up to his face: insistent ("Taured, he insists"), push in close
   {t: 23.3, p: [0.28, -0.28, 1.42], at: TF, mm: 50},
   {t: 25.38, p: [0.22, 0.06, 1.44], at: [TF[0], TF[1], 1.46], mm: 50, stop: true},
@@ -86,19 +109,19 @@ export const KEYS: Key[] = [
   // 6  top-down: the visa pages fan, stamps thud in, the last ones TOKYO; glide along the spread
   top(27.75, 0.12, 0.01, DZ + 0.52, 40),
   top(29.4, 0.16, 0.015, DZ + 0.44, 40),
-  top(31.9, 0.27, 0.02, DZ + 0.4, 40, {stop: true}),
-  // 7  rise through the ceiling into the night, swing round to the hotel: one amber window high up
-  {t: 32.65, p: [0.22, -0.2, 10.5], yaw: 90, pitch: -84, mm: 32},
-  {t: 33.35, p: [0.4, -13.5, 30.5], yaw: -90, pitch: -5, mm: 28, spin: -1},
+  K_STAMPS,
+  // 7  whip-pan cut into the night sky over the city, swing round to the hotel: one amber window high up
+  ...whip(K_STAMPS, K_CITY, CUTS.rise, 75, {p: [0.6, -6.5, 33.5]}),
+  K_CITY,
   {t: 34.2, p: [0.15, -36.5, 28.3], at: [0, -50, 27.35], mm: 30},
-  {t: 34.95, p: [0.04, -47.7, 27.45], at: [0, -50, 27.35], mm: 32},
+  {t: 34.95, p: [-0.36, -47.7, 27.15], at: [-0.36, -50, 27.05], mm: 32},
   // through the glass: he sits on the bed, briefcase beside him
-  {t: 35.4, p: [-0.05, -50.9, 27.15], at: [-0.45, -53.1, 26.35], mm: 32},
+  {t: 35.4, p: [-0.38, -50.9, 27.05], at: [-0.45, -53.1, 26.35], mm: 32},
   {t: 35.95, p: [0.35, -51.55, 27.0], at: [-0.5, -52.9, 26.72], mm: 35},
-  // out through the door: the two guards either side of it, bored
-  {t: 36.32, p: [1.0, -53.7, 27.1], at: [1.2, -56.0, 27.05], mm: 30},
-  {t: 36.62, p: [1.2, -55.4, 27.08], yaw: -89, pitch: 0, mm: 30},
-  {t: 37.08, p: [1.2, -59.1, 27.12], yaw: 90, pitch: -1, mm: 34, spin: 1},
+  // back out through the door, still facing him: the two guards either side of it, bored
+  {t: 36.35, p: [1.15, -54.15, 27.05], yaw: 92, pitch: -4, mm: 30, spin: -1},
+  {t: 36.66, p: [1.2, -55.6, 27.08], yaw: 90, pitch: -2, mm: 32},
+  {t: 37.08, p: [1.2, -59.1, 27.12], yaw: 90, pitch: -1, mm: 34},
   {t: 38.4, p: [1.22, -59.3, 27.12], at: [1.2, -55, 26.95], mm: 34},
   // 8  dawn grey; the guard opens the door; the pause; push through: the bed made, the briefcase gone
   {t: 40.45, p: [1.18, -59.15, 27.12], at: [1.2, -55, 26.95], mm: 34},
@@ -108,10 +131,11 @@ export const KEYS: Key[] = [
   // look back at the guards in the doorway
   {t: 43.1, p: [0.2, -51.9, 27.2], at: [1.15, -55.3, 26.95], mm: 28},
   // 9  pull out through the window: the hotel at dawn, the window now dark
-  {t: 43.9, p: [0.05, -49.3, 27.4], at: [0.3, -55, 27.0], mm: 28},
-  {t: 45.08, p: [0.0, -34.5, 30.4], at: [0, -50, 27.3], mm: 28, stop: true},
+  {t: 43.9, p: [0.36, -49.3, 27.1], at: [0.3, -55, 27.0], mm: 28},
+  K_HOTEL_OUT,
   // 9b whip down to the customs desk: the same passport; push in on the birth date; the red circle; "born 1988"
-  top(45.5, 0.2, 0.0, DZ + 0.66, 40, {spin: 1}),
+  ...whip(K_HOTEL_OUT, K_REVEAL, CUTS.hotelOut),
+  K_REVEAL,
   top(47.75, 0.2, 0.005, DZ + 0.58, 40),
   top(48.6, 0.195, 0.006, DZ + 0.25, 40),
   top(50.55, 0.197, 0.008, DZ + 0.235, 40, {stop: true}),
@@ -127,11 +151,13 @@ export const KEYS: Key[] = [
   {t: 59.5, p: [-28.2, -0.45, 1.6], at: [-27.0, 1.4, 1.2], mm: 40},
   // "two Tokyo banks": truck along the counter past the next window
   {t: 61.3, p: [-25.8, -0.6, 1.75], at: [-24.5, 1.6, 1.4], mm: 35},
+  {t: 62.12, p: [-27.62, 0.98, 2.25], at: [HOME_P[0], HOME_P[1], BANK.top], mm: 40},   // over his hat, in from the west
   // the homemade passport, close: glue, a crooked stamp, a hand-drawn crest
   top(62.6, HOME_P[0], HOME_P[1] - 0.01, BANK.top + 0.52, 40),
-  top(65.4, HOME_P[0], HOME_P[1], BANK.top + 0.38, 40, {stop: true}),
-  // 12 the cell: the door closes on him ("prison"); push past the bars to the calendar
-  {t: 65.95, p: [-33.0, 2.7, 1.62], at: [T_CELL[0], T_CELL[1], 1.38], mm: 35},
+  K_HOME,
+  // 12 whip-pan cut to the cell: the door closes on him ("prison"); push past the bars to the calendar
+  ...whip(K_HOME, K_CELL, CUTS.cell),
+  K_CELL,
   {t: 67.45, p: [-33.2, 1.55, 1.6], at: [T_CELL[0], T_CELL[1], 1.42], mm: 40},
   {t: 68.25, p: [-32.95, -1.25, 1.72], at: [-32.0, -2.6, 1.72], mm: 35},
   {t: 69.22, p: [-32.85, -1.45, 1.72], at: [-32.0, -2.62, 1.72], mm: 35, stop: true},
@@ -146,10 +172,11 @@ export const KEYS: Key[] = [
   // 14 pull back: he closes the file, sceptical; behind him the card, every line crossed out
   {t: 78.6, p: [-28.0, -0.75, PZ + 0.95], yaw: 90, pitch: -50, mm: 36},
   {t: 79.9, p: [-27.85, -2.9, 5.95], at: [-27.95, 4.0, 5.95], mm: 36},
-  {t: 81.55, p: [-27.88, 2.2, 6.42], at: [CARD_P[0], CARD_P[1], CARD_P[2]], mm: 45, stop: true},
+  K_CARD,
   // 15 the traveller turns to the lens; then the camera falls past him onto the desk = frame 0
   // (the opening whip, played backwards: across the counter, he looks up into the lens; then down onto the passport)
-  {t: 81.95, p: [0.44, -0.32, 1.36], at: [TF[0], TF[1], 1.45], mm: 50},
+  ...whip(K_CARD, K_END, CUTS.end),
+  K_END,
   {t: 84.8, p: [0.37, -0.16, 1.4], at: [TF[0], TF[1], 1.47], mm: 50, stop: true},
   {t: 85.5, p: [0.26, -0.04, 1.62], yaw: 91, pitch: -55, mm: 44},
   {...START, t: LOOP},
@@ -168,6 +195,8 @@ export function camAt(t: number): CamState {
 
 /** near clip: tiny for the desk-top close-ups, large while the lens sits behind a wall it looks through */
 export function nearAt(t: number, p: {x: number; y: number; z: number}) {
+  // hotel room door: the lens backs out through it facing the room; clip the door until it is 1.25 m away
+  if (t > 36.3 && t < 36.9 && p.y < -54.9 && p.y > -56.13) return clamp(-54.88 - p.y, 0.2, 1.3);
   // hotel corridor: the camera backs through the corridor's south wall (y = -57.3) to frame the door
   if (t > 36.5 && t < 41.6 && p.y < -57.2) return clamp(-57.3 - p.y + 0.45, 0.06, 3.2);
   // the dive through the police desk and floor into the bank
@@ -178,8 +207,9 @@ export function nearAt(t: number, p: {x: number; y: number; z: number}) {
 }
 
 // ------------------------------------------------------------------ dawn, lamps, windows
-export function dawnAt(t: number) { return smooth(38.35, 39.4, t) * (1 - smooth(45.12, 45.3, t)); }
-export const roomLit = (t: number) => (t < 38.35 || t > 45.3 ? 1 : 0);
+const T_BACK_NIGHT = CUTS.hotelOut / 60 + 0.007;   // back to the night of the first scene on the whip cut
+export function dawnAt(t: number) { return t > T_BACK_NIGHT ? 0 : smooth(38.35, 39.4, t); }
+export const roomLit = (t: number) => (t < 38.35 || t > T_BACK_NIGHT ? 1 : 0);
 
 // ------------------------------------------------------------------ actors
 export type Actor = {show: boolean; p: V; face: number; pose: Pose3; zone: number};
@@ -351,7 +381,7 @@ export function passportAt(t: number): PassAt {
     const stampsN = Math.min(10, Math.floor(10 * inv(28.9, 31.25, t) + 0.0001) + (t > 31.25 ? 1 : 0));
     return {...base, show: true, p: aside ? PSIDE : PD, cover, flip, visa, stampsN};
   }
-  if (t < 45.3) return {...base, show: false, p: PD};
+  if (t < T_BACK_NIGHT) return {...base, show: false, p: PD};   // back on the desk from the whip cut on
   if (t < 51.0) {
     const sw = smoother(50.6, 50.88, t);
     return {...base, show: true, p: [PD[0] + 0.7 * sw, PD[1] - 0.06 * sw, PD[2]], yaw: -0.25 * sw, circle: smooth(48.02, 48.9, t)};

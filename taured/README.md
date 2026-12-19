@@ -46,6 +46,13 @@ python3 scripts/kit_mix.py public/voice.wav public/music.wav public/sfx.wav 2580
 `scripts/vo_prepare.py` made `public/voice.wav` and `src/tr/vo.ts` from the read, using word timings from faster-whisper
 (`data/whisper_words_raw.json`). It added a 0.9 s pause before "Empty." and set the total length to 86.0 s.
 Stills: `node scripts/stills.mjs Preview out/check 0,1200,3000 --rebundle`.
+
+Camera clearance check: `node scripts/probe.mjs 0 86 0.0333 out/probe.jsonl --rebundle` renders a tiny depth and
+object-ID image of every sampled frame (the `Probe` composition, `Engine.probe`). For each sample it reports the share of the frame nearer
+than 0.3 m and 0.5 m to the lens, what is nearest, what sits at the near plane, and the largest lamp glow on screen. Use it
+after any camera change: the camera must not pass through heads, walls or ceilings. Moves between rooms are whip-pan cuts
+(`whip()` in story.ts), and passes through the hotel window and door go through a pane centre or are clipped by the near plane (`nearAt`).
+With `--sig` it dumps the story state per frame instead, which shows exactly which frames a story change touches.
 The camera path, the actors and the prop timings are in `src/tr/story.ts`, the renderer in `src/tr/engine.ts`, the sets in
 `src/tr/world/`, and the titles and captions in `src/tr/Overlay.tsx`.
 

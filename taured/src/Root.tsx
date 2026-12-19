@@ -1,10 +1,12 @@
 import React from 'react';
 import {Composition} from 'remotion';
 import {Film} from './tr/Film';
+import {Probe} from './tr/Probe';
 import {TOTAL} from './tr/vo';
 
 const FPS = 60;
 export const Root: React.FC = () => (<>
   <Composition id="Film" component={Film} durationInFrames={Math.round(TOTAL * FPS)} fps={FPS} width={1080} height={1920} defaultProps={{audio: 'mix.wav'}} />
   <Composition id="Preview" component={Film} durationInFrames={Math.round(TOTAL * FPS)} fps={FPS} width={540} height={960} defaultProps={{audio: 'voice.wav'}} />
+  <Composition id="Probe" component={Probe} durationInFrames={1} fps={FPS} width={108} height={192} />
 </>);

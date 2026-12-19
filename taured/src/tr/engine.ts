@@ -69,6 +69,7 @@ export class Engine {
   glows = Array.from({length: 6}, () => makeGlow(P.amber, 0.3, 0.32, 0.13));
   bgNight = new THREE.Color(P.navy); bgDawn = new THREE.Color(P.dawnSky);
   dawnWinMat: THREE.ShaderMaterial;
+  glowRel = 0;   // QA: the largest glow on screen this frame (radius / half frame height)
   constructor(public canvas: HTMLCanvasElement, public w: number, public h: number) {
     this.r = new THREE.WebGLRenderer({canvas, antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'high-performance'});
     this.r.setPixelRatio(1); this.r.setSize(w, h, false);
@@ -90,6 +91,14 @@ export class Engine {
     for (const g of this.glows) this.scene.add(g.obj);
     for (const c of [this.T, this.O, this.G1, this.G2, this.D]) c.addTo(this.scene);
     this.solveReaches();
+    // names for the QA probe
+    for (const [k, c] of [['T', this.T], ['O', this.O], ['G1', this.G1], ['G2', this.G2], ['D', this.D]] as const) {
+      c.root.name = k; c.head.name = 'head'; c.torso.name = 'torso'; c.pelvis.name = 'legs';
+      c.sh.forEach((a, i) => { a.name = i ? 'armR' : 'armL'; }); c.hand.forEach((a, i) => { a.name = i ? 'handR' : 'handL'; });
+    }
+    this.pass.g.name = 'passport'; this.map.g.name = 'map'; this.file.g.name = 'file'; this.papers.g.name = 'papers'; this.home.g.name = 'homemade';
+    this.cal.g.name = 'calendar'; this.card.g.name = 'card';
+    this.rigs.left.name = 'rigL'; this.rigs.right.name = 'rigR'; this.rigs.stamp.name = 'stamp'; this.rigs.pencil.name = 'pencil';
   }
 
   /** arm angles that put a hand on a target (Blender coords): coarse grid, then refine */
@@ -128,6 +137,68 @@ export class Engine {
   }
 
   render(t: number) {
+    const blur = this.stage(t);
+    this.post.render(this.scene, this.cam, blur);
+  }
+
+  /** QA: a tiny depth + object-id image of time t; reports how much of the frame is very close to the lens or cut by the near plane */
+  private qa?: {rt: THREE.WebGLRenderTarget; mat: THREE.ShaderMaterial; buf: Uint8Array};
+  probe(t: number, W = 54, H = 96) {
+    this.stage(t);
+    if (!this.qa) {
+      const mat = new THREE.ShaderMaterial({side: THREE.DoubleSide, uniforms: {uId: {value: 0}},
+        vertexShader: `#include <common>
+#include <skinning_pars_vertex>
+varying float vD;
+void main() {
+#include <skinbase_vertex>
+#include <begin_vertex>
+#include <skinning_vertex>
+#include <project_vertex>
+  vD = -mvPosition.z; }`,
+        fragmentShader: `uniform float uId; varying float vD;
+void main() { float d = floor(clamp(vD / 4.0, 0.0, 1.0) * 65535.0);
+  gl_FragColor = vec4(floor(d / 256.0) / 255.0, mod(d, 256.0) / 255.0, floor(uId / 256.0) / 255.0, mod(uId, 256.0) / 255.0); }`});
+      this.qa = {rt: new THREE.WebGLRenderTarget(W, H, {depthBuffer: true}), mat, buf: new Uint8Array(W * H * 4)};
+    }
+    const {rt, mat, buf} = this.qa, cam = this.cam, near = cam.near;
+    const hidden = [this.stars.obj, this.moon.obj, ...this.glows.map((g) => g.obj)].filter((o) => o.visible);
+    hidden.forEach((o) => { o.visible = false; });
+    const names: string[] = [], saved: [THREE.Object3D, THREE.Object3D['onBeforeRender']][] = [];
+    const nameOf = (o: THREE.Object3D) => { const n: string[] = []; let q: THREE.Object3D | null = o; while (q) { if (q.name) n.unshift(q.name); q = q.parent; } return n.join('.'); };
+    const v = new THREE.Vector3();
+    this.scene.traverse((o) => {
+      if (!(o as THREE.Mesh).isMesh) return;
+      const id = names.length; let nm = nameOf(o);
+      if (!nm) { o.getWorldPosition(v); nm = `world@${v.x.toFixed(1)},${(-v.z).toFixed(1)},${v.y.toFixed(1)}`; }
+      names.push(nm); saved.push([o, o.onBeforeRender]);
+      const side = ((o as THREE.Mesh).material as THREE.Material)?.side ?? THREE.FrontSide;
+      o.onBeforeRender = (_r, _s, _c, _g, m) => { const sm = m as THREE.ShaderMaterial; if (sm.uniforms?.uId) { sm.uniforms.uId.value = id; sm.uniformsNeedUpdate = true; sm.side = side; } };
+    });
+        const bg = this.scene.background; this.scene.background = null; this.scene.overrideMaterial = mat;
+    const r = this.r; r.setRenderTarget(rt); r.setClearColor(0xffffff, 1); r.clear(); r.render(this.scene, cam);
+    r.readRenderTargetPixels(rt, 0, 0, W, H, buf); r.setRenderTarget(null);
+    this.scene.overrideMaterial = null; this.scene.background = bg;
+    for (const [o, f] of saved) o.onBeforeRender = f;
+    hidden.forEach((o) => { o.visible = true; });
+    let minD = Infinity, minWho = '', cut = 0, c30 = 0, c50 = 0; const by = new Map<string, number>();
+    const N = W * H;
+    for (let i = 0; i < N; i++) {
+      const id = buf[i * 4 + 2] * 256 + buf[i * 4 + 3]; if (id === 65535) continue;
+      const d = ((buf[i * 4] * 256 + buf[i * 4 + 1]) / 65535) * 4;
+      const who = names[id] ?? '?';
+      if (d < minD) { minD = d; minWho = who; }
+      if (d < near * 1.5) cut++;
+      if (d < 0.3) c30++;
+      if (d < 0.5) { c50++; const k = who.replace(/@.*/, ''); by.set(k, (by.get(k) ?? 0) + 1); }
+    }
+    const f = (x: number) => +(x / N).toFixed(3);
+    return {t: +t.toFixed(3), glow: +this.glowRel.toFixed(3), near: +near.toFixed(3), minD: +minD.toFixed(3), minWho, cut: f(cut), c30: f(c30), c50: f(c50),
+      top: [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, n]) => k + ':' + f(n)).join(' ')};
+  }
+
+  /** puts the world, cast, lamps and camera in their state at time t; returns the motion-blur info */
+  stage(t: number): BlurInfo {
     t = ((t % LOOP) + LOOP) % LOOP;
     const cam = this.cam;
     const cs = camAt(t);
@@ -218,10 +289,17 @@ export class Engine {
     this.actor(this.D, detectiveAt(t), lamps);
 
     // ---- glows on the nearest bulbs (hidden by walls through the depth test)
+    this.glowRel = 0;
     const bulbs = lamps.filter((L) => L.k > 0.05 && L.zone !== Z.out).slice(0, this.glows.length);
     this.glows.forEach((g, i) => { const L = bulbs[i]; if (!L) { g.set(new THREE.Vector3(), cam, 0); return; }
       const back = L.p.clone().sub(cp).normalize().multiplyScalar(0.12);
-      const d = L.p.distanceTo(cp); g.set(L.p.clone().add(back), cam, L.k * clamp((d - 0.6) / 1.5), L.r > 2.5 ? 1.25 : 0.7); });
+      const d = L.p.distanceTo(cp), scl = L.r > 2.5 ? 1.25 : 0.7;
+      // the glow is a flat disc: near the lens it would fill the frame as a grey circle, so fade it by its size on screen
+      const rel = (0.3 * scl) / (d * Math.tan((cam.fov * Math.PI) / 360)), u = clamp((rel - 0.22) / 0.18);
+      const a = L.k * clamp((d - 0.6) / 1.5);
+      const v = L.p.clone().project(cam);
+      if (a > 0.01 && v.z < 1 && Math.abs(v.x) < 1 + rel * 1.8 && Math.abs(v.y) < 1 + rel) this.glowRel = Math.max(this.glowRel, rel);
+      g.set(L.p.clone().add(back), cam, a * (1 - u * u * (3 - 2 * u)), scl); });
 
     // ---- push lamps to the shader
     for (let i = 0; i < MAX_LAMPS; i++) {
@@ -234,6 +312,6 @@ export class Engine {
 
     this.post.paper.seed = Math.floor((t * 60) / 4);
     this.post.fade = 0;
-    this.post.render(this.scene, cam, blur);
+    return blur;
   }
 }

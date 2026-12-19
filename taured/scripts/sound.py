@@ -403,7 +403,7 @@ def build_sfx():
         t0 = 28.9 + 0.235 * k if k < 10 else 31.25
         put(fx, t0 - 0.01, stamp_thud(1.0, 0.8 + 0.04 * k), 0.3 + (0.12 if k >= 8 else 0))
     # ---- 7  up through the ceiling, round to the hotel, through the glass, out through the door; the key turns
-    put(fx, 31.95, whoosh(0.8, lo=120, hi=2500, peak=0.55, body=0.7), 0.75)
+    put(fx, 31.82, whoosh(0.6, lo=120, hi=2500, peak=0.34, body=0.7), 0.75)   # whip-pan cut at 32.02
     put(fx, 33.0, whoosh(0.6, peak=0.55), 0.6)
     put(fx, 35.15, whoosh(0.4, lo=400, hi=6000, peak=0.6, body=0.2), 0.4)
     put(fx, 35.36, verb(pluck(2637, 0.6, 1.0) * 0.6, 0.6, 0.3), 0.06)
@@ -417,7 +417,7 @@ def build_sfx():
         put(fx, t0, verb(band(step_tile(), 100, 2500), 0.5, 0.3), 0.06)
     # ---- 9  out through the window into the dawn wind; 9b the whip down to the desk; the red pencil
     put(fx, 43.2, whoosh(1.0, lo=120, hi=2500, peak=0.35, body=0.6), 0.5)
-    put(fx, 45.05, whoosh(0.5, lo=150, hi=4500, peak=0.55, body=0.9), 1.0)
+    put(fx, 44.92, whoosh(0.5, lo=150, hi=4500, peak=0.4, body=0.9), 1.0)   # whip-pan cut at 45.12
     put(fx, 48.02, pencil(0.9, squeak=0.8), 0.22)
     # ---- 10 the passport swept aside, the whip pan, the folder slams down, the detective opens it
     put(fx, 50.58, paper(0.32, rate=120), 0.22)
@@ -434,7 +434,7 @@ def build_sfx():
     put(fx, 59.6, whoosh(1.6, lo=200, hi=2000, peak=0.5, body=0.3), 0.18)
     put(fx, 62.2, whoosh(0.5, lo=200, hi=3000, peak=0.6, body=0.3), 0.35)
     # ---- 12 the cell: whip, the door swings shut with a clang on "prison"; the calendar flicks; the take-off
-    put(fx, 65.4, whoosh(0.55, peak=0.6), 0.85)
+    put(fx, 65.3, whoosh(0.55, peak=0.4), 0.85)   # whip-pan cut at 65.52
     put(fx, 67.1, creak(0.42, rate=(40, 90, 60), res=(380, 760, 1250), rough=0.6), 0.25)
     put(fx, 67.5, clang(), 0.75)
     for k in range(12):
@@ -455,7 +455,7 @@ def build_sfx():
         put(fx, 78.8 + k * 0.48, pencil(0.4, squeak=0.2), 0.14)
     put(fx, 80.95, stamp_thud(1.0, 0.7), 0.25)
     # ---- 15 the whip back to the customs hall; the cover swings shut ... and open again into frame 0
-    put(fx, 81.55, whoosh(0.5, peak=0.55, body=0.6), 0.85)
+    put(fx, 81.47, whoosh(0.5, peak=0.4, body=0.6), 0.85)   # whip-pan cut at 81.67
     put(fx, 84.85, whoosh(0.8, lo=200, hi=3000, peak=0.6, body=0.3), 0.3)
     put(fx, 85.2, flip(1.0, 0.35), 0.3)
     return fx
