@@ -23,8 +23,9 @@ One world, crossed by the camera without cuts:
   detective, each with an expression face. Arm reaches (the finger on Andorra, the passport across the counter, the checks
   under the grille) are solved at start-up so the hands land on the props.
 - **Look**: flat two-tone toon shading, ink outlines, banded amber lamp pools, dawn grade for the morning beats, camera
-  motion blur on the whips. The "printed storybook" pass (wobble 2.2 px, blotch 11 %, grain 10 %, paper fibres, vignette)
-  re-seeds every 4 frames (`src/tr/post.ts`).
+  motion blur on the whips. The "printed storybook" pass re-seeds every 4 frames (`src/tr/post.ts`). Its strength is a per-film
+  mood (`src/tr/mood.ts`): `clean` is the default; this film sets `MOOD = 'mystery'` in story.ts (grain 5.5 %, blotch 7.5 %,
+  paper fibres, vignette), because it is a history x mystery short.
 
 ## Rebuild
 
@@ -52,7 +53,7 @@ object-ID image of every sampled frame (the `Probe` composition, `Engine.probe`)
 than 0.3 m and 0.5 m to the lens, what is nearest, what sits at the near plane, and the largest lamp glow on screen. Use it
 after any camera change: the camera must not pass through heads, walls or ceilings. Moves between rooms are whip-pan cuts
 (`whip()` in story.ts), and passes through the hotel window and door go through a pane centre or are clipped by the near plane (`nearAt`).
-With `--sig` it dumps the story state per frame instead, which shows exactly which frames a story change touches.
+With `--limbs` it reports any arm inside a body (`Person3D.armPen`) for every figure on screen. With `--sig` it dumps the story state per frame instead, which shows exactly which frames a story change touches.
 The camera path, the actors and the prop timings are in `src/tr/story.ts`, the renderer in `src/tr/engine.ts`, the sets in
 `src/tr/world/`, and the titles and captions in `src/tr/Overlay.tsx`.
 

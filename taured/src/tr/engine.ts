@@ -11,10 +11,11 @@ import {buildPolice, type PoliceHandles} from './world/police';
 import {Calendar, FoldMap, Homemade, Papers, PoliceFile, TauredPassport, WallCard} from './world/props';
 import {type Arm, makeDetective, makeGuardStout, makeGuardTall, makeOfficer, makeTeller, makeTraveller, type Person3D, pose, type Pose3} from './chars/cast3d';
 import {
-  ANDORRA, bankPropsAt, CAL_P, calendarAt, camAt, CARD_P, cellDoorAt, CHECKS_HAND, cuffsAt, dawnAt, detectiveAt, fileAt, guardsAt, LOOP, mapAt,
+  ANDORRA, MOOD, bankPropsAt, CAL_P, calendarAt, camAt, CARD_P, cellDoorAt, CHECKS_HAND, cuffsAt, dawnAt, detectiveAt, fileAt, guardsAt, LOOP, mapAt,
   nearAt, officerAt, parkedAt, tellerAt, papersAt, passportAt, pencilAt, planeAt, REACH, roomDoorAt, roomLit, roomStateAt, T_BANK, T_DESK, travellerAt, wallCardAt, type Actor,
 } from './story';
 import {clamp} from './math';
+import {MOODS} from './mood';
 
 const B2T = (x: number, y: number, z: number) => new THREE.Vector3(x, z, -y);
 const yawOf = (deg: number) => { const r = (deg * Math.PI) / 180; return Math.atan2(Math.cos(r), -Math.sin(r)); };
@@ -77,6 +78,7 @@ export class Engine {
     this.cam = new THREE.PerspectiveCamera(50, w / h, 0.2, 7000);
     this.scene.background = this.bgNight.clone();
     this.post = new Post(this.r, w, h, U);
+    Object.assign(this.post.paper, MOODS[MOOD]);   // grain only for mystery films
     this.W.rotation.x = -Math.PI / 2; this.scene.add(this.W);
     this.hall = buildHall(this.W);
     this.city = buildCity(this.W);

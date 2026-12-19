@@ -9,8 +9,11 @@ import {DESK_Z} from './world/hall';
 import {ROOM} from './world/city';
 import {BANK, OFFICE_Z, PDESK} from './world/police';
 import {Z} from './materials';
+import type {Mood} from './mood';
 
 type V = [number, number, number];
+/** this film's paper mood (mood.ts): grain only because it is a history x mystery short */
+export const MOOD: Mood = 'mystery';
 export const LOOP = TOTAL; // 86.0 s: the last frame flows back into frame 0
 const DZ = DESK_Z, RZ = ROOM.z0, OZ = OFFICE_Z, PZ = PDESK.z;
 
