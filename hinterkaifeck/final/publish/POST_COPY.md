@@ -13,15 +13,11 @@ Why it clicks: one huge face with a clear emotion, a 2-word number hook, one amb
 ## YouTube description
 These footprints go in. None come out.
 
-Germany, 1922. A farm called Hinterkaifeck. Days before the murders, farmer Andreas Gruber found strange prints in the fresh snow, leading from the tree line to the house, and none leading back. He told his neighbours, but never the police. Then came footsteps in the attic, a newspaper nobody had bought, and house keys that vanished.
+Germany, 1922. A farm called Hinterkaifeck. Something was very wrong.
 
-Days later, all six people inside that house were dead. Over a hundred suspects. No conviction. A century later, it is still unsolved.
+Would you have checked the attic? 👇
 
-Would you have checked the attic? Tell me in the comments.
-
-New unsolved mysteries in 60 seconds, every week. Follow so you don't miss the next one.
-
-#hinterkaifeck #unsolvedmysteries #truecrime #mystery #history #shorts
+#hinterkaifeck #unsolvedmysteries #truecrime #shorts
 
 ## Instagram / TikTok caption
 These footprints go in. None come out. 👣❄️
