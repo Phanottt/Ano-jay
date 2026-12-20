@@ -1,7 +1,7 @@
 # How to Keep a Snowman Alive in the Desert: captions
 
 Thumbnails: `thumbnail_9x16_1080x1920.png` (Reels / Shorts / TikTok cover), `thumbnail_16x9_1920x1080.png` (YouTube).
-Both show the Builder stacking the snowman in the desert with heat shimmer, rendered by the film's own engine (`ThumbTall` / `ThumbWide`).
+Both show the Builder stacking the snowman in the desert, rendered by the film's own engine (`ThumbTall` / `ThumbWide`).
 Shorts-safe: all text and the subject sit inside the centre 1080x1080 (y 420-1500) and left of x 950, so a 1:1 feed crop and the Shorts buttons / title bar never cut them (`thumbnail_9x16_safe_zone_check.png` shows the zones: red = Shorts UI, blue = outside the 1:1 crop).
 
 ## YouTube Shorts

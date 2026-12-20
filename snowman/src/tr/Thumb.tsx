@@ -36,10 +36,6 @@ export const Thumb: React.FC<ThumbProps> = ({variant}) => {
   return (
     <AbsoluteFill style={{background: '#F7E3B5'}}>
       <canvas ref={ref} width={width} height={height} style={{position: 'absolute', width: '100%', height: '100%'}} />
-      <svg width={width} height={height} style={{position: 'absolute', left: 0, top: 0}}>
-        {rows.map((y, i) => <path key={i} d={wave(y, 13, i * 1.7, width)} fill="none" stroke="rgba(255,248,224,0.55)" strokeWidth={8} strokeLinecap="round" />)}
-        
-      </svg>
       {tall ? <div style={{position: 'absolute', top: 430, width: '100%', textAlign: 'center'}}>
         <div style={big(80)}>How to keep a</div><div style={big(150, '#FFE9A8')}>SNOWMAN</div><div style={big(150, '#FFE9A8')}>ALIVE</div><div style={big(86)}>in the desert</div>
       </div> : <div style={{position: 'absolute', left: 90, top: 110, width: 900}}>
