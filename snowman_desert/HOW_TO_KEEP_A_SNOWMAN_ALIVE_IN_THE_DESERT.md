@@ -1,17 +1,124 @@
 # How to Keep a Snowman Alive in the Desert
-Tiny Plots studio package · 1080x1920 · 60 fps · target 1:33 (20 VO lines, 208 words, about 147 wpm)
+Tiny Plots studio production sheet · 1080x1920 · 60 fps · 1:33 · 20 VO lines · 208 words
 
-Mood: `clean` (no grain; friendly faces are allowed). One continuous take that loops back to frame 0.
-All times are estimates from word counts. After ElevenLabs, run `scripts/vo_prepare.py` and re-time everything off the real word times.
+Mood `clean` (no grain, friendly faces allowed). One continuous take that loops back to frame 0.
+All times are estimates from word counts. After ElevenLabs, run `scripts/vo_prepare.py` and re-time off the real word times.
 
-Everything is in this one file (the VO text is in sections 9 and 10). The two .txt files are the same VO, split out for copy-paste:
-- `vo_script.txt` goes into `code/data/vo_script.txt` (one line per VO line, the format the pipeline reads).
-- `vo_elevenlabs.txt` is the same text with pause tags, to paste into ElevenLabs.
-- this file holds the look, the cast, the build list, the shot list and the prompts.
+**Contents:** 1 VO script · 2 ElevenLabs version and settings · 3 Timeline · 4 Format and rhythm · 5 Look (style, palette, negative) · 6 Shot list per line (lighting, animation, camera, sound, prompts) · 7 Cast · 8 Build list · 9 Checks
+
+Companion files: `vo_script.txt` (goes into `code/data/vo_script.txt`) and `vo_elevenlabs.txt` (paste into ElevenLabs).
 
 ---
 
-## 1. Format: but..., so you..., but..., so you...
+## 1. VO script (bare)
+
+```text
+It's forty-five degrees in the desert. You want a snowman. And he's going to live here forever.
+Step one. Build him. You truck in ten tonnes of snow.
+But in twenty minutes, he's a puddle.
+So you build a freezer around him.
+But now nobody can see him.
+So you add a glass wall.
+But the sun pours in, and the freezer turns into a greenhouse.
+So you coat the glass in mirror film. The light bounces off.
+But the freezer needs power. And the desert has no power lines.
+So you cover the roof in solar panels. The same sun that wants him melted now keeps him frozen.
+But night comes. The sun goes down, and so does the power.
+So you add batteries. They charge all day, and run the freezer all night.
+But a sandstorm buries the whole thing.
+So you curve the roof, and the sand slides right over.
+But he has no face.
+So you give him stone eyes, a carrot nose, and a tiny scarf.
+But a camel tries to eat the carrot.
+So you swap it for a plastic one.
+Now he's frozen, visible, shaded, powered, sandproof, and he has a face.
+Congratulations. You built the coolest guy in the desert.
+```
+
+---
+
+## 2. VO for ElevenLabs (with pause tags) and settings
+
+```text
+It's forty-five degrees in the desert. <break time="0.3s" /> You want a snowman. <break time="0.25s" /> And he's going to live here forever. <break time="0.5s" />
+
+Step one. Build him. <break time="0.2s" /> You truck in ten tonnes of snow. <break time="0.5s" />
+
+But <break time="0.2s" /> in twenty minutes, he's a puddle. <break time="0.5s" />
+
+So you build a freezer around him. <break time="0.5s" />
+
+But <break time="0.2s" /> now nobody can see him. <break time="0.5s" />
+
+So you add a glass wall. <break time="0.5s" />
+
+But <break time="0.2s" /> the sun pours in, <break time="0.2s" /> and the freezer turns into a greenhouse. <break time="0.5s" />
+
+So you coat the glass in mirror film. <break time="0.25s" /> The light bounces off. <break time="0.5s" />
+
+But <break time="0.2s" /> the freezer needs power. <break time="0.25s" /> And the desert has no power lines. <break time="0.5s" />
+
+So you cover the roof in solar panels. <break time="0.3s" /> The same sun that wants him melted <break time="0.15s" /> now keeps him frozen. <break time="0.5s" />
+
+But <break time="0.2s" /> night comes. <break time="0.2s" /> The sun goes down, <break time="0.15s" /> and so does the power. <break time="0.5s" />
+
+So you add batteries. <break time="0.25s" /> They charge all day, <break time="0.15s" /> and run the freezer all night. <break time="0.5s" />
+
+But <break time="0.2s" /> a sandstorm buries the whole thing. <break time="0.5s" />
+
+So you curve the roof, <break time="0.15s" /> and the sand slides right over. <break time="0.5s" />
+
+But <break time="0.2s" /> he has no face. <break time="0.5s" />
+
+So you give him stone eyes, <break time="0.2s" /> a carrot nose, <break time="0.2s" /> and a tiny scarf. <break time="0.5s" />
+
+But <break time="0.2s" /> a camel tries to eat the carrot. <break time="0.5s" />
+
+So you swap it for a plastic one. <break time="0.5s" />
+
+Now he's frozen, <break time="0.1s" /> visible, <break time="0.1s" /> shaded, <break time="0.1s" /> powered, <break time="0.1s" /> sandproof, <break time="0.1s" /> and he has a face. <break time="0.7s" />
+
+Congratulations. <break time="0.4s" /> You built the coolest guy in the desert.
+```
+
+Notes:
+- **Voice:** calm documentary narrator, slightly dry humour, mid-low pitch, about 145 wpm. The kit's own note: "short declarative lines".
+- **Model:** Multilingual v2 or Turbo v2.5 (they support the `<break>` tags). With v3, delete the tags and use `[pause]` or just punctuation.
+- **Settings:** stability about 50, similarity 75, style 0-10, speaker boost on, speed 1.0.
+- **Length target:** 1:30-1:36. If it runs long, set speed 1.05; if short, lengthen the breaks after "But"
+- **Delivery tips:** say "But" flat and a little deadpan, then a short pause. Say "So you..." with energy. Slightly warmer on "Congratulations."
+- Export an mp3 to `code/data/vo_elevenlabs.mp3`, then `python3 scripts/vo_prepare.py`.
+
+---
+
+## 3. Timeline (estimated)
+
+| Line | Start | VO |
+|---|---|---|
+| 1 | 0:00 | It's forty-five degrees... |
+| 2 | 0:07.4 | Step one... |
+| 3 | 0:12.3 | But (puddle) |
+| 4 | 0:15.6 | freezer |
+| 5 | 0:18.9 | But (invisible) |
+| 6 | 0:21.8 | glass |
+| 7 | 0:24.7 | But (greenhouse) |
+| 8 | 0:30.1 | mirror film |
+| 9 | 0:35.4 | But (power) |
+| 10 | 0:40.8 | solar panels |
+| 11 | 0:49.0 | But (night) |
+| 12 | 0:54.3 | batteries |
+| 13 | 1:00.5 | But (sandstorm) |
+| 14 | 1:03.8 | curved roof |
+| 15 | 1:08.7 | But (no face) |
+| 16 | 1:11.2 | face parts |
+| 17 | 1:17.0 | But (camel) |
+| 18 | 1:20.7 | plastic carrot |
+| 19 | 1:24.4 | the checklist |
+| 20 | 1:29.8 | Congratulations |
+
+---
+
+## 4. Format and rhythm
 
 Eight "But..." setbacks, each fixed by a bigger machine. The camera repeats one rhythm so the viewer learns it by the second "But":
 
@@ -27,7 +134,7 @@ Loop rule: the last move is the reverse of the opening (T7), so the last frame e
 
 ---
 
-## 2. Look block (paste in front of every image prompt)
+## 5. Look block (paste in front of every image prompt)
 
 **STYLE:**
 > Vertical 9:16. 3D storybook toon render: flat two-tone cel shading (one lit band, one shade band, no gradients on surfaces), faceted flat-shaded sets, smooth solid 3D toon characters with simple drawn-on faces, 4 px dark brown ink outlines on object edges and silhouettes only (no ink on fine details), clean matte surfaces, no film grain, no photorealism, no fine repeating patterns. Hard sun from the upper left. A few soft dust specks in the air.
@@ -54,43 +161,7 @@ This inverts the kit's rule: the desert is all warm, so the single accent is col
 
 ---
 
-## 3. Cast (build as `Person3D` factories in `cast3d.ts`, never with Sculta)
-
-Lock these descriptions word for word in every prompt.
-
-| id | Lock text | Faces needed |
-|---|---|---|
-| **builder** ("you") | "the Builder: stocky toon figure, orange work vest over a cream shirt, yellow hard hat, round safety goggles pushed up on the hat, brown work trousers, sandy boots, sunburnt nose, no beard" (start from `makeGuardStout()`, new `kind`) | calm, puzzled, uneasy, shocked, smile |
-| **snowman** | "the Snowman: three stacked smooth white spheres (large, medium, small), two twig arms, no face at all until told otherwise" | blank (L5-L15), then stone-eye smile, shocked |
-| **camel** | "the Camel: tall tan toon camel, one hump, long neck, heavy-lidded eyes, floppy lips, small ink outline" (needs a new `makeCamel()` factory; cheap alternative below) | bored, skeptical, shocked |
-
-Camel shortcut if you do not want a new rig: show only the head and neck entering frame from the side, plus a long shadow and hoof prints. The head is one lathe plus two eyelids.
-
----
-
-## 4. Build list
-
-**From the props library (`references/props_and_places/glb/`):** `cargo_container` (freezer shell), `window` (glass wall frame), `sf_door` (freezer door), `cactus`, `potted_plant` (the greenhouse sprout), `crate`, `signpost`, `car` (truck cab only, or skip).
-
-**New with Sculta (things only):**
-
-| New | Used in | Notes |
-|---|---|---|
-| `desert_lot` place | all | flat sand plate, ring of faceted dunes, 2 rock stacks, a painted X-circle on the sand |
-| `thermometer_giant` | L1, L9, L19, loop | glass tube with an amber mercury bar, 1.2 m tall, stuck in the sand |
-| `dump_truck` | L2 | boxy, rear bed that tips |
-| `solar_panel` x6 | L10 | `#2C4A7A`, thin frame |
-| `battery_bank` | L12 | 4 stout boxes with cyan charge bars |
-| `curved_roof` | L14 | replaces the flat roof; panels sit on it |
-| `extension_cord` | L9 | thick tube, ends in a cut tip |
-| `carrot` and `plastic_carrot` | L16, L18 | same shape; the plastic one is glossier, with a small tag |
-| `scarf` | L16 | tiny, red |
-
-**FX (engine, not Sculta):** heat shimmer, falling sand points (the `fx.ts` dust), sandstorm wall, drips, cyan cold breath, sun beams as flat amber shafts.
-
----
-
-## 5. Shot list: per VO line (animation, camera, lighting, sound, prompts)
+## 6. Shot list: per VO line (animation, camera, lighting, sound, prompts)
 
 **How to read each block**
 - **ANIMATION** is the script of what moves, beat by beat, with estimated times.
@@ -99,7 +170,7 @@ Camel shortcut if you do not want a new rig: show only the head and neck enterin
 - **TITLE / TRANSITION / SOUND** are the overlay and audio cues.
 - **PROMPT** is the image prompt (append after STYLE + PALETTE + the lighting line below). **VIDEO** is the plain-language motion prompt.
 
-### 5.0 Lighting bible (applies to every shot unless a block says otherwise)
+### 6.0 Lighting bible (applies to every shot unless a block says otherwise)
 
 | Item | Rule |
 |---|---|
@@ -483,42 +554,43 @@ Add this one line to every prompt: **LIGHT:** `hard warm sun from the upper left
 
 ---
 
-## 6. ElevenLabs
+## 7. Cast (build as `Person3D` factories in `cast3d.ts`, never with Sculta)
 
-Use `vo_elevenlabs.txt`. Notes:
-- **Voice:** calm documentary narrator, slightly dry humour, mid-low pitch, about 145 wpm. The kit's own note: "short declarative lines".
-- **Model:** Multilingual v2 or Turbo v2.5 (they support the `<break>` tags). With v3, delete the tags and use `[pause]` or just punctuation.
-- **Settings:** stability about 50, similarity 75, style 0-10, speaker boost on, speed 1.0.
-- **Length target:** 1:30-1:36. If it runs long, set speed 1.05; if short, lengthen the breaks after "But"
-- **Delivery tips:** say "But" flat and a little deadpan, then a short pause. Say "So you..." with energy. Slightly warmer on "Congratulations."
-- Export an mp3 to `code/data/vo_elevenlabs.mp3`, then `python3 scripts/vo_prepare.py`.
+Lock these descriptions word for word in every prompt.
 
-## 7. Estimated timeline
-
-| Line | Start | VO |
+| id | Lock text | Faces needed |
 |---|---|---|
-| 1 | 0:00 | It's forty-five degrees... |
-| 2 | 0:07.4 | Step one... |
-| 3 | 0:12.3 | But (puddle) |
-| 4 | 0:15.6 | freezer |
-| 5 | 0:18.9 | But (invisible) |
-| 6 | 0:21.8 | glass |
-| 7 | 0:24.7 | But (greenhouse) |
-| 8 | 0:30.1 | mirror film |
-| 9 | 0:35.4 | But (power) |
-| 10 | 0:40.8 | solar panels |
-| 11 | 0:49.0 | But (night) |
-| 12 | 0:54.3 | batteries |
-| 13 | 1:00.5 | But (sandstorm) |
-| 14 | 1:03.8 | curved roof |
-| 15 | 1:08.7 | But (no face) |
-| 16 | 1:11.2 | face parts |
-| 17 | 1:17.0 | But (camel) |
-| 18 | 1:20.7 | plastic carrot |
-| 19 | 1:24.4 | the checklist |
-| 20 | 1:29.8 | Congratulations |
+| **builder** ("you") | "the Builder: stocky toon figure, orange work vest over a cream shirt, yellow hard hat, round safety goggles pushed up on the hat, brown work trousers, sandy boots, sunburnt nose, no beard" (start from `makeGuardStout()`, new `kind`) | calm, puzzled, uneasy, shocked, smile |
+| **snowman** | "the Snowman: three stacked smooth white spheres (large, medium, small), two twig arms, no face at all until told otherwise" | blank (L5-L15), then stone-eye smile, shocked |
+| **camel** | "the Camel: tall tan toon camel, one hump, long neck, heavy-lidded eyes, floppy lips, small ink outline" (needs a new `makeCamel()` factory; cheap alternative below) | bored, skeptical, shocked |
 
-## 8. Checks before rendering (from the kit's `08_CHECKS.md`)
+Camel shortcut if you do not want a new rig: show only the head and neck entering frame from the side, plus a long shadow and hoof prints. The head is one lathe plus two eyelids.
+
+---
+
+## 8. Build list
+
+**From the props library (`references/props_and_places/glb/`):** `cargo_container` (freezer shell), `window` (glass wall frame), `sf_door` (freezer door), `cactus`, `potted_plant` (the greenhouse sprout), `crate`, `signpost`, `car` (truck cab only, or skip).
+
+**New with Sculta (things only):**
+
+| New | Used in | Notes |
+|---|---|---|
+| `desert_lot` place | all | flat sand plate, ring of faceted dunes, 2 rock stacks, a painted X-circle on the sand |
+| `thermometer_giant` | L1, L9, L19, loop | glass tube with an amber mercury bar, 1.2 m tall, stuck in the sand |
+| `dump_truck` | L2 | boxy, rear bed that tips |
+| `solar_panel` x6 | L10 | `#2C4A7A`, thin frame |
+| `battery_bank` | L12 | 4 stout boxes with cyan charge bars |
+| `curved_roof` | L14 | replaces the flat roof; panels sit on it |
+| `extension_cord` | L9 | thick tube, ends in a cut tip |
+| `carrot` and `plastic_carrot` | L16, L18 | same shape; the plastic one is glossier, with a small tag |
+| `scarf` | L16 | tiny, red |
+
+**FX (engine, not Sculta):** heat shimmer, falling sand points (the `fx.ts` dust), sandstorm wall, drips, cyan cold breath, sun beams as flat amber shafts.
+
+---
+
+## 9. Checks before rendering (from the kit's `08_CHECKS.md`)
 
 - `node scripts/probe.mjs 0 <len> 0.0333 out/p.jsonl --rebundle`: the camera never clips the glass wall, the roof or the Builder's head.
 - `node scripts/probe.mjs 0 <len> 0.1 out/l.jsonl --limbs`: the Builder's arms stay outside his body in every reach (the plug, the ladder, the carrot).
@@ -528,74 +600,3 @@ Use `vo_elevenlabs.txt`. Notes:
 - Glass and mirror film: offset every pane by >= 8 mm from its frame (z-fighting).
 - Watch the loop seam: frame 0 must match the last frame.
 - Every noun in its second; no dead air over 0.8 s without an action.
-
----
-
-## 9. VO text (plain)
-
-```text
-It's forty-five degrees in the desert. You want a snowman. And he's going to live here forever.
-Step one. Build him. You truck in ten tonnes of snow.
-But in twenty minutes, he's a puddle.
-So you build a freezer around him.
-But now nobody can see him.
-So you add a glass wall.
-But the sun pours in, and the freezer turns into a greenhouse.
-So you coat the glass in mirror film. The light bounces off.
-But the freezer needs power. And the desert has no power lines.
-So you cover the roof in solar panels. The same sun that wants him melted now keeps him frozen.
-But night comes. The sun goes down, and so does the power.
-So you add batteries. They charge all day, and run the freezer all night.
-But a sandstorm buries the whole thing.
-So you curve the roof, and the sand slides right over.
-But he has no face.
-So you give him stone eyes, a carrot nose, and a tiny scarf.
-But a camel tries to eat the carrot.
-So you swap it for a plastic one.
-Now he's frozen, visible, shaded, powered, sandproof, and he has a face.
-Congratulations. You built the coolest guy in the desert.
-```
-
-## 10. VO text for ElevenLabs (with pause tags)
-
-```text
-It's forty-five degrees in the desert. <break time="0.3s" /> You want a snowman. <break time="0.25s" /> And he's going to live here forever. <break time="0.5s" />
-
-Step one. Build him. <break time="0.2s" /> You truck in ten tonnes of snow. <break time="0.5s" />
-
-But <break time="0.2s" /> in twenty minutes, he's a puddle. <break time="0.5s" />
-
-So you build a freezer around him. <break time="0.5s" />
-
-But <break time="0.2s" /> now nobody can see him. <break time="0.5s" />
-
-So you add a glass wall. <break time="0.5s" />
-
-But <break time="0.2s" /> the sun pours in, <break time="0.2s" /> and the freezer turns into a greenhouse. <break time="0.5s" />
-
-So you coat the glass in mirror film. <break time="0.25s" /> The light bounces off. <break time="0.5s" />
-
-But <break time="0.2s" /> the freezer needs power. <break time="0.25s" /> And the desert has no power lines. <break time="0.5s" />
-
-So you cover the roof in solar panels. <break time="0.3s" /> The same sun that wants him melted <break time="0.15s" /> now keeps him frozen. <break time="0.5s" />
-
-But <break time="0.2s" /> night comes. <break time="0.2s" /> The sun goes down, <break time="0.15s" /> and so does the power. <break time="0.5s" />
-
-So you add batteries. <break time="0.25s" /> They charge all day, <break time="0.15s" /> and run the freezer all night. <break time="0.5s" />
-
-But <break time="0.2s" /> a sandstorm buries the whole thing. <break time="0.5s" />
-
-So you curve the roof, <break time="0.15s" /> and the sand slides right over. <break time="0.5s" />
-
-But <break time="0.2s" /> he has no face. <break time="0.5s" />
-
-So you give him stone eyes, <break time="0.2s" /> a carrot nose, <break time="0.2s" /> and a tiny scarf. <break time="0.5s" />
-
-But <break time="0.2s" /> a camel tries to eat the carrot. <break time="0.5s" />
-
-So you swap it for a plastic one. <break time="0.5s" />
-
-Now he's frozen, <break time="0.1s" /> visible, <break time="0.1s" /> shaded, <break time="0.1s" /> powered, <break time="0.1s" /> sandproof, <break time="0.1s" /> and he has a face. <break time="0.7s" />
-
-Congratulations. <break time="0.4s" /> You built the coolest guy in the desert.
-```
