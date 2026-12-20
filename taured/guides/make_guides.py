@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild the two camera guides from CAMERA_AND_TRANSITIONS.md (the one source of truth):
+"""Rebuild the two camera guides (sections A, B and D get cards in the visual one) from CAMERA_AND_TRANSITIONS.md (the one source of truth):
   Camera_and_Transitions_Guide.pdf   the list (text)
   Camera_and_Transitions_Visual.pdf  the same list, three frames beside every move and transition
 Frames per row: guide_frames.json -> guide_img/*.jpg. Add a row to the md AND an entry to the json whenever a film uses a
@@ -19,7 +19,7 @@ code,pre{font-family:"DejaVu Sans Mono",monospace;font-size:7.8pt;background:#f0
 VCSS = CSS + '''.card{display:flex;gap:10px;border:1px solid #c8ccd6;border-radius:6px;padding:8px;margin:8px 0;page-break-inside:avoid;background:#fafbfd}
 .txt{flex:1;font-size:8.6pt} .txt h3{margin:0 0 4px;color:#1F2A44;font-size:11pt} .txt b{color:#5A6B7F}
 .imgs{display:flex;gap:5px} .imgs figure{margin:0;text-align:center} .imgs img{width:31mm;height:55mm;object-fit:cover;border:1px solid #888;border-radius:3px}
-.imgs figcaption{font-size:6.8pt;color:#666} .arrow{align-self:center;color:#E7A33E;font-size:14pt}'''
+.imgs img.sq{width:36mm;height:36mm;object-fit:contain;background:#14203a} .imgs figcaption{font-size:6.8pt;color:#666} .arrow{align-self:center;color:#E7A33E;font-size:14pt}'''
 
 
 def browser():
@@ -50,17 +50,19 @@ def rows(md):
     for line in md.splitlines():
         if line.startswith('## A.'): sec = 'A'
         elif line.startswith('## B.'): sec = 'B'
+        elif line.startswith('## D.'): sec = 'D'
         elif line.startswith('## '): sec = None
         if not sec or not line.startswith('|'): continue
         cells = [c.strip() for c in line.strip().strip('|').split('|')]
         if set(''.join(cells)) <= set('-: '): continue
         if cells[0] == '#': head = cells; continue
-        key = ('A' + cells[0]) if sec == 'A' else cells[0]
+        key = ('A' + cells[0]) if sec == 'A' else cells[0]   # A1.., T1.., P1..
         out.append((key, sec, cells, head))
     return out
 
 
 def inline(s):  # markdown inline (bold, code) without <p>
+    s = re.sub(r'^#', r'\#', s)   # a cell starting '#5 ...' is a move number, not a heading
     return re.sub(r'^<p>|</p>$', '', markdown.markdown(s))
 
 
@@ -74,12 +76,13 @@ def main():
     missing, cur = [], None
     for key, sec, cells, head in rows(md):
         if sec != cur:
-            cur = sec; parts.append('<h2>' + ('A. Camera moves' if sec == 'A' else 'B. Transitions') + '</h2>')
+            cur = sec; parts.append('<h2>' + {'A': 'A. Camera moves', 'B': 'B. Transitions', 'D': 'D. Shooting the props and places'}[sec] + '</h2>'
+                                    + ('<p>The place, then two of its props (engine renders from <code>references/props_and_places/</code>).</p>' if sec == 'D' else ''))
         fields = ''.join(f'<div><b>{html.escape(h)}:</b> {inline(c)}</div>' for h, c in zip(head[2:], cells[2:]))
         imgs = frames.get(key, [])
         if not imgs: missing.append(key)
         figs = '<span class="arrow">›</span>'.join(
-            f'<figure><img src="file://{os.path.join(IMG, f["img"])}"><figcaption>{html.escape(f.get("cap", ""))}</figcaption></figure>' for f in imgs)
+            f'<figure><img class="{"sq" if f.get("square") else ""}" src="file://{os.path.join(IMG, f["img"])}"><figcaption>{html.escape(f.get("cap", ""))}</figcaption></figure>' for f in imgs)
         parts.append(f'<div class="card"><div class="txt"><h3>{html.escape(cells[0])} · {inline(cells[1])}</h3>{fields}</div>'
                      f'<div class="imgs">{figs or "<i>(no frames yet: add them to guide_frames.json)</i>"}</div></div>')
     pdf(f'<!doctype html><html><head><meta charset="utf-8"><style>{VCSS}</style></head><body>{"".join(parts)}</body></html>',

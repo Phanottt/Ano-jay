@@ -460,5 +460,277 @@
    "img": "T4_1863.jpg",
    "cap": "fade demo 31.05s"
   }
+ ],
+ "P1": [
+  {
+   "img": "P1_bedroom.jpg",
+   "cap": "Bedroom",
+   "square": true
+  },
+  {
+   "img": "P1_bed.jpg",
+   "cap": "Single bed",
+   "square": true
+  },
+  {
+   "img": "P1_wardrobe.jpg",
+   "cap": "Wardrobe",
+   "square": true
+  }
+ ],
+ "P2": [
+  {
+   "img": "P2_office.jpg",
+   "cap": "Office / study",
+   "square": true
+  },
+  {
+   "img": "P2_desk.jpg",
+   "cap": "Desk with drawers",
+   "square": true
+  },
+  {
+   "img": "P2_telephone.jpg",
+   "cap": "Telephone",
+   "square": true
+  }
+ ],
+ "P3": [
+  {
+   "img": "P3_street.jpg",
+   "cap": "Street corner",
+   "square": true
+  },
+  {
+   "img": "P3_street_lamp.jpg",
+   "cap": "Street lamp",
+   "square": true
+  },
+  {
+   "img": "P3_car.jpg",
+   "cap": "Old saloon car",
+   "square": true
+  }
+ ],
+ "P4": [
+  {
+   "img": "P4_park.jpg",
+   "cap": "Park",
+   "square": true
+  },
+  {
+   "img": "P4_bench.jpg",
+   "cap": "Park bench",
+   "square": true
+  },
+  {
+   "img": "P4_tree.jpg",
+   "cap": "Tree",
+   "square": true
+  }
+ ],
+ "P5": [
+  {
+   "img": "P5_waiting_hall.jpg",
+   "cap": "Waiting hall",
+   "square": true
+  },
+  {
+   "img": "P5_counter.jpg",
+   "cap": "Counter with glass screen",
+   "square": true
+  },
+  {
+   "img": "P5_wall_clock.jpg",
+   "cap": "Wall clock",
+   "square": true
+  }
+ ],
+ "P6": [
+  {
+   "img": "P6_room_shell.jpg",
+   "cap": "Empty room shell",
+   "square": true
+  },
+  {
+   "img": "P6_door.jpg",
+   "cap": "Door with frame",
+   "square": true
+  },
+  {
+   "img": "P6_window.jpg",
+   "cap": "Window with sill",
+   "square": true
+  }
+ ],
+ "P7": [
+  {
+   "img": "P7_ship_bridge.jpg",
+   "cap": "Spaceship bridge",
+   "square": true
+  },
+  {
+   "img": "P7_sf_console.jpg",
+   "cap": "Control console",
+   "square": true
+  },
+  {
+   "img": "P7_holo_table.jpg",
+   "cap": "Hologram table",
+   "square": true
+  }
+ ],
+ "P8": [
+  {
+   "img": "P8_castle_hall.jpg",
+   "cap": "Castle hall",
+   "square": true
+  },
+  {
+   "img": "P8_throne.jpg",
+   "cap": "Throne on a dais",
+   "square": true
+  },
+  {
+   "img": "P8_torch_sconce.jpg",
+   "cap": "Wall torch",
+   "square": true
+  }
+ ],
+ "P9": [
+  {
+   "img": "P9_graveyard.jpg",
+   "cap": "Graveyard",
+   "square": true
+  },
+  {
+   "img": "P9_gravestone.jpg",
+   "cap": "Gravestone",
+   "square": true
+  },
+  {
+   "img": "P9_iron_gate.jpg",
+   "cap": "Iron gate",
+   "square": true
+  }
+ ],
+ "P10": [
+  {
+   "img": "P10_western_street.jpg",
+   "cap": "Western street",
+   "square": true
+  },
+  {
+   "img": "P10_wanted_board.jpg",
+   "cap": "Notice board",
+   "square": true
+  },
+  {
+   "img": "P10_wagon_wheel.jpg",
+   "cap": "Wagon wheel",
+   "square": true
+  }
+ ],
+ "P11": [
+  {
+   "img": "P11_living_room.jpg",
+   "cap": "Living room",
+   "square": true
+  },
+  {
+   "img": "P11_fireplace.jpg",
+   "cap": "Fireplace",
+   "square": true
+  },
+  {
+   "img": "P11_sofa.jpg",
+   "cap": "Sofa",
+   "square": true
+  }
+ ],
+ "P12": [
+  {
+   "img": "P12_classroom.jpg",
+   "cap": "Classroom",
+   "square": true
+  },
+  {
+   "img": "P12_school_desk.jpg",
+   "cap": "School desk and chair",
+   "square": true
+  },
+  {
+   "img": "P12_chalkboard.jpg",
+   "cap": "Chalkboard",
+   "square": true
+  }
+ ],
+ "P13": [
+  {
+   "img": "P13_harbour.jpg",
+   "cap": "Harbour",
+   "square": true
+  },
+  {
+   "img": "P13_rowboat.jpg",
+   "cap": "Rowboat",
+   "square": true
+  },
+  {
+   "img": "P13_lighthouse.jpg",
+   "cap": "Lighthouse",
+   "square": true
+  }
+ ],
+ "P14": [
+  {
+   "img": "P14_campsite.jpg",
+   "cap": "Campsite",
+   "square": true
+  },
+  {
+   "img": "P14_tent.jpg",
+   "cap": "Tent",
+   "square": true
+  },
+  {
+   "img": "P14_campfire.jpg",
+   "cap": "Campfire",
+   "square": true
+  }
+ ],
+ "P15": [
+  {
+   "img": "P15_interrogation_room.jpg",
+   "cap": "Interrogation room",
+   "square": true
+  },
+  {
+   "img": "P15_metal_table.jpg",
+   "cap": "Metal table",
+   "square": true
+  },
+  {
+   "img": "P15_bare_bulb.jpg",
+   "cap": "Hanging bare bulb",
+   "square": true
+  }
+ ],
+ "P16": [
+  {
+   "img": "P16_detective_office.jpg",
+   "cap": "Detective office",
+   "square": true
+  },
+  {
+   "img": "P16_typewriter.jpg",
+   "cap": "Typewriter",
+   "square": true
+  },
+  {
+   "img": "P16_evidence_board.jpg",
+   "cap": "Evidence board",
+   "square": true
+  }
  ]
 }
