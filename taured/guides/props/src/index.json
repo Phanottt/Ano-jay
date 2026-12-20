@@ -161,6 +161,306 @@
    "name": "Old saloon car",
    "group": "Vehicles",
    "parts": 31
+  },
+  {
+   "id": "sf_console",
+   "name": "Control console",
+   "group": "Sci-fi",
+   "parts": 19
+  },
+  {
+   "id": "cryo_pod",
+   "name": "Cryo pod",
+   "group": "Sci-fi",
+   "parts": 8
+  },
+  {
+   "id": "cargo_container",
+   "name": "Cargo container",
+   "group": "Sci-fi",
+   "parts": 14
+  },
+  {
+   "id": "sf_door",
+   "name": "Sliding door",
+   "group": "Sci-fi",
+   "parts": 8
+  },
+  {
+   "id": "holo_table",
+   "name": "Hologram table",
+   "group": "Sci-fi",
+   "parts": 6
+  },
+  {
+   "id": "sf_chair",
+   "name": "Pilot chair",
+   "group": "Sci-fi",
+   "parts": 8
+  },
+  {
+   "id": "treasure_chest",
+   "name": "Treasure chest",
+   "group": "Fantasy",
+   "parts": 8
+  },
+  {
+   "id": "throne",
+   "name": "Throne on a dais",
+   "group": "Fantasy",
+   "parts": 12
+  },
+  {
+   "id": "torch_sconce",
+   "name": "Wall torch",
+   "group": "Fantasy",
+   "parts": 5
+  },
+  {
+   "id": "well",
+   "name": "Village well",
+   "group": "Fantasy",
+   "parts": 12
+  },
+  {
+   "id": "banner",
+   "name": "Wall banner",
+   "group": "Fantasy",
+   "parts": 7
+  },
+  {
+   "id": "hay_cart",
+   "name": "Hay cart",
+   "group": "Fantasy",
+   "parts": 27
+  },
+  {
+   "id": "coffin",
+   "name": "Coffin",
+   "group": "Horror",
+   "parts": 10
+  },
+  {
+   "id": "gravestone",
+   "name": "Gravestone",
+   "group": "Horror",
+   "parts": 7
+  },
+  {
+   "id": "grave_cross",
+   "name": "Grave cross",
+   "group": "Horror",
+   "parts": 3
+  },
+  {
+   "id": "iron_gate",
+   "name": "Iron gate",
+   "group": "Horror",
+   "parts": 31
+  },
+  {
+   "id": "iron_fence",
+   "name": "Iron fence (2.4 m)",
+   "group": "Horror",
+   "parts": 26
+  },
+  {
+   "id": "dead_tree",
+   "name": "Dead tree",
+   "group": "Horror",
+   "parts": 7
+  },
+  {
+   "id": "candelabra",
+   "name": "Candelabra",
+   "group": "Horror",
+   "parts": 12
+  },
+  {
+   "id": "old_lantern",
+   "name": "Old lantern",
+   "group": "Horror",
+   "parts": 10
+  },
+  {
+   "id": "water_trough",
+   "name": "Water trough",
+   "group": "Western",
+   "parts": 6
+  },
+  {
+   "id": "hitching_post",
+   "name": "Hitching post",
+   "group": "Western",
+   "parts": 4
+  },
+  {
+   "id": "wagon_wheel",
+   "name": "Wagon wheel",
+   "group": "Western",
+   "parts": 9
+  },
+  {
+   "id": "cactus",
+   "name": "Cactus",
+   "group": "Western",
+   "parts": 11
+  },
+  {
+   "id": "wanted_board",
+   "name": "Notice board",
+   "group": "Western",
+   "parts": 12
+  },
+  {
+   "id": "sofa",
+   "name": "Sofa",
+   "group": "Home and cozy",
+   "parts": 11
+  },
+  {
+   "id": "fireplace",
+   "name": "Fireplace",
+   "group": "Home and cozy",
+   "parts": 10
+  },
+  {
+   "id": "potted_plant",
+   "name": "Potted plant",
+   "group": "Home and cozy",
+   "parts": 7
+  },
+  {
+   "id": "kitchen_counter",
+   "name": "Kitchen counter",
+   "group": "Home and cozy",
+   "parts": 20
+  },
+  {
+   "id": "floor_lamp",
+   "name": "Floor lamp",
+   "group": "Home and cozy",
+   "parts": 4
+  },
+  {
+   "id": "low_table",
+   "name": "Coffee table",
+   "group": "Home and cozy",
+   "parts": 9
+  },
+  {
+   "id": "school_desk",
+   "name": "School desk and chair",
+   "group": "School",
+   "parts": 14
+  },
+  {
+   "id": "chalkboard",
+   "name": "Chalkboard",
+   "group": "School",
+   "parts": 9
+  },
+  {
+   "id": "locker",
+   "name": "Lockers",
+   "group": "School",
+   "parts": 22
+  },
+  {
+   "id": "globe",
+   "name": "Globe",
+   "group": "School",
+   "parts": 7
+  },
+  {
+   "id": "stack_of_books",
+   "name": "Stack of books",
+   "group": "School",
+   "parts": 5
+  },
+  {
+   "id": "rowboat",
+   "name": "Rowboat",
+   "group": "Sea and outdoors",
+   "parts": 10
+  },
+  {
+   "id": "anchor",
+   "name": "Anchor",
+   "group": "Sea and outdoors",
+   "parts": 7
+  },
+  {
+   "id": "bollard",
+   "name": "Bollard with rope",
+   "group": "Sea and outdoors",
+   "parts": 4
+  },
+  {
+   "id": "lighthouse",
+   "name": "Lighthouse",
+   "group": "Sea and outdoors",
+   "parts": 21
+  },
+  {
+   "id": "tent",
+   "name": "Tent",
+   "group": "Sea and outdoors",
+   "parts": 7
+  },
+  {
+   "id": "campfire",
+   "name": "Campfire",
+   "group": "Sea and outdoors",
+   "parts": 15
+  },
+  {
+   "id": "log_seat",
+   "name": "Log seat",
+   "group": "Sea and outdoors",
+   "parts": 3
+  },
+  {
+   "id": "filing_cabinet",
+   "name": "Filing cabinet",
+   "group": "Crime and noir",
+   "parts": 14
+  },
+  {
+   "id": "typewriter",
+   "name": "Typewriter",
+   "group": "Crime and noir",
+   "parts": 33
+  },
+  {
+   "id": "coat_rack",
+   "name": "Coat rack with hat",
+   "group": "Crime and noir",
+   "parts": 13
+  },
+  {
+   "id": "evidence_board",
+   "name": "Evidence board",
+   "group": "Crime and noir",
+   "parts": 17
+  },
+  {
+   "id": "blinds_window",
+   "name": "Window with blinds",
+   "group": "Crime and noir",
+   "parts": 24
+  },
+  {
+   "id": "metal_table",
+   "name": "Metal table",
+   "group": "Crime and noir",
+   "parts": 7
+  },
+  {
+   "id": "bare_bulb",
+   "name": "Hanging bare bulb",
+   "group": "Crime and noir",
+   "parts": 5
   }
  ],
  "places": [
@@ -193,6 +493,56 @@
    "id": "room_shell",
    "name": "Empty room shell (4 x 4.5 x 2.8 m)",
    "parts": 39
+  },
+  {
+   "id": "ship_bridge",
+   "name": "Spaceship bridge (sci-fi)",
+   "parts": 126
+  },
+  {
+   "id": "castle_hall",
+   "name": "Castle hall (fantasy)",
+   "parts": 192
+  },
+  {
+   "id": "graveyard",
+   "name": "Graveyard (horror)",
+   "parts": 236
+  },
+  {
+   "id": "western_street",
+   "name": "Western street (western)",
+   "parts": 182
+  },
+  {
+   "id": "living_room",
+   "name": "Living room (home and cozy)",
+   "parts": 166
+  },
+  {
+   "id": "classroom",
+   "name": "Classroom (school)",
+   "parts": 313
+  },
+  {
+   "id": "harbour",
+   "name": "Harbour (sea)",
+   "parts": 115
+  },
+  {
+   "id": "campsite",
+   "name": "Campsite (outdoors)",
+   "parts": 103
+  },
+  {
+   "id": "interrogation_room",
+   "name": "Interrogation room (crime)",
+   "parts": 95
+  },
+  {
+   "id": "detective_office",
+   "name": "Detective office (noir)",
+   "parts": 175
   }
  ]
 }

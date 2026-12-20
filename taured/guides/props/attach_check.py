@@ -3,7 +3,7 @@ unless it hangs on a wall or ceiling. Usage: python3 attach_check.py <path to sc
 Prints each loose part with its nearest neighbour and the gap; last line: "files with loose parts: N"."""
 import json, os, subprocess, sys, tempfile
 TOL = 0.003
-WALL = {"wall_clock", "picture_frame", "ceiling_lamp", "window"}
+WALL = {"wall_clock", "picture_frame", "ceiling_lamp", "window", "torch_sconce", "banner", "chalkboard", "evidence_board", "blinds_window", "bare_bulb"}
 def gap(a, b):
     return max(max(a[0][k] - b[1][k], b[0][k] - a[1][k]) for k in range(3))
 bad = 0

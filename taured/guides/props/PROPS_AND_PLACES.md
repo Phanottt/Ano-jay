@@ -3,7 +3,9 @@
 **Sculta is for things and places only.** Characters are always the engine's own `Person3D` figures (`cast3d.ts`, see
 `references/characters/`).
 
-There are 27 genre-neutral props and 6 places. They are starting pieces you dress and recolour per film.
+There are 77 props and 16 places: 27 everyday props and 6 everyday places that suit any film, plus 50 props and 10 places
+grouped by genre (sci-fi, fantasy, horror, western, home and cozy, school, sea and outdoors, crime and noir). They are
+starting pieces you dress and recolour per film.
 `Props_and_Places_References.pdf` shows every one rendered in the film's look: toon shading, ink outline and lamplight glow.
 
 | folder / file | what it is |
@@ -32,6 +34,25 @@ There are 27 genre-neutral props and 6 places. They are starting pieces you dres
   * park (paths, trees, benches, a fence);
   * waiting hall (counter, benches, a clock);
   * an empty room shell (4 × 4.5 × 2.8 m) to furnish.
+
+### Genre sets
+| genre | props | place |
+|---|---|---|
+| **Sci-fi** | control console (glowing screen), cryo pod, cargo container, sliding door, hologram table, pilot chair | spaceship bridge |
+| **Fantasy** | treasure chest, throne on a dais, wall torch, village well, wall banner, hay cart | castle hall |
+| **Horror** | coffin, gravestone, grave cross, iron gate, iron fence, dead tree, candelabra, old lantern | graveyard with a crypt |
+| **Western** | water trough, hitching post, wagon wheel, cactus, notice board (blank posters) | western street (saloon, store, boardwalk) |
+| **Home and cozy** | sofa, fireplace, potted plant, kitchen counter, floor lamp, coffee table | living room |
+| **School** | school desk and chair, chalkboard, lockers, globe, stack of books | classroom |
+| **Sea and outdoors** | rowboat, anchor, bollard with rope, lighthouse, tent, campfire, log seat | harbour, campsite |
+| **Crime and noir** | filing cabinet, typewriter, coat rack with hat, evidence board, window with blinds, metal table, hanging bare bulb | interrogation room, detective office |
+
+Colours:
+* screens and sci-fi lights use `screen_glow`, a pale cyan;
+* flames, candles and bulbs use `fire_glow` or `lamp_glow`, the amber lamplight.
+
+Both have `glow` in the material name, so the engine makes them emissive.
+Wall pieces (torch, banner, chalkboard, evidence board, blinds window) have their back at y = 0, so they sit flush on a wall.
 
 The places keep the film's rules:
 * the front wall of every room is open for the camera;
@@ -74,4 +95,5 @@ Use the zone of the room the prop stands in, so the right ambient light and lamp
 * `rot()` turns a part about its own centre, so rotate first and `move` after;
 * use `cut(box(..), at=(..))` for door and window holes;
 * always export with `--scene`;
-* identifiers can't contain `-`.
+* identifiers can't contain `-`;
+* `extrude2d(points, z0, z1)` uses absolute coordinates, and `rot()` on it turns about the origin, not the part's centre.

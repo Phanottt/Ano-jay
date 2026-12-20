@@ -75,6 +75,6 @@ with `melt: [i]`; `PASS_STYLE` switches all crossings), fade to colour (`FADES`)
 ## Characters and Sculta
 Characters are always the engine's own `Person3D` figures (`src/tr/chars/cast3d.ts`). `guides/cast/` holds their reference sheets:
 `Character_References.pdf` and the images, rendered by the `CastSheet` composition. `guides/cast/CHARACTERS.md` explains how
-to build a new cast and rebuild the sheets. Sculta is used for things and places only: `guides/props/` holds 27 props and 6 places (scripts, GLBs, renders,
+to build a new cast and rebuild the sheets. Sculta is used for things and places only: `guides/props/` holds 77 props and 16 places (everyday plus eight genre sets) (scripts, GLBs, renders,
 `Props_and_Places_References.pdf`, `build_all.sh`), loaded in a film with `src/tr/world/sculpt.ts` (`loadSculpt`).
 The GLBs are copied to `public/sculpt/`. See `guides/props/PROPS_AND_PLACES.md`.

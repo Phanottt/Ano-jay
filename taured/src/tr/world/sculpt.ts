@@ -3,7 +3,7 @@
 // Sculta is for THINGS AND PLACES only: characters are always Person3D (chars/cast3d.ts).
 // The GLBs are Y-up, metres, origin on the floor at the footprint centre, front facing +Z (Blender -Y), so they drop
 // into the world with B2T like any other prop. Parts keep their names ("chair_seat", "lamp_bulb" ...).
-// Material roles by name: *glow* = lamplight (emissive amber, the only amber in the film), glass = see-through, no ink.
+// Material roles by name: *glow* = emissive in its own colour (lamp_glow / fire_glow = amber lamplight, screen_glow = pale cyan screens), glass = see-through, no ink.
 //
 // In a Remotion component (loading is async, so hold the frame):
 //   const [h] = useState(() => delayRender('props'));
