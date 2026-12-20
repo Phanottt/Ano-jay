@@ -14,23 +14,38 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#13213C
 .stamp{position:absolute;top:1685px;width:1080px;text-align:center}
 .stamp span{display:inline-block;transform:rotate(-4deg);font-family:SG;font-weight:700;font-size:64px;color:#EEF3F7;letter-spacing:.04em;
  padding:14px 34px;border:8px solid #EEF3F7;border-radius:12px;box-shadow:0 0 0 5px #0E1520,inset 0 0 0 5px #0E1520;paint-order:stroke fill;-webkit-text-stroke:9px #0E1520;opacity:.92}
-.photo{position:absolute;left:34px;top:500px;width:262px;padding:14px 14px 58px;background:#ECE6D6;transform:rotate(-6deg);
- box-shadow:0 0 0 5px #0E1520,0 16px 34px rgba(0,0,0,.6);border-radius:4px}
-.photo img{display:block;width:262px;height:338px;object-fit:cover;border:3px solid #0E1520}
-.photo b{position:absolute;left:0;bottom:12px;width:100%;text-align:center;font-family:SG;font-size:25px;color:#0E1520;letter-spacing:.04em}
-.tape{position:absolute;left:96px;top:-20px;width:110px;height:38px;background:rgba(224,74,79,.85);transform:rotate(4deg);box-shadow:0 0 0 3px #0E1520}
+
+.faceov{position:absolute;left:40px;top:470px;width:300px;height:300px;border-radius:50%;overflow:hidden;transform:rotate(-4deg);
+ border:9px solid #0E1520;box-shadow:0 0 0 5px #EEF3F7,0 0 38px 10px rgba(224,74,79,.55),0 16px 30px rgba(0,0,0,.7)}
+.faceov img{width:300px;height:312px;object-fit:cover;filter:grayscale(.4) sepia(.2) contrast(1.1) brightness(.95)}
+.faceov:after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(0,0,0,0) 45%,rgba(6,10,20,.6))}
+.clip{position:absolute;left:14px;top:330px;width:350px;transform:rotate(-5deg);padding:18px 18px 34px;background:
+ radial-gradient(ellipse at 30% 20%,#D9CBA4,#B9A67A 70%,#9C8860);
+ clip-path:polygon(0 3%,6% 0,15% 2%,28% 0,42% 2%,57% 0,71% 3%,86% 0,100% 2%,99% 30%,100% 55%,98% 80%,100% 100%,85% 98%,70% 100%,52% 98%,35% 100%,18% 98%,0 100%,2% 70%,0 45%,2% 20%);
+ filter:drop-shadow(0 14px 22px rgba(0,0,0,.75))}
+.clip .head{height:26px;background:#2A2418;margin:4px 0 12px;opacity:.85;width:78%}
+.clip .head.s{height:14px;width:55%;margin-top:-4px}
+.clip .photo{float:left;width:140px;height:178px;margin:0 14px 8px 0;border:3px solid #2A2418;background:#9AA0A6;position:relative;overflow:hidden}
+.clip .photo img{width:140px;height:178px;object-fit:cover;object-position:center 30%;filter:grayscale(.55) sepia(.35) contrast(1.08) brightness(.92)}
+.clip .photo:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 40%,rgba(10,8,4,.55))}
+.clip .col{display:block;overflow:hidden;height:8px;margin:0 0 9px;background:repeating-linear-gradient(90deg,#2A2418 0 9px,transparent 9px 11px,#2A2418 11px 15px,transparent 15px 18px);opacity:.7}
+.clip .col.b{width:70%} .clip .col.c{width:88%}
+.clip .tag{position:absolute;right:22px;bottom:14px;font-family:SG;font-weight:700;font-size:25px;color:#7A1F22;letter-spacing:.05em;transform:rotate(-3deg);border:4px solid #7A1F22;padding:2px 10px;opacity:.9}
+.clip .scrawl{position:absolute;left:20px;top:300px;width:310px;height:0;border-top:5px solid #A3262C;transform:rotate(-1.5deg);opacity:.9}
+.vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 38%,rgba(0,0,0,0) 38%,rgba(4,8,18,.78) 100%);pointer-events:none}
+.glow{position:absolute;left:0;top:0;width:1080px;height:1920px;background:radial-gradient(ellipse 340px 300px at 520px 700px,rgba(224,74,79,.28),rgba(224,74,79,0));pointer-events:none}
+.grain{position:absolute;inset:0;opacity:.20;mix-blend-mode:overlay;pointer-events:none}
 .arrow{position:absolute;left:0;top:0;width:1080px;height:1920px;pointer-events:none}
 </style></head><body>
 <div class="bg"></div><div class="fadet"></div><div class="fadeb"></div>
-<div class="photo"><div class="tape"></div><img src="passport_photo_drawn.png"><b>HIS PASSPORT PHOTO</b></div>
-<svg class="arrow" viewBox="0 0 1080 1920"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
-<path d="M300 560 C 360 470, 440 500, 470 590" stroke="#0E1520" stroke-width="26"/>
-<path d="M432 560 L 474 604 L 500 548" stroke="#0E1520" stroke-width="26"/>
-<path d="M300 560 C 360 470, 440 500, 470 590" stroke="#E04A4F" stroke-width="13"/>
-<path d="M432 560 L 474 604 L 500 548" stroke="#E04A4F" stroke-width="13"/></g></svg>
+<div class="vig"></div><div class="glow"></div>
+<div class="faceov"><img src="face_drawn.png"></div>
+<svg class="arrow" viewBox="0 0 1080 1920"><g fill="none" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 12px rgba(224,74,79,.85))">
+<path d="M330 780 C 360 860, 440 880, 500 840" stroke="#0E1520" stroke-width="26"/><path d="M455 800 L 508 838 L 470 884" stroke="#0E1520" stroke-width="26"/>
+<path d="M330 780 C 360 860, 440 880, 500 840" stroke="#E04A4F" stroke-width="13"/><path d="M455 800 L 508 838 L 470 884" stroke="#E04A4F" stroke-width="13"/></g></svg>
 <div class="strip"><img src="passport_strip.png"></div>
 <div class="t l1">A COUNTRY THAT</div>
 <div class="t l2">DOESN'T EXIST<i>?</i></div>
 <div class="t l3">THE MAN FROM TAURED</div>
 <div class="stamp"><span>TOKYO · JULY 1954</span></div>
-</body></html>
+<svg class="grain" width="1080" height="1920"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="7"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.4 -.25"/></filter><rect width="100%" height="100%" filter="url(#n)"/></svg></body></html>
