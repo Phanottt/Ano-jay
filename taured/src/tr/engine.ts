@@ -11,7 +11,7 @@ import {buildPolice, type PoliceHandles} from './world/police';
 import {Calendar, FoldMap, Homemade, Papers, PoliceFile, TauredPassport, WallCard} from './world/props';
 import {type Arm, makeDetective, makeGuardStout, makeGuardTall, makeOfficer, makeTeller, makeTraveller, type Person3D, pose, type Pose3} from './chars/cast3d';
 import {
-  ANDORRA, MOOD, bankPropsAt, CAL_P, calendarAt, camAt, CARD_P, cellDoorAt, CHECKS_HAND, cuffsAt, dawnAt, detectiveAt, fileAt, guardsAt, LOOP, mapAt,
+  ANDORRA, MOOD, MELTS, meltAt, fadeNow, bankPropsAt, CAL_P, calendarAt, camAt, CARD_P, cellDoorAt, CHECKS_HAND, cuffsAt, dawnAt, detectiveAt, fileAt, guardsAt, LOOP, mapAt,
   nearAt, officerAt, parkedAt, tellerAt, papersAt, passportAt, pencilAt, planeAt, REACH, roomDoorAt, roomLit, roomStateAt, T_BANK, T_DESK, travellerAt, wallCardAt, type Actor,
 } from './story';
 import {clamp} from './math';
@@ -322,7 +322,10 @@ void main() { float d = floor(clamp(vD / 4.0, 0.0, 1.0) * 65535.0);
     U.uFlicker.value = 1;
 
     this.post.paper.seed = Math.floor((t * 60) / 4);
-    this.post.fade = 0;
+    // ---- transitions: melt regions (walls dissolving open round the lens) and fades to a colour
+    const mr = meltAt(t);
+    for (let i = 0; i < 4; i++) { const r = mr[i] ?? -1, c = MELTS[i]?.c ?? [0, 0, 0]; U.uMeltC.value[i].set(c[0], c[2], -c[1], r); }
+    const fd = fadeNow(t); this.post.fade = fd.k; this.post.fadeCol.set(...hex(fd.col));
     return blur;
   }
 }

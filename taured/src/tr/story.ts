@@ -10,6 +10,7 @@ import {ROOM} from './world/city';
 import {BANK, OFFICE_Z, PDESK} from './world/police';
 import {Z} from './materials';
 import type {Mood} from './mood';
+import {fadeAt, meltRadii, phaseNear, type Fade, type Melt, type PassStyle, type Phase} from './transitions';
 
 type V = [number, number, number];
 /** this film's paper mood (mood.ts): grain only because it is a history x mystery short */
@@ -59,6 +60,17 @@ const whip = (a: Key, b: Key, n: number, deg = 75, to: Partial<Key> = {}): Key[]
   const tc = n / 60 + 0.005, [ya, pa] = ypOf(a), [yb, pb] = ypOf(b);
   return [{t: tc, p: a.p, yaw: ya + deg, pitch: pa, mm: a.mm}, {t: tc + 0.004, p: b.p, yaw: yb - deg, pitch: pb, mm: b.mm, spin: 1, ...to}];
 };
+/** TRANSITIONS (transitions.ts): whip cuts are above; phase, melt and fade crossings are listed here. This film uses whip cuts
+ *  and near-plane clips only, so the lists are empty. Example lines (copy, then flag the wall's material with melt: [0]):
+ *    MELTS: {c: [x, y, z], open: [t0, t1, radius], close: [t2, t3], style: 'melt'}   // the wall dissolves open round the lens
+ *    PHASES: {t0, t1}                                                                  // the lens slices straight through
+ *    FADES: {t0, t1, t2, t3, col: P.navy}                                              // fade out t0..t1, back in t2..t3 */
+export const PASS_STYLE: PassStyle | 'each' = 'each';
+export const MELTS: Melt[] = [];
+export const PHASES: Phase[] = [];
+export const FADES: Fade[] = [];
+export const meltAt = (t: number) => meltRadii(MELTS, PASS_STYLE, t);
+export const fadeNow = (t: number) => fadeAt(FADES, t);
 export const CUTS = {rise: 1921, hotelOut: 2707, cell: 3931, hall: 4160, end: 4900};
 const K_STAMPS = top(31.9, 0.27, 0.02, DZ + 0.4, 40, {stop: true});
 const K_CITY: Key = {t: 33.35, p: [0.4, -13.5, 30.5], yaw: -90, pitch: -5, mm: 28};
@@ -203,6 +215,7 @@ export function camAt(t: number): CamState {
 
 /** near clip: tiny for the desk-top close-ups, large while the lens sits behind a wall it looks through */
 export function nearAt(t: number, p: {x: number; y: number; z: number}) {
+  const ph = phaseNear(PHASES, t); if (ph !== undefined) return ph;   // a phase crossing
   // hotel room door: the lens backs out through it facing the room; clip the door until it is 1.25 m away
   if (t > 36.3 && t < 36.9 && p.y < -54.9 && p.y > -56.13) return clamp(-54.88 - p.y, 0.2, 1.3);
   // hotel corridor: the camera backs through the corridor's south wall (y = -57.3) to frame the door

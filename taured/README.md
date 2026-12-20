@@ -57,6 +57,11 @@ With `--limbs` it reports any arm inside a body (`Person3D.armPen`) for every fi
 The camera path, the actors and the prop timings are in `src/tr/story.ts`, the renderer in `src/tr/engine.ts`, the sets in
 `src/tr/world/`, and the titles and captions in `src/tr/Overlay.tsx`.
 
+## Transitions
+
+`src/tr/transitions.ts`: whip-pan cuts (`whip()` in story.ts), phase-through (`PHASES`), melt / plane fade (`MELTS`, walls opt in
+with `melt: [i]`; `PASS_STYLE` switches all crossings), fade to colour (`FADES`). This film uses whip cuts only (the lists are empty).
+
 ## Choices
 
 - The hook follows option A of the beat sheet: the passport top-down on frame 0, its cover already swinging; TAURED CITIZEN
