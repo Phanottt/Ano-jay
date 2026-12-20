@@ -25,7 +25,7 @@ const GROUPS: Group[] = (() => {
 
 // [set-up, payoff, set-up size, payoff size, set-up time, payoff time, until]
 const TITLES: [string, string, number, number, number, number, number][] = [
-  ['A SNOWMAN IN THE DESERT', '45°', 84, 200, 0.05, CUES.hook[1], 2.6],
+  ['A SNOWMAN IN THE DESERT', '45°', 84, 200, 0.0, CUES.hook[1], 2.6],
   ['BUT…', 'PUDDLE.', 96, 190, CUES.x[0], CUES.x[1], 13.7],
   ['BUT…', 'INVISIBLE.', 96, 150, CUES.invisible[0], CUES.invisible[1], 17.4],
   ['BUT…', 'GREENHOUSE.', 96, 150, CUES.greenhouse[0], CUES.greenhouse[1], 23.3],
