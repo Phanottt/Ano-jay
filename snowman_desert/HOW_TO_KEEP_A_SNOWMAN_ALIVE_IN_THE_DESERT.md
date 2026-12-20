@@ -90,264 +90,396 @@ Camel shortcut if you do not want a new rig: show only the head and neck enterin
 
 ---
 
-## 5. Shot list (one block per VO line)
+## 5. Shot list: per VO line (animation, camera, lighting, sound, prompts)
 
-Camera numbers (A1-A26, T1-T7) are rows in `references/CAMERA_AND_TRANSITIONS.md`. `p` = image prompt (append after STYLE + PALETTE). `video` = plain-language motion prompt for a video model.
+**How to read each block**
+- **ANIMATION** is the script of what moves, beat by beat, with estimated times.
+- **CAMERA** gives angle, height, lens, the move (kit row number from `CAMERA_AND_TRANSITIONS.md`: A1-A26 moves, T1-T7 transitions) and speed.
+- **LIGHTING** gives key, fill, accent and how the light changes during the shot.
+- **TITLE / TRANSITION / SOUND** are the overlay and audio cues.
+- **PROMPT** is the image prompt (append after STYLE + PALETTE + the lighting line below). **VIDEO** is the plain-language motion prompt.
+
+### 5.0 Lighting bible (applies to every shot unless a block says otherwise)
+
+| Item | Rule |
+|---|---|
+| **Key (the sun)** | One warm-white sun `#FFF1D0`, upper left, about 40 degrees up, the same direction in every day shot. Shadows fall to the lower right. Never move it between shots; only L3 (time-lapse), L11 and L12 (sunset, night) move it on purpose. |
+| **Bands** | Two flat bands: lit and shade. Sand `#E8C27A` lit / `#C99A55` shade. Snow `#F4F8FB` / `#CFE0EE`. No soft gradients on surfaces. Shadows are hard flat shapes. |
+| **Fill** | A cool sky fill, so shade areas lean slightly blue-violet, not black. Fill is about half the key. |
+| **Accent** | Cyan `#7FE3F0` flat glow discs and light pools. It appears for the first time in L4 (the freezer light), so cyan means "cold is here". Amber appears only as the sun's beams, the thermometer's mercury and the sun disc. |
+| **Face light** | Faces stay bright and readable in every shot, including backlit ones. Add a small cool rim on the Builder when he is in shade. |
+| **Colour temperature** | One per scene: DAY = warm key + cool fill. NIGHT = navy `#13213C` key, no warm fill, cyan accent only. Never mix them in one shot, except the dusk cross-fade in L11. |
+| **Glass and mirror** | Glass shows flat white reflection shapes (no gradients). Mirror film reflects the sky as one flat band. Their glow discs fade out when near the lens. |
+| **Light FX** | Sun beams are flat amber shafts with hard edges. Heat shimmer is a faint wobble, never a blur. Dust specks catch the key. |
+
+Add this one line to every prompt: **LIGHT:** `hard warm sun from the upper left at 40 degrees, two flat tone bands, hard flat cast shadows to the lower right, cool blue-violet fill in the shade`.
 
 ---
 
 ### L1 · 0:00-0:07 · "It's forty-five degrees in the desert. You want a snowman. And he's going to live here forever."
 
-**1a · 0:00-0:02.6 · "It's forty-five degrees in the desert."**
-- Shot: top-down on the giant thermometer, mercury at the top mark. Heat shimmer rising off the sand.
-- Camera: **A1 top-down insert**, 40 mm, 0.5 m above, creep drift 6 cm/s so the hold is not dead. Frame 0.
-- Title: set-up (96 px) "A SNOWMAN IN THE DESERT", payoff (190 px) "45°" slams on "forty-five" (about 0:00.9), held 1.3 s.
-- Sound: dry wind bed starts, low thump on the slam.
-- p: `top-down view of a giant glass thermometer stuck in sand, amber mercury at the very top, heat shimmer waves, warm sand, camera 0.5 m above`
-- video: `slow top-down drift over a thermometer in sand, heat haze wobbling, almost still`
+**Shot 1a · 0:00-0:02.6 · "It's forty-five degrees in the desert."**
+- ANIMATION:
+  - 0:00 Frame 0. A giant glass thermometer stands in the sand. The mercury sits at the top mark.
+  - 0:00-0:02.6 Heat shimmer lines rise off the sand. Grains skitter across the frame. The mercury jiggles once as if it is boiling.
+  - 0:00.9 The title slams over it (see below).
+- CAMERA: **A1 top-down insert.** Straight down (pitch -89), 0.5 m above the thermometer top, 40 mm. A slow drift of 6 cm/s to the right so the 2.6 s hold is not dead.
+- LIGHTING: noon, sun almost overhead, so the thermometer's shadow is a short hard band to the lower right. Two sand bands. The mercury is the only amber glow, a flat bar. No cyan anywhere.
+- TITLE: set-up (96 px) "A SNOWMAN IN THE DESERT", payoff (190 px) "45°" slams on "forty-five" (about 0:00.9) and holds 1.3 s.
+- SOUND: dry wind bed starts. A low boom on the slam.
+- PROMPT: `top-down view of a giant glass thermometer standing in sand, amber mercury at the very top, a short hard shadow to the lower right, heat shimmer lines, 0.5 m above`
+- VIDEO: `slow top-down drift over a thermometer in sand, heat haze wobbling, almost still`
 
-**1b · 0:02.6-0:06.9 · "You want a snowman. And he's going to live here forever."**
-- Shot: the camera rises and the thermometer shrinks. The Builder stands with hands on hips beside a painted X-circle on the sand, squinting at the sun. A shovel is stuck in the sand next to him.
-- Camera: **A4 crane up and back**: rises 4 m, lens 50 -> 28 mm, tilts from the thermometer to the Builder, arrives on **H** and holds 0.5 s with a creep.
-- Face: Builder "calm" -> "smile" (determined) on "forever".
-- Sound: wind widens.
-- p: `the Builder: [lock text], standing on a flat desert lot with hands on hips beside a painted circle on the sand, shovel in the sand, faceted dunes behind, hero frame, 3/4 view from 3 m up, wide 28 mm`
-- video: `crane rises up and back from a thermometer in the sand to reveal a stocky worker in a hard hat standing in a wide empty desert lot`
+**Shot 1b · 0:02.6-0:06.9 · "You want a snowman. And he's going to live here forever."**
+- ANIMATION:
+  - 0:02.6 The thermometer slides down out of frame as the camera rises.
+  - 0:03.4 The Builder walks into frame from the right and stops beside a painted X-circle on the sand. A shovel leans in the sand next to it.
+  - 0:04.2 "snowman": he sweeps one hand over the circle, drawing the outline of a snowman in the air.
+  - 0:05.5 "forever": he jams the shovel into the sand, hands on hips. His face goes from "calm" to a determined "smile".
+  - 0:06.4 He holds the pose for the last 0.5 s while the camera creeps.
+- CAMERA: **A4 crane up and back.** Rises 4 m while pulling back about 5 m, lens 50 -> 28 mm, tilting from straight down to a 3/4 view. Arrives on **H** (the hero frame) at 0:06.4 with `stop` and a 4 cm creep.
+- LIGHTING: day key from the upper left stays fixed while the camera moves, so the Builder's long shadow swings across the X-circle as the angle changes. Sky haze `#F7E3B5` as a flat band at the horizon.
+- SOUND: wind widens. A shovel "thunk" on "forever".
+- PROMPT: `the Builder: [lock text], standing on a flat desert lot, hands on hips beside a painted circle on the sand, shovel stuck in the sand, faceted dunes behind, hero frame, 3/4 view from 3 m up, wide 28 mm`
+- VIDEO: `crane up and back from a thermometer in the sand to reveal a stocky worker in a hard hat standing in a wide empty desert lot`
 
 ---
 
 ### L2 · 0:07-0:12 · "Step one. Build him. You truck in ten tonnes of snow."
 
-**2a · 0:07.4-0:09.8 · "Step one. Build him."** and **2b · 0:09.8-0:11.9 · "You truck in ten tonnes of snow."** Order the picture to match the words: the truck arrives on "truck in", so show the Builder shaping first, then the truck dumps.
-- Shot 2a: low 3/4 front of the Builder rolling three snowballs toward the circle (they are small and rough).
-- Shot 2b: dump truck reverses into frame, bed rises, a heap of blue-white snow pours out, the Builder in the foreground wiping his brow. The heap is taller than he is.
-- Camera: 2a **A5 descend and push in** from H to knee height, 35 mm. 2b **A22 follow a moving thing**, tracking the truck as it reverses, 35 mm, then **A23 pull back reveal** to the heap and the Builder.
-- Sound: truck beeper, a heavy snow whump, impact jolt (A26) when the bed hits its stop.
-- p (2b): `a dump truck tipping a huge pile of snow onto desert sand, snow blue-white with shade #CFE0EE, the Builder small beside it, ink outlines`
-- video: `camera tracks low behind a reversing dump truck as the bed tips and snow pours out onto the sand`
+**Shot 2a · 0:07.4-0:09.8 · "Step one. Build him."**
+- ANIMATION:
+  - 0:07.4 The Builder drops to a crouch and rolls a small snowball across the sand. It grows. He rolls a second and a third.
+  - 0:08.8 He stacks them: large, medium, small. The stack wobbles, then settles. No face, no arms.
+- CAMERA: **A5 descend and push in.** Starts at H height and lowers to 0.9 m, 35 mm, 3/4 front, ends on the stack at 40 mm.
+- LIGHTING: day key. The snow's lit band is bright white, its shade band is `#CFE0EE` with a hint of violet. The Builder's shadow falls across the snow ball in a hard shape.
+- SOUND: crunchy snow rolls. A soft thud on each ball.
+
+**Shot 2b · 0:09.8-0:11.9 · "You truck in ten tonnes of snow."**
+- ANIMATION:
+  - 0:09.8 A boxy dump truck backs into frame from the left, beeping.
+  - 0:10.5 The bed rises. A huge pile of snow pours out beside the snowman. The pile ends taller than the Builder.
+  - 0:11.3 The Builder, in the foreground, wipes his brow, "uneasy" about the pile.
+- CAMERA: **A22 follow a moving thing.** Low (0.8 m), 35 mm, tracks behind the truck as it reverses, then **A23 pull back reveal** to the pile and the Builder at 36 mm. **A26** jolt (0.4) when the bed hits its stop.
+- LIGHTING: the truck throws a long hard shadow onto the sand. Snow dust specks fall through the sun and flash as white points.
+- SOUND: reversing beeper, hydraulic whine, a heavy whump of snow.
+- PROMPT: `a boxy dump truck tipping a huge pile of white snow onto desert sand, the Builder small beside it, a three-ball snowman standing behind, low angle, 35 mm`
+- VIDEO: `camera tracks low behind a reversing dump truck as the bed tips and snow pours onto the sand`
 
 ---
 
-### L3 · 0:12-0:15 · "Problem. In twenty minutes, he's a puddle."
+### L3 · 0:12.3-0:15.2 · "Problem. In twenty minutes, he's a puddle."
 
-- Shot: the built snowman (three balls, no face, no arms yet) in full sun. The sun disc races across the sky in a flat arc. His body slumps ball by ball. The head drops with a plop. End on a puddle with the twig arms floating in it.
-- Camera: **A14 locked with a creep** at knee height, 24 mm, 8 cm/s drift, then **A26 impact jolt** on the plop.
-- Title: set-up "PROBLEM 1" (96 px), payoff "PUDDLE." (190 px), slams on "Problem" (0:12.3).
-- Face: Builder in the left foreground edge, "shocked" (back half only, out of the title band).
-- Sound: drip, sizzle, low boom on the slam.
-- p: `a three-sphere white snowman melting in hard desert sun, lower ball sagging, sun disc high, puddle spreading on orange sand, knee-height low angle, 24 mm`
-- video: `fast time-lapse: the sun races across the sky as a snowman melts into a puddle, camera nearly still at knee height`
+- ANIMATION:
+  - 0:12.3 The snowman stands whole in full sun. The sun disc races across the sky in a flat arc (3 s for "twenty minutes").
+  - 0:13.0 His head sags, the middle ball bulges. Drips run down.
+  - 0:14.2 The top ball slides off with a plop. The middle ball slumps.
+  - 0:14.8 End: a round puddle with the twig arms floating in it and a small orange sand ring around it. The Builder's boot steps into the edge of the frame.
+- CAMERA: **A14 locked with a creep.** Knee height (0.6 m), 24 mm, straight-on, drifting 8 cm/s toward the snowman. **A26** impact jolt (0.5) on the plop.
+- LIGHTING: the sun moves, so the shadow swings from the left to the right across the sand during the time-lapse. The snow's lit band shrinks as it melts. The puddle is a flat pale blue disc with one white glint shape.
+- TITLE: set-up "PROBLEM 1" (96 px), payoff "PUDDLE." (190 px), slams on "Problem" (0:12.3).
+- SOUND: boom on the slam, drip drops, a sizzle, a plop.
+- PROMPT: `a three-sphere white snowman melting in hard desert sun, top ball sliding off, puddle on orange sand, knee-height low angle, 24 mm`
+- VIDEO: `fast time-lapse, the sun races across the sky while a snowman melts into a puddle, camera nearly still at knee height`
 
 ---
 
 ### L4 · 0:15.6-0:18.5 · "So you build a freezer around him."
 
-- Shot: **whip-pan** lands on H. A new snowman stands on the X. Steel panels drop one by one from above and slam into place around him: floor, three walls, a flat roof, then the `sf_door`. Cyan light blinks on inside.
-- Camera: **T1 whip** (about 0.12 s spin, 120 degrees), land on **H**, slow dolly-in 28 -> 32 mm; **A26 jolt** on each panel (0.2 / 0.3 / 0.3 / 0.5).
-- Sound: whoosh on the whip, metal clang per panel, hum starts on the cyan light.
-- p: `steel freezer box assembling around a white snowman on desert sand, flat roof, door with a cyan glowing edge, hero frame 3/4 view`
-- video: `a whip pan lands on a desert lot, steel panels drop one by one around a snowman and lock into a box, small camera shakes on each impact`
+- ANIMATION:
+  - 0:15.6 A whip lands on H. A fresh snowman stands on the X (rebuilt, no face).
+  - 0:16.0 Steel panels drop from above, one at a time: floor (0:16.0), back wall (0:16.4), two side walls (0:16.7), roof (0:17.1). Each bounces once.
+  - 0:17.6 The door slides in. A cyan light blinks on inside. The first cyan in the film.
+  - 0:18.1 The box stands complete and humming.
+- CAMERA: **T1 whip** (0.12 s spin, 120 degrees) landing on **H** at 28 mm, then a slow dolly-in to 32 mm. **A26** jolts on each panel (0.2, 0.3, 0.3, 0.5).
+- LIGHTING: day key. The steel panels have a lit and a shade band, and cast hard shadows onto the sand. Once the door closes, a cyan glow disc and a flat cyan pool appear on the sand in front of the door.
+- SOUND: whoosh on the whip, a metal clang per panel, a rising hum on the cyan light.
+- PROMPT: `steel freezer box assembling around a white snowman on desert sand, flat roof, door with a cyan glowing edge, flat cyan glow pool on the sand, hero frame 3/4 view`
+- VIDEO: `whip pan lands on a desert lot, steel panels drop one by one around a snowman and lock into a box, small shakes on each impact`
 
 ---
 
 ### L5 · 0:18.9-0:21.4 · "Problem. Now nobody can see him."
 
-- Shot: the freezer is a blank grey box. Builder (puzzled) with his ear pressed to the steel wall. Pull back: a plain steel block in the desert.
-- Camera: **A9 close-up push** on the Builder's face (45 -> 50 mm, 20 cm closer, stop), then **A23 pull back reveal** to the box.
-- Title: "PROBLEM 2" / "INVISIBLE." (the word fits at 150 px).
-- Face: Builder "puzzled".
-- Sound: knocking, hollow thunk.
-- p: `the Builder: [lock text], ear pressed to a blank grey steel wall, puzzled face, extreme close-up, 45 mm`
-- video: `slow push in on a worker pressing his ear to a steel wall, then pull back to reveal a blank steel box in the desert`
+- ANIMATION:
+  - 0:18.9 Close on the Builder's face pressed sideways against the steel wall, one ear to it, "puzzled". He knocks twice with a knuckle.
+  - 0:20.0 Pull back: it is a plain grey box with a small cyan seam under the door, and nothing else to see.
+  - 0:20.6 He shrugs.
+- CAMERA: **A9 close-up push**, 45 -> 50 mm, 20 cm closer, stop at 0:19.8. Then **A23 pull back reveal** to H at 28 mm.
+- LIGHTING: the Builder's face is in the box's shadow, so use a cool rim light from the sky fill and keep his face readable. The steel wall is flat grey with a single lit band.
+- TITLE: set-up "PROBLEM 2" (96 px), payoff "INVISIBLE." (150 px so it fits).
+- SOUND: two hollow knocks, a boom on the slam.
+- PROMPT: `the Builder: [lock text], ear pressed to a blank grey steel wall, puzzled face, extreme close-up, 45 mm, cool blue rim light on his cheek`
+- VIDEO: `slow push in on a worker pressing his ear to a steel wall, then pull back to reveal a blank steel box in the desert`
 
 ---
 
 ### L6 · 0:21.8-0:24.3 · "So you add a glass wall."
 
-- Shot: whip to H. A tall glass pane lowers from above on a crane hook. It replaces the front steel wall. The cyan light inside now shows the snowman's silhouette.
-- Camera: **T1 whip**, then **A3 glide along**: slides left to right along the front wall at 1.5 m, 35 mm, ends on the snowman through the glass at 45 mm, held 0.8 s with a creep. Keep >= 0.3 m from the frame.
-- Sound: whoosh, glass slide, soft thunk, cyan hum swells.
-- p: `a tall glass wall being lowered onto the front of a steel freezer, cyan glow inside, white snowman visible behind the glass, desert sun reflections as flat white shapes`
-- video: `whip pan then a sideways glide along a freezer as a glass wall lowers into place, revealing a snowman inside`
+- ANIMATION:
+  - 0:21.8 Whip. A crane hook lowers a tall glass pane in front of the box.
+  - 0:22.6 The Builder guides it with both hands. The pane clicks into the front, replacing the steel.
+  - 0:23.4 The cyan glow inside now shows a white snowman silhouette. The camera ends on him through the glass.
+- CAMERA: **T1 whip**, then **A3 glide along**: slides left to right along the front at 1.5 m, 35 mm, ending on the snowman at 45 mm with a creep for 0.8 s. Stay at least 0.3 m from the frame.
+- LIGHTING: the glass reflects flat white shapes (sky band, a cloud shape). The snowman inside is lit only by cyan, so he reads white-blue, with a cool shade band. The sun's reflection is a flat white diamond.
+- SOUND: whoosh, a glass slide, a soft thunk, a hum swell.
+- PROMPT: `a tall glass wall being lowered onto the front of a steel freezer, cyan glow inside, white snowman silhouette behind the glass, flat white reflection shapes on the glass`
+- VIDEO: `whip pan then a sideways glide along a freezer as a glass wall lowers into place, revealing a snowman inside`
 
 ---
 
 ### L7 · 0:24.7-0:29.6 · "Problem. The sun pours in, and the freezer turns into a greenhouse."
 
-**7a · 0:24.7-0:27.3 · "The sun pours in,"**
-- Shot: through the glass (camera outside, close): flat amber sun bands slide across the snowman. He sags; drips run down him. The glass fogs at the edges.
-- Camera: **A9 close-up push**, 45 -> 50 mm, a creep, bands of light moving across the frame.
-- Title: "PROBLEM 3" / "GREENHOUSE." (150 px).
+**Shot 7a · 0:24.7-0:27.3 · "Problem. The sun pours in,"**
+- ANIMATION:
+  - 0:24.7 Close behind the glass. Flat amber sun bands slide across the snowman from the upper left.
+  - 0:25.6 He sags. Drips run down him. The cyan glow flickers weaker.
+  - 0:26.6 The glass fogs at the corners.
+- CAMERA: **A9 close-up push**, 45 -> 50 mm, a slow creep, the amber bands moving across the frame.
+- LIGHTING: the key is now streaming through glass: 2-3 flat amber shafts with hard edges, moving slowly. The cyan fades as the amber bands take over.
+- TITLE: set-up "PROBLEM 3" (96 px), payoff "GREENHOUSE." (150 px).
 
-**7b · 0:27.3-0:29.6 · "...and the freezer turns into a greenhouse."**
-- Shot: a tiny `potted_plant` beside him sprouts and grows into a bush while the snowman gets smaller.
-- Camera: **A8 tilt**: from the sagging head down to the plant at his feet, ends on the plant (40 mm).
-- Sound: sizzle, drips, a springy "boing" as the plant grows.
-- p: `inside a glass freezer, sun streaming in as flat amber bands across a melting snowman, a small potted plant growing beside him, fogged glass, 45 mm`
-- video: `slow push in on a snowman behind glass as light bands slide across him and he droops, then tilt down to a plant sprouting at his feet`
+**Shot 7b · 0:27.3-0:29.6 · "and the freezer turns into a greenhouse."**
+- ANIMATION:
+  - 0:27.3 The camera slides down. A tiny `potted_plant` beside the snowman's base sprouts: stem, two leaves, then a flower.
+  - 0:28.4 The plant doubles in size while the snowman shrinks a ball.
+  - 0:29.2 The glass fog sets in.
+- CAMERA: **A8 tilt down** from the sagging head to the plant, 40 mm, ends on the plant.
+- LIGHTING: warm amber fills the freezer. The plant is lit green-yellow with a hard shade band.
+- SOUND: sizzle, drips, a springy "boing" as the plant grows.
+- PROMPT: `inside a glass freezer, sun streaming in as flat amber bands across a melting snowman, a small potted plant growing beside him, fogged glass, 45 mm`
+- VIDEO: `slow push in on a snowman behind glass as amber light bands slide across him and he droops, then tilt down to a plant sprouting at his feet`
 
 ---
 
-### L8 · 0:30.1-0:35 · "So you coat the glass in mirror film. The light bounces off."
+### L8 · 0:30.1-0:35.0 · "So you coat the glass in mirror film. The light bounces off."
 
-**8a · 0:30.1-0:32.2** · whip to the Builder on a ladder, squeegeeing silver film down the glass. The reflections swallow the sky, the glass goes mirror-silver.
-- Camera: **T1 whip**, then **A6 over-the-shoulder** from behind the Builder, 35 mm.
+**Shot 8a · 0:30.1-0:32.2 · "So you coat the glass in mirror film."**
+- ANIMATION:
+  - 0:30.1 Whip. The Builder is on a ladder pulling a roll of silver film down the glass with a squeegee.
+  - 0:31.0 Where the film goes, the glass turns a flat mirror-silver and shows the sky as one band.
+  - 0:31.8 He finishes the last strip and slaps the squeegee against his palm.
+- CAMERA: **T1 whip**, then **A6 over-the-shoulder**: behind and above his shoulder, 35 mm, a 5 cm/s creep.
+- LIGHTING: the mirror film catches the key as a flat white-gold diamond. His face is in shade with a cool rim.
 
-**8b · 0:32.2-0:35** · a flat amber sun beam hits the mirror and bounces off at an angle, up into the sky. The camera follows the bounced beam up, then drops to H. The snowman is dry and sharp behind the mirror.
-- Camera: **A22 follow a moving thing**: pans up along the reflected beam, 35 -> 28 mm, then **A23** to H.
-- Sound: whoosh, squeegee squeak, a bright "ting" at the bounce.
-- p: `a worker on a ladder pulling silver mirror film down a glass wall, sun beam bouncing off the mirror into the sky, flat amber shaft`
-- video: `behind the shoulder of a worker applying mirror film to glass, then the camera follows a reflected sunbeam up into the sky and back down to a wide shot`
+**Shot 8b · 0:32.2-0:35.0 · "The light bounces off."**
+- ANIMATION:
+  - 0:32.2 A flat amber beam hits the mirror and bounces off at an angle, up into the sky.
+  - 0:33.0 Inside, the snowman straightens up and the drips stop. The cyan glow returns.
+  - 0:34.0 The camera lands on H, with the beam still leaving.
+- CAMERA: **A22 follow a moving thing**: pans up along the reflected beam, 35 -> 28 mm, then **A23 pull back** to H.
+- LIGHTING: the beam is one hard flat amber shaft. The inside shifts from amber back to cyan. The sky stays haze.
+- SOUND: whoosh, squeegee squeak, a bright "ting" at the bounce.
+- PROMPT: `a worker on a ladder pulling silver mirror film down a glass wall, sun beam bouncing off the mirror into the sky as a flat amber shaft`
+- VIDEO: `behind the shoulder of a worker applying mirror film to glass, then the camera follows a reflected sunbeam up into the sky and back down to a wide shot`
 
 ---
 
 ### L9 · 0:35.4-0:40.3 · "Problem. The freezer needs power. And the desert has no power lines."
 
-**9a · 0:35.4-37.6** · close on the Builder's hand holding a plug; the camera pulls back along the extension cord across the sand.
-**9b · 0:37.6-40.3** · high and wide: the cord runs over a dune and stops at a cut tip in the middle of nothing. A tumbleweed rolls past (this is the earned movement in the hold).
-- Camera: **A23 pull back reveal** from the plug (50 -> 24 mm), rising 6 m, then **A14 creep**.
-- Title: "PROBLEM 4" / "NO POWER." (170 px).
-- Face: Builder "uneasy".
-- Sound: wind swells; a tiny sad trombone sting (or a flat one-note "bonk").
-- p: `a thick orange extension cord running across a desert dune and ending in a cut tip in the sand, a tumbleweed, high wide view, 24 mm`
-- video: `pull back from a hand holding a plug, following a very long cable over a dune to its cut end, tumbleweed rolling through the foreground`
+**Shot 9a · 0:35.4-0:37.6 · "Problem. The freezer needs power."**
+- ANIMATION:
+  - 0:35.4 Close on the Builder's hand holding a three-prong plug at the freezer's socket. He pushes it in. Nothing happens. The cyan light flickers.
+  - 0:36.8 The cord starts to slide backward out of his hand as the camera pulls back.
+- CAMERA: **A23 pull back reveal**, 50 -> 24 mm, rising 6 m over 2 s, following the cord.
+- LIGHTING: day key. The plug and the cord are orange against the sand. The cyan glow stutters.
+- TITLE: set-up "PROBLEM 4" (96 px), payoff "NO POWER." (170 px).
+
+**Shot 9b · 0:37.6-0:40.3 · "And the desert has no power lines."**
+- ANIMATION:
+  - 0:37.6 High and wide. The cord runs over a dune and stops at a cut tip in the middle of nothing.
+  - 0:38.6 A tumbleweed rolls through the foreground. A tiny puff of sand at the cord end.
+  - 0:39.6 The Builder, small in the frame, scratches his head under the hard hat ("uneasy").
+- CAMERA: **A14 locked with a creep**, 24 mm, high angle (6 m), 6 cm/s drift. The tumbleweed is the earned movement.
+- LIGHTING: day key, long dune shadows. The horizon band is hazy.
+- SOUND: wind swells, a flat one-note "bonk".
+- PROMPT: `a thick orange extension cord running across a desert dune and ending in a cut tip in the sand, a tumbleweed, high wide view, 24 mm`
+- VIDEO: `pull back from a hand holding a plug, following a very long cable over a dune to its cut end, a tumbleweed rolling through the foreground`
 
 ---
 
 ### L10 · 0:40.8-0:48.5 · "So you cover the roof in solar panels. The same sun that wants him melted now keeps him frozen."
 
-**10a · 0:40.8-0:44.6 · "So you cover the roof in solar panels."**
-- Shot: whip to the roof. The Builder places panel after panel, each locking with a click. A neat blue grid forms.
-- Camera: **T1 whip**, **A20 high pass past a shoulder**: rises 0.8 m above the Builder's head and looks down on the roof; **A26** jolts on the clicks (0.15 each).
+**Shot 10a · 0:40.8-0:44.6 · "So you cover the roof in solar panels."**
+- ANIMATION:
+  - 0:40.8 Whip to the Builder on the flat roof. He sets a panel down. Click.
+  - 0:41.4-0:43.8 Five more panels click in, in a neat blue grid.
+  - 0:44.2 He steps back with a thumbs-up.
+- CAMERA: **T1 whip**, then **A20 high pass past a shoulder**: rises to 0.8 m over his head and looks down, 32 mm. **A26** jolts (0.15) on each click.
+- LIGHTING: the panels are `#2C4A7A`, with a lit band and a flat white glint diamond on each. The key shadow of each panel is a hard band on the roof.
 
-**10b · 0:44.6-0:48.5 · "The same sun that wants him melted now keeps him frozen."**
-- Shot: tilt up to the sun disc (it gets a grumpy drawn face), a flat amber beam goes into a panel, then whip to the inside thermometer: it falls from 30 to -10 as cyan frost spreads across the snowman.
-- Camera: **A8 tilt up** to the sun, **T1 whip** down to the inside thermometer, **A2 push-in** on the mercury.
-- Sound: click per panel, whoosh, ice crackle, rising chime on the freeze.
-- p (10b): `a cartoon sun with a grumpy drawn face above blue solar panels, flat amber beam into the panel; next frame a freezer thermometer dropping to minus 10 with cyan frost spreading on a snowman`
-- video: `tilt up to a grumpy sun, whip pan down to a thermometer inside the freezer as the mercury falls and frost spreads over the snowman`
+**Shot 10b · 0:44.6-0:48.5 · "The same sun that wants him melted now keeps him frozen."**
+- ANIMATION:
+  - 0:44.6 Tilt up to the sun disc. It has a grumpy drawn face.
+  - 0:45.6 A flat amber beam goes into a panel. The grumpy face turns to "shocked" as it realises.
+  - 0:46.4 Whip down to the inside thermometer: the mercury drops from +30 to -10 in 1.2 s.
+  - 0:47.6 Cyan frost spreads over the snowman's surface; a puff of cold breath.
+- CAMERA: **A8 tilt up** to the sun, 24 mm. **T1 whip** down to the inside thermometer. **A2 push-in** on the mercury, 50 mm, stop.
+- LIGHTING: the sun disc is the only amber. The amber beam turns cyan as it passes through the panel: that colour change is the joke. The freezer inside is deep cyan with white sparkle points.
+- SOUND: click per panel, whoosh, ice crackle, a rising chime on the freeze.
+- PROMPT: `a cartoon sun with a grumpy drawn face above blue solar panels, flat amber beam into the panel; next frame a freezer thermometer dropping to minus 10, cyan frost spreading on a snowman`
+- VIDEO: `tilt up to a grumpy sun, whip pan down to a thermometer inside the freezer as the mercury falls and frost spreads over the snowman`
 
 ---
 
-### L11 · 0:49-0:53.9 · "Problem. Night comes. The sun goes down, and so does the power."
+### L11 · 0:49.0-0:53.9 · "Problem. Night comes. The sun goes down, and so does the power."
 
-- Shot: H, locked. The sun slides down behind the dunes in about 3 s. The sky flips to navy. The panels go dark. The cyan glow flickers and dies. The inside thermometer starts to climb. The first drip falls from the snowman's head.
-- Camera: **A14 locked with a creep** at H, 28 mm. **T4 fade to colour** (navy `#13213C`, 0.5 s out, 0.3 s held, 0.5 s in) across the sunset. **A26** soft thud on the lights going out.
-- Title: "PROBLEM 5" / "NIGHT." (190 px).
-- Sound: wind drops, a power-down whine, a distant thud.
-- p: `desert dusk, navy sky, a freezer with its cyan light dying, dark solar panels on the roof, the snowman starting to drip, hero frame 28 mm`
-- video: `locked wide shot of a desert freezer as the sun drops behind the dunes, the sky turns navy, the cyan light flickers and goes out, a single drip falls`
+- ANIMATION:
+  - 0:49.0 H, locked. The sun slides down toward the dunes.
+  - 0:50.4 It touches the horizon. The sky bands shift from haze to orange to violet.
+  - 0:51.4 The panels go dark. The cyan glow flickers three times and dies.
+  - 0:52.4 Full navy night. The inside thermometer starts climbing. First drip from the snowman's head.
+- CAMERA: **A14 locked with a creep** at H, 28 mm, 4 cm/s. **T4 fade to colour** (navy `#13213C`): out 0:51.2-0:51.7, held 0.3 s, back in 0:52.0-0:52.5.
+- LIGHTING: this is the one scene where light changes colour temperature: DAY -> DUSK -> NIGHT. Key goes from warm white to a low orange, then to a cold navy moon key from the upper left, with no warm fill. The cyan glow is the only accent and it dies. Shadows lengthen, then disappear.
+- TITLE: set-up "PROBLEM 5" (96 px), payoff "NIGHT." (190 px).
+- SOUND: wind drops, a power-down whine, a soft thud when the lights go out.
+- PROMPT: `desert dusk to night, navy sky, a glass freezer with its cyan light dying, dark solar panels, the snowman starting to drip, hero frame 28 mm`
+- VIDEO: `locked wide shot of a desert freezer as the sun drops behind the dunes, the sky turns navy, the cyan light flickers and goes out, a single drip falls`
 
 ---
 
 ### L12 · 0:54.3-1:00.1 · "So you add batteries. They charge all day, and run the freezer all night."
 
-**12a · 0:54.3-0:56.6 · "So you add batteries."**
-- Shot: whip to a row of four chunky batteries beside the freezer, cyan bars at zero.
-- Camera: **T1 whip**, **A19 truck along** the row at 0.8 m, 35 mm.
+**Shot 12a · 0:54.3-0:56.6 · "So you add batteries."**
+- ANIMATION:
+  - 0:54.3 Whip. Four chunky battery boxes sit in a row beside the freezer, their cyan bars at zero.
+  - 0:55.4 The Builder wheels in a fifth on a trolley and slots it in. Its bars flash once.
+- CAMERA: **T1 whip**, then **A19 truck along** the row at 0.8 m, 35 mm, 25 cm/s.
+- LIGHTING: night key still on, the battery bars are the only cyan, each a flat glowing bar with a small floor pool.
 
-**12b · 0:56.6-1:00.1 · "They charge all day, and run the freezer all night."**
-- Shot: H locked. Time-lapse day and night: the sun passes, the cyan bars fill; moon passes, the bars drain, the freezer glow stays on the whole time. The Builder sleeps in a deck chair and snores.
-- Camera: **A14 creep** at H, 28 mm. Two flat cyan arrows (in, out) over the batteries, on the words "charge" and "run".
-- Sound: charging bleeps, a warm hum, a snore, wind.
-- p: `row of four chunky battery boxes with cyan charge bars beside a glass freezer, the Builder asleep in a deck chair, sun and moon arcs, hero frame`
-- video: `locked wide time-lapse of day and night over a desert freezer, battery bars filling then draining, the freezer glowing throughout`
+**Shot 12b · 0:56.6-1:00.1 · "They charge all day, and run the freezer all night."**
+- ANIMATION:
+  - 0:56.6 H, locked. Time-lapse: dawn, sun arcs overhead, the battery bars fill with a cyan "rise". A flat cyan arrow "IN" (no text, just an arrow) shows on "charge".
+  - 0:58.4 Sunset, moon arcs. The bars drain while the freezer glow stays on. A flat cyan arrow "OUT" on "run".
+  - 0:59.4 The Builder sleeps in a deck chair and snores, a "z" bubble.
+- CAMERA: **A14 creep** at H, 28 mm.
+- LIGHTING: a quick DAY -> NIGHT cycle. The freezer's cyan is steady the whole time. The key colour swaps warm -> navy at 0:58.2, quickly.
+- SOUND: charging bleeps rising, a warm hum, a snore, wind.
+- PROMPT: `row of four chunky battery boxes with cyan charge bars beside a glass freezer, the Builder asleep in a deck chair, sun and moon arcs, hero frame`
+- VIDEO: `locked wide time-lapse of day and night over a desert freezer, battery bars filling then draining, the freezer glowing throughout`
 
 ---
 
 ### L13 · 1:00.5-1:03.4 · "Problem. A sandstorm buries the whole thing."
 
-- Shot: low at the dune line, a wall of sand rolls in. It hits, the screen goes orange. The aftermath: a mound with one solar panel tip sticking out.
-- Camera: **A16 look back** (the camera turns to see the wall), **A26 big shake** (0.7), **T1 whip** with the wind (spin) as the wall hits, land on the buried mound, 24 mm, **A14 creep**.
-- Title: "PROBLEM 6" / "SANDSTORM." (140 px).
-- Face: Builder holding his hat, "shocked".
-- Sound: rising wind roar, a hard whoosh on the hit, then silence.
-- p: `a huge orange sandstorm wall rolling over a desert lot, low angle, faceted flat shapes; next frame a sand mound burying a freezer with one panel corner sticking out`
-- video: `low camera, a wall of sand sweeps in and engulfs the scene, then the camera settles on a buried mound with a solar panel corner poking out`
+- ANIMATION:
+  - 1:00.5 Low at the dune line. A wall of orange sand rolls toward the camera across the lot.
+  - 1:01.4 The Builder holds his hat on, "shocked". The camera turns to see the wall (look back).
+  - 1:02.0 The wall hits. The frame goes solid orange for 4-5 frames.
+  - 1:02.5 The storm passes. A sand mound sits where the freezer was, with one corner of a solar panel poking out.
+- CAMERA: **A16 look back**, 24 mm, 0.5 m up, a quick 90 degree pan. **A26** big shake (0.7) on the hit. **T1 whip** with the wind (spin) to land on the mound, 24 mm, **A14 creep**.
+- LIGHTING: the sun is dimmed to a dull orange, and the key becomes a flat orange wash with no hard shadows (the dust blocks the sun). The sky band goes brown. After the hit, the key returns, thin and clear.
+- TITLE: set-up "PROBLEM 6" (96 px), payoff "SANDSTORM." (140 px).
+- SOUND: rising wind roar, a hard whoosh on the hit, then near silence and one grain trickle.
+- PROMPT: `a huge orange sandstorm wall rolling over a desert lot, low angle, faceted flat shapes, dull orange light; next frame a sand mound burying a freezer with one panel corner sticking out`
+- VIDEO: `low camera, a wall of sand sweeps in and engulfs the scene, then the camera settles on a buried mound with a solar panel corner poking out`
 
 ---
 
 ### L14 · 1:03.8-1:08.3 · "So you curve the roof, and the sand slides right over."
 
-- Shot: whip to H. The Builder digs out the freezer. A new curved dome roof rolls over the top and locks on. A second small sand gust arrives and slides up the curve and over, flowing down the back like water.
-- Camera: **T1 whip**, **A4 crane up and back** on the roof building, then **A22 follow a moving thing**: follow the sand stream up the dome and over, 35 -> 28 mm, landing on H.
-- Sound: shovel scrapes, a roof roll-on clunk, a swishy sand slide.
-- p: `curved dome roof on a glass freezer with solar panels, a stream of orange sand sliding up and over the curve, Builder shovelling, hero frame`
-- video: `camera rises up and back as a curved roof locks on, then follows a stream of sand sliding up the dome and over the top`
+- ANIMATION:
+  - 1:03.8 Whip to H. The Builder digs the freezer out with the shovel. Sand flies.
+  - 1:04.6 A curved dome roof rolls on over the top like a lid and locks with a clack.
+  - 1:05.6 A second gust of sand arrives. It slides up the curve and over the top, then pours down the back like water.
+  - 1:07.2 The Builder gives a thumbs-up. The dome is clean.
+- CAMERA: **T1 whip**, then **A4 crane up and back** at H as the roof locks, then **A22 follow a moving thing**: follows the sand stream up the dome and over, 35 -> 28 mm, landing on H.
+- LIGHTING: day key returns, with a crisp lit band on the dome and a flat white glint arc along the curve. The sand stream is a lit-band orange ribbon with a violet shade band.
+- SOUND: shovel scrapes, a roof roll-on clunk, a swishy sand slide.
+- PROMPT: `curved dome roof on a glass freezer with solar panels, a ribbon of orange sand sliding up and over the curve, the Builder with a shovel, hero frame`
+- VIDEO: `camera rises up and back as a curved roof locks on, then follows a stream of sand sliding up the dome and over the top`
 
 ---
 
 ### L15 · 1:08.7-1:10.8 · "Problem. He has no face."
 
-- Shot: extreme close-up of the blank white head behind the glass. Nothing there. He stares straight at the lens. A puff of cyan breath. Hold 1.4 s (earned: the joke).
-- Camera: **A9 close-up push**, 45 -> 50 mm, stop, with a 3 cm creep.
-- Title: "PROBLEM 7" / "NO FACE." (170 px).
-- Sound: low boom on the slam, dead silence under it, one single drip.
-- p: `extreme close-up of a blank smooth white snowball head behind glass, no eyes, no mouth, no nose, cyan cold breath puff, 50 mm`
-- video: `slow push in on a blank white snowman head behind glass, almost still, a puff of cold breath`
+- ANIMATION:
+  - 1:08.7 Extreme close-up of the snowman's blank white head behind the glass. Nothing on it.
+  - 1:09.4 A puff of cyan cold breath comes out of where a mouth should be.
+  - 1:10.0 A single drip of condensation runs down the glass. He stays blank.
+- CAMERA: **A9 close-up push**, 45 -> 50 mm, stop at 1:09.4, then a 3 cm creep to the end. Held 1.4 s on purpose.
+- LIGHTING: front-lit by the cyan glow with a soft cool shade band under the chin. No warm light at all. The head is a clean smooth white sphere.
+- TITLE: set-up "PROBLEM 7" (96 px), payoff "NO FACE." (170 px).
+- SOUND: a low boom on the slam, then dead silence, then one drip.
+- PROMPT: `extreme close-up of a blank smooth white snowball head behind glass, no eyes, no mouth, no nose, cyan cold breath puff, cyan rim light, 50 mm`
+- VIDEO: `slow push in on a blank white snowman head behind glass, almost still, a puff of cold breath`
 
 ---
 
 ### L16 · 1:11.2-1:16.5 · "So you give him stone eyes, a carrot nose, and a tiny scarf."
 
-Three beats, one move.
-- 16a (1:11.2-1:13) **stone eyes**: **A2 push-in** on the eye line, two stones press in, then a stone mouth arc forms.
-- 16b (1:13-1:14.8) **carrot nose**: **A3 glide** down to the nose. The carrot is pushed in with a "thunk" (**A26** 0.3).
-- 16c (1:14.8-1:16.5) **tiny scarf**: **A23 pull back** to the full figure as the scarf is tied; he smiles.
-- Face: snowman "smile" (stone eyes, stone mouth, orange carrot).
-- Sound: three stone clicks, carrot thunk, a soft chime on the smile.
-- p: `a white snowman with two round dark stone eyes, a curved stone smile, an orange carrot nose and a tiny red scarf, inside a glass freezer, cyan glow, portrait`
-- video: `push in on a blank snowman face as stone eyes press in, glide down to a carrot being pushed in, pull back to show him smiling with a tiny scarf`
+- ANIMATION:
+  - 1:11.2 (stone eyes) The Builder's gloved fingers press two dark stones into the head. Pop. Pop. He adds a curve of small stones for a smile.
+  - 1:13.0 (carrot nose) The camera slides down. A carrot is pushed in, point first, with a thunk.
+  - 1:14.8 (tiny scarf) Pull back. He ties a tiny red scarf. The snowman's face lights up into a "smile".
+- CAMERA: **A2 push-in** on the eye line (50 mm), then **A3 glide** down to the nose, then **A23 pull back** to a full portrait at 40 mm. One continuous move, no cuts. **A26** (0.3) on the carrot.
+- LIGHTING: cyan front light. The stones are dark ink-brown with a small white glint. The carrot is the strongest colour in the shot (`#E8762B`). The red scarf is the second. Warm-vs-cold contrast on the face.
+- SOUND: three stone clicks, a carrot thunk, a soft chime on the smile.
+- PROMPT: `a white snowman with two round dark stone eyes, a curved stone smile, an orange carrot nose and a tiny red scarf, inside a glass freezer, cyan glow, portrait`
+- VIDEO: `push in on a blank snowman face as stone eyes press in, glide down to a carrot being pushed in, pull back to show him smiling with a tiny scarf`
 
 ---
 
-### L17 · 1:17-1:20.3 · "Problem. A camel tries to eat the carrot."
+### L17 · 1:17.0-1:20.3 · "Problem. A camel tries to eat the carrot."
 
-- Shot: the Builder opens the freezer door and steps back to admire him. Over his shoulder, a camel's head slides in from the right and chomps the carrot tip. The snowman's face goes "shocked". Stone eyes, round O mouth.
-- Camera: **A6 over-the-shoulder** behind the Builder, 40 mm, then the camel head enters frame, **A10 spin whip** to the snowman's shocked face; **A26 jolt** on the chomp (0.4).
-- Title: "PROBLEM 8" / "CAMEL." (190 px).
-- Face: camel "bored" chewing, snowman "shocked", Builder "shocked".
-- Sound: whoosh, a wet crunch, the Builder's gasp.
-- p: `over-the-shoulder behind the Builder, a tan camel head with heavy eyelids leaning in and biting the tip of a carrot nose, a shocked snowman face with stone eyes, freezer door open`
-- video: `over the shoulder of a worker, a camel's head slides in and bites a snowman's carrot, a quick whip to the snowman's shocked face`
+- ANIMATION:
+  - 1:17.0 The Builder opens the freezer door and steps back to admire his work. Cold air spills out as a cyan puff.
+  - 1:18.0 Over his shoulder, a camel's head slides in from the right, mouth open.
+  - 1:18.8 Chomp. The carrot tip is gone. The camel chews with a bored face.
+  - 1:19.4 Whip to the snowman: "shocked" face, round stone mouth, a snowflake of sweat.
+- CAMERA: **A6 over-the-shoulder** behind the Builder, 40 mm. Then **A10 spin whip** to the snowman's face, 50 mm. **A26** jolt (0.4) on the chomp.
+- LIGHTING: day key again. The open door spills a cyan fan of light across the sand. The camel is in the key's lit band with a strong shade band on its neck. The snowman's face stays cyan.
+- TITLE: set-up "PROBLEM 8" (96 px), payoff "CAMEL." (190 px).
+- SOUND: whoosh, a wet crunch, the Builder's gasp.
+- PROMPT: `over-the-shoulder behind the Builder, a tan camel head with heavy eyelids leaning in and biting the tip of a carrot nose, a shocked snowman face with stone eyes, freezer door open with a cyan light spill`
+- VIDEO: `over the shoulder of a worker, a camel's head slides in and bites a snowman's carrot, a quick whip to the snowman's shocked face`
 
 ---
 
-### L18 · 1:20.7-1:24 · "So you swap it for a plastic one."
+### L18 · 1:20.7-1:24.0 · "So you swap it for a plastic one."
 
-- Shot: top-down on the Builder's hand pressing a glossy plastic carrot (a small tag on it, no text) into the snowman's face. The camera looks back: the camel sniffs, chews, spits out a small orange bit, wrinkles its lips ("skeptical") and walks off. The snowman is smiling again.
-- Camera: **A1 top-down insert**, 40 mm, **A16 look back** to the camel, then **A23** to H.
-- Sound: plastic squeak, a "ptoo" and a sad camel groan.
-- p: `top-down on a hand pressing a glossy plastic orange carrot into a snowman's face; next frame a skeptical camel walking away across sand`
-- video: `top-down on a hand swapping a carrot, then the camera swings to a camel sniffing it and walking off disgusted`
+- ANIMATION:
+  - 1:20.7 Top-down on the Builder's hand pulling out the chewed carrot. He presses in a glossy plastic carrot with a small tag.
+  - 1:22.0 The camera swings to the camel. It sniffs, takes a small bite, chews, wrinkles its lips ("skeptical"), spits out an orange crumb: "ptoo".
+  - 1:23.0 The camel turns and walks off. The snowman smiles again.
+- CAMERA: **A1 top-down insert**, 40 mm. **A16 look back** to the camel, 40 mm. **A23** pull back to H at 28 mm.
+- LIGHTING: the plastic carrot has a flat white glint diamond, the only shiny object in the film. Day key. The camel's long shadow walks away across the sand.
+- SOUND: plastic squeak, a "ptoo", a sad camel groan.
+- PROMPT: `top-down on a hand pressing a glossy plastic orange carrot into a snowman's face; next frame a skeptical camel walking away across sand, long shadow`
+- VIDEO: `top-down on a hand swapping a carrot, then the camera swings to a camel sniffing it and walking off disgusted`
 
 ---
 
 ### L19 · 1:24.4-1:29.3 · "Now he's frozen, visible, shaded, powered, sandproof, and he has a face."
 
-One move, six nouns, each on screen in its second.
-- "frozen" the giant thermometer at the base reading -10.
-- "visible" the glass wall.
-- "shaded" the mirror film glint.
-- "powered" the solar panels.
-- "sandproof" the curved roof.
-- "he has a face" tilt down to the smiling snowman.
-- Camera: **A19 truck along** the front at ground level (left to right), 35 mm, then **A20 rise** over the roof, then **A8 tilt down** to the face 0.5 s before "face" (about 1:28.4). Chain, no whips.
-- Each noun gets a tiny ink tick mark (flat check mark, no text) that pops at its word.
-- Sound: a "ding" per tick, rising pitch, a final chord on the face.
-- p: `a finished desert freezer with a curved roof, solar panels, mirror-film glass, a giant thermometer at minus ten, a smiling snowman visible inside, side view, 35 mm`
-- video: `smooth sideways truck along a finished glass freezer, then rising over the curved solar roof and tilting down to a smiling snowman`
+- ANIMATION (one noun per beat, each on screen in its second, each with a flat ink tick mark that pops with a ding):
+  - 1:24.4 "frozen": the giant thermometer at the base reads -10.
+  - 1:25.2 "visible": the glass wall catches a clean flat white reflection.
+  - 1:26.0 "shaded": the mirror film flashes a silver glint.
+  - 1:26.8 "powered": the roof panels, with a glint on each.
+  - 1:27.6 "sandproof": the curved roof, a few grains slide off.
+  - 1:28.4 "he has a face": tilt down to the smiling snowman.
+- CAMERA: **A19 truck along** the front at 0.5 m, left to right, 35 mm, 40 cm/s, then **A20 rise** over the roof (1.2 m up), then **A8 tilt down** to the face 0.5 s before "face". Chained, no whips.
+- LIGHTING: day key, the most "finished" look in the film. All highlights are clean flat diamonds. The face at the end is lit cyan.
+- SOUND: a "ding" per tick, each a semitone higher, a final chord on the face.
+- PROMPT: `a finished desert freezer with a curved roof, solar panels, mirror-film glass, a giant thermometer at minus ten, a smiling snowman visible inside, side view, 35 mm`
+- VIDEO: `smooth sideways truck along a finished glass freezer, then rising over the curved solar roof and tilting down to a smiling snowman`
 
 ---
 
 ### L20 · 1:29.8-1:33.4 · "Congratulations. You built the coolest guy in the desert."
 
-- Shot: close on the snowman's face (smile, scarf), cold breath. The Builder's thumbs-up reflected in the glass. On "guy" the snowman winks (a drawn 'smile' variant). Confetti of snow flakes.
-- Camera: **A24 look into the lens**: 50 mm close, stop. Then **T7 reverse of the opening**: crane down, top-down on the thermometer, landing on frame 0.
-- Title: set-up "CONGRATULATIONS" (96 px), payoff "COOL." (190 px) slams on "coolest" (1:31.4).
-- Sound: a soft victory chime, a wind-down, loop-clean wind bed.
-- p: `close portrait of a smiling snowman with stone eyes, plastic carrot nose and tiny red scarf, cyan cold breath, a worker's thumbs-up reflected in glass, confetti of snowflakes, 50 mm`
-- video: `close portrait of a smiling snowman looking into the lens, then the camera lifts and swoops down to a thermometer in the sand`
+- ANIMATION:
+  - 1:29.8 Close on the snowman's face: stone smile, red scarf, cold breath.
+  - 1:30.8 The Builder's thumbs-up shows in the glass reflection.
+  - 1:31.4 On "coolest": the snowman winks (one stone eye squashes), snow confetti falls.
+  - 1:32.2 The camera lifts and swoops down to the thermometer in the sand. Frame 0.
+- CAMERA: **A24 look into the lens**, 50 mm close, stop. Then **T7 reverse of the opening**: crane down and tilt to straight down (pitch -89), 28 -> 40 mm, landing exactly on frame 0.
+- LIGHTING: warm key on the Builder's reflection, cyan on the face. A last sun glint on the glass. Frame 0's light must match exactly (noon, a short shadow to the lower right).
+- TITLE: set-up "CONGRATULATIONS" (96 px), payoff "COOL." (190 px), slams on "coolest" (1:31.4).
+- SOUND: a soft victory chime, a wind-down, a loop-clean wind bed.
+- PROMPT: `close portrait of a smiling snowman with stone eyes, plastic carrot nose and tiny red scarf, cyan cold breath, a worker's thumbs-up reflected in the glass, snowflake confetti, 50 mm`
+- VIDEO: `close portrait of a smiling snowman looking into the lens, then the camera lifts and swoops down to a thermometer in the sand`
 
 ---
 
