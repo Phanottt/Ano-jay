@@ -1,0 +1,464 @@
+{
+ "A1": [
+  {
+   "img": "A1_0030.jpg",
+   "cap": "Taured 0:00.50"
+  },
+  {
+   "img": "A1_0090.jpg",
+   "cap": "Taured 0:01.50"
+  },
+  {
+   "img": "A1_0930.jpg",
+   "cap": "Taured 0:15.50"
+  }
+ ],
+ "A2": [
+  {
+   "img": "A2_2868.jpg",
+   "cap": "Taured 0:47.80"
+  },
+  {
+   "img": "A2_2934.jpg",
+   "cap": "Taured 0:48.90"
+  },
+  {
+   "img": "A2_3018.jpg",
+   "cap": "Taured 0:50.30"
+  }
+ ],
+ "A3": [
+  {
+   "img": "A3_1680.jpg",
+   "cap": "Taured 0:28.00"
+  },
+  {
+   "img": "A3_1770.jpg",
+   "cap": "Taured 0:29.50"
+  },
+  {
+   "img": "A3_1860.jpg",
+   "cap": "Taured 0:31.00"
+  }
+ ],
+ "A4": [
+  {
+   "img": "A4_0312.jpg",
+   "cap": "Taured 0:05.20"
+  },
+  {
+   "img": "A4_0420.jpg",
+   "cap": "Taured 0:07.00"
+  },
+  {
+   "img": "A4_0540.jpg",
+   "cap": "Taured 0:09.00"
+  }
+ ],
+ "A5": [
+  {
+   "img": "A5_0630.jpg",
+   "cap": "Taured 0:10.50"
+  },
+  {
+   "img": "A5_0720.jpg",
+   "cap": "Taured 0:12.00"
+  },
+  {
+   "img": "A5_0816.jpg",
+   "cap": "Taured 0:13.60"
+  }
+ ],
+ "A6": [
+  {
+   "img": "A6_1044.jpg",
+   "cap": "Taured 0:17.40"
+  },
+  {
+   "img": "A6_1098.jpg",
+   "cap": "Taured 0:18.30"
+  },
+  {
+   "img": "A6_1152.jpg",
+   "cap": "Taured 0:19.20"
+  }
+ ],
+ "A7": [
+  {
+   "img": "A7_1272.jpg",
+   "cap": "Taured 0:21.20"
+  },
+  {
+   "img": "A7_1308.jpg",
+   "cap": "Taured 0:21.80"
+  },
+  {
+   "img": "A7_1344.jpg",
+   "cap": "Taured 0:22.40"
+  }
+ ],
+ "A8": [
+  {
+   "img": "A8_1356.jpg",
+   "cap": "Taured 0:22.60"
+  },
+  {
+   "img": "A8_1380.jpg",
+   "cap": "Taured 0:23.00"
+  },
+  {
+   "img": "A8_1404.jpg",
+   "cap": "Taured 0:23.40"
+  }
+ ],
+ "A9": [
+  {
+   "img": "A9_1416.jpg",
+   "cap": "Taured 0:23.60"
+  },
+  {
+   "img": "A9_1470.jpg",
+   "cap": "Taured 0:24.50"
+  },
+  {
+   "img": "A9_1518.jpg",
+   "cap": "Taured 0:25.30"
+  }
+ ],
+ "A10": [
+  {
+   "img": "A10_1527.jpg",
+   "cap": "Taured 0:25.45"
+  },
+  {
+   "img": "A10_1536.jpg",
+   "cap": "Taured 0:25.60"
+  },
+  {
+   "img": "A10_1548.jpg",
+   "cap": "Taured 0:25.80"
+  }
+ ],
+ "A11": [
+  {
+   "img": "A11_1932.jpg",
+   "cap": "Taured 0:32.20"
+  },
+  {
+   "img": "A11_2004.jpg",
+   "cap": "Taured 0:33.40"
+  },
+  {
+   "img": "A11_2046.jpg",
+   "cap": "Taured 0:34.10"
+  }
+ ],
+ "A12": [
+  {
+   "img": "A12_2076.jpg",
+   "cap": "Taured 0:34.60"
+  },
+  {
+   "img": "A12_2109.jpg",
+   "cap": "Taured 0:35.15"
+  },
+  {
+   "img": "A12_2130.jpg",
+   "cap": "Taured 0:35.50"
+  }
+ ],
+ "A13": [
+  {
+   "img": "A13_2160.jpg",
+   "cap": "Taured 0:36.00"
+  },
+  {
+   "img": "A13_2190.jpg",
+   "cap": "Taured 0:36.50"
+  },
+  {
+   "img": "A13_2214.jpg",
+   "cap": "Taured 0:36.90"
+  }
+ ],
+ "A14": [
+  {
+   "img": "A14_2250.jpg",
+   "cap": "Taured 0:37.50"
+  },
+  {
+   "img": "A14_2310.jpg",
+   "cap": "Taured 0:38.50"
+  },
+  {
+   "img": "A14_2370.jpg",
+   "cap": "Taured 0:39.50"
+  }
+ ],
+ "A15": [
+  {
+   "img": "A15_2454.jpg",
+   "cap": "Taured 0:40.90"
+  },
+  {
+   "img": "A15_2484.jpg",
+   "cap": "Taured 0:41.40"
+  },
+  {
+   "img": "A15_2520.jpg",
+   "cap": "Taured 0:42.00"
+  }
+ ],
+ "A16": [
+  {
+   "img": "A16_2550.jpg",
+   "cap": "Taured 0:42.50"
+  },
+  {
+   "img": "A16_2580.jpg",
+   "cap": "Taured 0:43.00"
+  },
+  {
+   "img": "A16_2604.jpg",
+   "cap": "Taured 0:43.40"
+  }
+ ],
+ "A17": [
+  {
+   "img": "A17_2616.jpg",
+   "cap": "Taured 0:43.60"
+  },
+  {
+   "img": "A17_2652.jpg",
+   "cap": "Taured 0:44.20"
+  },
+  {
+   "img": "A17_2694.jpg",
+   "cap": "Taured 0:44.90"
+  }
+ ],
+ "A18": [
+  {
+   "img": "A18_3294.jpg",
+   "cap": "Taured 0:54.90"
+  },
+  {
+   "img": "A18_3318.jpg",
+   "cap": "Taured 0:55.30"
+  },
+  {
+   "img": "A18_3342.jpg",
+   "cap": "Taured 0:55.70"
+  }
+ ],
+ "A19": [
+  {
+   "img": "A19_3600.jpg",
+   "cap": "Taured 1:00.00"
+  },
+  {
+   "img": "A19_3648.jpg",
+   "cap": "Taured 1:00.80"
+  },
+  {
+   "img": "A19_3690.jpg",
+   "cap": "Taured 1:01.50"
+  }
+ ],
+ "A20": [
+  {
+   "img": "A20_3702.jpg",
+   "cap": "Taured 1:01.70"
+  },
+  {
+   "img": "A20_3720.jpg",
+   "cap": "Taured 1:02.00"
+  },
+  {
+   "img": "A20_3744.jpg",
+   "cap": "Taured 1:02.40"
+  }
+ ],
+ "A21": [
+  {
+   "img": "A21_4056.jpg",
+   "cap": "Taured 1:07.60"
+  },
+  {
+   "img": "A21_4098.jpg",
+   "cap": "Taured 1:08.30"
+  },
+  {
+   "img": "A21_4140.jpg",
+   "cap": "Taured 1:09.00"
+  }
+ ],
+ "A22": [
+  {
+   "img": "A22_4176.jpg",
+   "cap": "Taured 1:09.60"
+  },
+  {
+   "img": "A22_4200.jpg",
+   "cap": "Taured 1:10.00"
+  },
+  {
+   "img": "A22_4224.jpg",
+   "cap": "Taured 1:10.40"
+  }
+ ],
+ "A23": [
+  {
+   "img": "A23_4692.jpg",
+   "cap": "Taured 1:18.20"
+  },
+  {
+   "img": "A23_4740.jpg",
+   "cap": "Taured 1:19.00"
+  },
+  {
+   "img": "A23_4794.jpg",
+   "cap": "Taured 1:19.90"
+  }
+ ],
+ "A24": [
+  {
+   "img": "A24_4926.jpg",
+   "cap": "Taured 1:22.10"
+  },
+  {
+   "img": "A24_4956.jpg",
+   "cap": "Taured 1:22.60"
+  },
+  {
+   "img": "A24_5010.jpg",
+   "cap": "Taured 1:23.50"
+  }
+ ],
+ "A25": [
+  {
+   "img": "A25_5112.jpg",
+   "cap": "Taured 1:25.20"
+  },
+  {
+   "img": "A25_5142.jpg",
+   "cap": "Taured 1:25.70"
+  },
+  {
+   "img": "A25_0018.jpg",
+   "cap": "Taured 0:00.30"
+  }
+ ],
+ "A26": [
+  {
+   "img": "A26_0138.jpg",
+   "cap": "Taured 0:02.30"
+  },
+  {
+   "img": "A26_0156.jpg",
+   "cap": "Taured 0:02.60"
+  },
+  {
+   "img": "A26_0168.jpg",
+   "cap": "Taured 0:02.80"
+  }
+ ],
+ "T1": [
+  {
+   "img": "T1_1916.jpg",
+   "cap": "Taured 0:31.93"
+  },
+  {
+   "img": "T1_1921.jpg",
+   "cap": "Taured 0:32.02"
+  },
+  {
+   "img": "T1_1932.jpg",
+   "cap": "Taured 0:32.20"
+  }
+ ],
+ "T2": [
+  {
+   "img": "T2_3294.jpg",
+   "cap": "Taured 0:54.90"
+  },
+  {
+   "img": "T2_3318.jpg",
+   "cap": "Taured 0:55.30"
+  },
+  {
+   "img": "T2_3342.jpg",
+   "cap": "Taured 0:55.70"
+  }
+ ],
+ "T5": [
+  {
+   "img": "T5_2097.jpg",
+   "cap": "Taured 0:34.95"
+  },
+  {
+   "img": "T5_2109.jpg",
+   "cap": "Taured 0:35.15"
+  },
+  {
+   "img": "T5_2121.jpg",
+   "cap": "Taured 0:35.35"
+  }
+ ],
+ "T6": [
+  {
+   "img": "T6_0030.jpg",
+   "cap": "Taured 0:00.50"
+  },
+  {
+   "img": "T6_2736.jpg",
+   "cap": "Taured 0:45.60"
+  },
+  {
+   "img": "T6_2754.jpg",
+   "cap": "Taured 0:45.90"
+  }
+ ],
+ "T7": [
+  {
+   "img": "T7_0240.jpg",
+   "cap": "Taured 0:04.00"
+  },
+  {
+   "img": "T7_5040.jpg",
+   "cap": "Taured 1:24.00"
+  },
+  {
+   "img": "T7_5136.jpg",
+   "cap": "Taured 1:25.60"
+  }
+ ],
+ "T3": [
+  {
+   "img": "T3_2280.jpg",
+   "cap": "melt demo 38.00s"
+  },
+  {
+   "img": "T3_2304.jpg",
+   "cap": "melt demo 38.40s"
+  },
+  {
+   "img": "T3_2310.jpg",
+   "cap": "melt demo 38.50s"
+  }
+ ],
+ "T4": [
+  {
+   "img": "T4_1830.jpg",
+   "cap": "fade demo 30.50s"
+  },
+  {
+   "img": "T4_1851.jpg",
+   "cap": "fade demo 30.85s"
+  },
+  {
+   "img": "T4_1863.jpg",
+   "cap": "fade demo 31.05s"
+  }
+ ]
+}
