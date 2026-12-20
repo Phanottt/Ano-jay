@@ -160,7 +160,10 @@ const camBase = makeCam(KEYS);
 export const PANEL_T = [31.55, 31.95, 32.35, 32.75, 33.1, 33.45];
 const SHAKES: [number, number][] = [[10.56, 0.5], [14.2, 0.35], [14.5, 0.35], [14.55, 0.3], [14.92, 0.5], [15.32, 0.6], [16.5, 0.15], [16.75, 0.15], [18.55, 0.5], ...PANEL_T.map((x) => [x + 0.12, 0.16] as [number, number]),
   [47.92, 0.9], [50.66, 0.5], [56.05, 0.3], [59.88, 0.5], [61.4, 0.2], [8.85, 0.2]];
+/** thumbnails: a stills-only camera override */
+export const OVERRIDE: {cam: ((t: number) => CamState) | null} = {cam: null};
 export function camAt(t: number): CamState {
+  if (OVERRIDE.cam) return OVERRIDE.cam(t);
   const s = camBase(t);
   let dp = 0, dy = 0;
   for (const [t0, a] of SHAKES) { const u = t - t0; if (u < 0 || u > 0.6) continue; const e = Math.exp(-u / 0.12) * a; dp += e * Math.sin(u * 71); dy += e * 0.6 * Math.sin(u * 53 + 1); }
