@@ -42,6 +42,7 @@ def norm(w):
 
 
 def main():
+    global TOTAL
     x = decode(MP3)
     raw = json.load(open(RAW))
     lines = [l.strip() for l in open(SCRIPT) if l.strip()]
@@ -70,6 +71,8 @@ def main():
         w[2] = max(w[2], w[1] + 0.06)
     if words[0][1] < 0.05:
         words[0][1] = 0.0
+    # film length = last spoken word + a 1.6 s tail (the move back to frame 0)
+    TOTAL = round((words[-1][2] + LEAD + PAUSE_ADD + 1.6) * 60) / 60
     # the pause before "Empty."
     k = 0   # (no added pause in this film)
     g0, g1 = words[k][2], words[k + 1][1]

@@ -7,7 +7,8 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import lfilter
 
-SR = 48000; T = 74.0; N = int(T * SR); rng = np.random.default_rng(45)
+import re, pathlib
+SR = 48000; T = float(re.search(r'TOTAL = ([0-9.]+)', (pathlib.Path(__file__).resolve().parent.parent / 'src/tr/vo.ts').read_text()).group(1)); N = int(T * SR); rng = np.random.default_rng(45)
 tt = np.arange(N) / SR
 
 def sm(a, b, x): u = np.clip((x - a) / (b - a), 0, 1); return u * u * (3 - 2 * u)

@@ -4,7 +4,8 @@
 #   bash scripts/encode.sh [out.mp4] [mix.wav]
 set -euo pipefail
 cd "$(dirname "$0")/.."
-OUT="${1:-final/snowman_in_the_desert.mp4}"; MIX="${2:-public/mix.wav}"; N=4440
+TOTAL=$(grep -oE 'TOTAL = [0-9.]+' src/tr/vo.ts | head -1 | grep -oE '[0-9.]+$'); N=$(python3 -c "print(round($TOTAL*60))")
+OUT="${1:-final/film.mp4}"; MIX="${2:-public/mix.wav}"
 [ "$(ls out/frames | wc -l)" -eq "$N" ] || { echo "out/frames must hold $N frames"; exit 1; }
 mkdir -p "$(dirname "$OUT")"
 TOF='scale=in_range=pc:in_color_matrix=bt601:flags=accurate_rnd+full_chroma_int,format=gbrp'
