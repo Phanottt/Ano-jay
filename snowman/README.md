@@ -1,7 +1,7 @@
 # How to Keep a Snowman Alive in the Desert: animated short
 
 9:16 (1080x1920), 60 fps, 74.0 s, one continuous camera take that loops (the last frame equals frame 0, the thermometer insert).
-Built with the Tiny Plots studio engine (Remotion + three.js). Script and shot list: `reference/SCRIPT_AND_SHOTLIST.md`;
+Built with the Boot Crumb studio engine (Remotion + three.js). Script and shot list: `reference/SCRIPT_AND_SHOTLIST.md`;
 voice-over: the ElevenLabs read `data/vo_elevenlabs.mp3` (72.1 s of speech, so the film is 74 s instead of the 93 s estimated in the script).
 
 - `src/tr/story.ts`: the film as a pure function of time (camera, Builder, Snowman, Camel, light, props), timed to `src/tr/vo.ts`.

@@ -67,7 +67,7 @@ def main(frames_dir):
         pages += (f"<div class='pg'><h2>{n}</h2><div class='sub'><code>{c}</code> · head centre {hc} m · top of head {top} m · {d}</div>"
                   f"<div class='row'>{body}</div><div class='faces'>{faces}</div></div>")
     html = f"""<html><head><meta charset='utf-8'><style>{CSS}</style></head><body>
-<h1>Characters</h1><div class='sub'>Tiny Plots studio · the film engine's own rigged cast (cast3d.ts) · rendered {datetime.date.today():%d %b %Y}</div>
+<h1>Characters</h1><div class='sub'>Boot Crumb studio · the film engine's own rigged cast (cast3d.ts) · rendered {datetime.date.today():%d %b %Y}</div>
 <div class='lineup'>{lineup}</div>
 <table><tr><th>character</th><th>head centre m</th><th>top of head m</th><th>look</th></tr>{rows}</table>
 <p class='note'>These are the original characters: Person3D figures built in <code>code/src/tr/chars/cast3d.ts</code>, rendered with the film's

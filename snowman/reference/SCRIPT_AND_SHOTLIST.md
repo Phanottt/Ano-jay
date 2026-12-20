@@ -1,5 +1,5 @@
 # How to Keep a Snowman Alive in the Desert
-Tiny Plots studio package · 1080x1920 · 60 fps · target 1:33 (20 VO lines, 208 words, about 147 wpm)
+Boot Crumb studio package · 1080x1920 · 60 fps · target 1:33 (20 VO lines, 208 words, about 147 wpm)
 
 Mood: `clean` (no grain; friendly faces are allowed). One continuous take that loops back to frame 0.
 All times are estimates from word counts. After ElevenLabs, run `scripts/vo_prepare.py` and re-time everything off the real word times.

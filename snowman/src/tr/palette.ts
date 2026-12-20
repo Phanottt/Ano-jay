@@ -1,4 +1,4 @@
-// Locked colours, sampled from "Hinterkaifeck · Tiny Plots Character Design" (Option A, flat cold storybook).
+// Locked colours, sampled from "Hinterkaifeck · Boot Crumb Character Design" (Option A, flat cold storybook).
 // Amber is used ONLY for lamplight and lit windows (and the lantern itself).
 export const P = {
   // world palette (Option A swatches + set art)

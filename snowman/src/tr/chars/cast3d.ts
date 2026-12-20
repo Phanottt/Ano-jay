@@ -1,4 +1,4 @@
-// The Taured cast as solid 3D figures in the Tiny Plots look (the kit's "vol" style): the traveller, the customs officer,
+// The Taured cast as solid 3D figures in the Boot Crumb look (the kit's "vol" style): the traveller, the customs officer,
 // the two hotel guards (tall, stout) and the detective. Same build as the kit's people3d.ts (lathe bodies, capsule limbs,
 // toon shading with smooth normals, one ink id per part, a face decal canvas redrawn with ~4 px lines), dressed from the
 // Taured cast sheet (CAST.md, draw2d.ts). Nothing on the cast is amber. No likeness of any real person.
