@@ -1,8 +1,9 @@
 # How to Keep a Snowman Alive in the Desert: animated short
 
-9:16 (1080x1920), 60 fps, 74.0 s, one continuous camera take that loops (the last frame equals frame 0, the thermometer insert).
+9:16 (1080x1920), 60 fps, 74.0 s, one continuous take that loops: it opens on the finished snowman (winking, "45°" slam), cuts to the thermometer and the empty lot, and ends on the same portrait.
 Built with the Boot Crumb studio engine (Remotion + three.js). Script and shot list: `reference/SCRIPT_AND_SHOTLIST.md`;
-voice-over: the ElevenLabs read `data/vo_elevenlabs.mp3` (72.1 s of speech, so the film is 74 s instead of the 93 s estimated in the script).
+voice-over: the ElevenLabs read, saved as `data/vo_elevenlabs.mp3` (72.1 s of speech, so the film is 74 s instead of the 93 s estimated in the script).
+**The mp3 is not in the zip**: put your own read there before `vo_prepare.py`. Without it the stills, layout and code still build (`src/tr/vo.ts` and the word times are included), but there is no voice track.
 
 - `src/tr/story.ts`: the film as a pure function of time (camera, Builder, Snowman, Camel, light, props), timed to `src/tr/vo.ts`.
 - `src/tr/world/desert.ts`: the lot, dunes, freezer, solar panels, batteries, cord, truck; `world/fx2.ts`: dust, beams, puffs.
