@@ -11,13 +11,13 @@ Everything is in this one file (the VO text is in sections 9 and 10). The two .t
 
 ---
 
-## 1. Format: problem, fix, problem, fix
+## 1. Format: but..., so you..., but..., so you...
 
-Eight problems, each fixed by a bigger machine. The camera repeats one rhythm so the viewer learns it by problem 2:
+Eight "But..." setbacks, each fixed by a bigger machine. The camera repeats one rhythm so the viewer learns it by the second "But":
 
 | Beat | Camera | Transition in |
 |---|---|---|
-| **PROBLEM** line | tight: close-up, insert or low angle, looking at the damage | cut in from the previous fix |
+| **BUT** line | tight: close-up, insert or low angle, looking at the damage | cut in from the previous fix |
 | **SO YOU...** line | wide: back to the **hero frame H**, the new part snaps on | whip-pan (T1) from the damage to the fix |
 
 **Hero frame H** (the match frame, T6): the camera 3/4 front of the site, 7 m back, 3.2 m up, looking slightly down, 28 mm, the freezer centred in the lower two thirds so the top 240 px stays sky. Every fix lands on H. The viewer sees the build grow in one fixed frame.
@@ -168,7 +168,7 @@ Add this one line to every prompt: **LIGHT:** `hard warm sun from the upper left
 
 ---
 
-### L3 · 0:12.3-0:15.2 · "Problem. In twenty minutes, he's a puddle."
+### L3 · 0:12.3-0:15.2 · "But in twenty minutes, he's a puddle."
 
 - ANIMATION:
   - 0:12.3 The snowman stands whole in full sun. The sun disc races across the sky in a flat arc (3 s for "twenty minutes").
@@ -177,7 +177,7 @@ Add this one line to every prompt: **LIGHT:** `hard warm sun from the upper left
   - 0:14.8 End: a round puddle with the twig arms floating in it and a small orange sand ring around it. The Builder's boot steps into the edge of the frame.
 - CAMERA: **A14 locked with a creep.** Knee height (0.6 m), 24 mm, straight-on, drifting 8 cm/s toward the snowman. **A26** impact jolt (0.5) on the plop.
 - LIGHTING: the sun moves, so the shadow swings from the left to the right across the sand during the time-lapse. The snow's lit band shrinks as it melts. The puddle is a flat pale blue disc with one white glint shape.
-- TITLE: set-up "PROBLEM 1" (96 px), payoff "PUDDLE." (190 px), slams on "Problem" (0:12.3).
+- TITLE: set-up "BUT…" (96 px), payoff "PUDDLE." (190 px), slams on "But" (0:12.3).
 - SOUND: boom on the slam, drip drops, a sizzle, a plop.
 - PROMPT: `a three-sphere white snowman melting in hard desert sun, top ball sliding off, puddle on orange sand, knee-height low angle, 24 mm`
 - VIDEO: `fast time-lapse, the sun races across the sky while a snowman melts into a puddle, camera nearly still at knee height`
@@ -199,7 +199,7 @@ Add this one line to every prompt: **LIGHT:** `hard warm sun from the upper left
 
 ---
 
-### L5 · 0:18.9-0:21.4 · "Problem. Now nobody can see him."
+### L5 · 0:18.9-0:21.4 · "But now nobody can see him."
 
 - ANIMATION:
   - 0:18.9 Close on the Builder's face pressed sideways against the steel wall, one ear to it, "puzzled". He knocks twice with a knuckle.
@@ -207,7 +207,7 @@ Add this one line to every prompt: **LIGHT:** `hard warm sun from the upper left
   - 0:20.6 He shrugs.
 - CAMERA: **A9 close-up push**, 45 -> 50 mm, 20 cm closer, stop at 0:19.8. Then **A23 pull back reveal** to H at 28 mm.
 - LIGHTING: the Builder's face is in the box's shadow, so use a cool rim light from the sky fill and keep his face readable. The steel wall is flat grey with a single lit band.
-- TITLE: set-up "PROBLEM 2" (96 px), payoff "INVISIBLE." (150 px so it fits).
+- TITLE: set-up "BUT…" (96 px), payoff "INVISIBLE." (150 px so it fits).
 - SOUND: two hollow knocks, a boom on the slam.
 - PROMPT: `the Builder: [lock text], ear pressed to a blank grey steel wall, puzzled face, extreme close-up, 45 mm, cool blue rim light on his cheek`
 - VIDEO: `slow push in on a worker pressing his ear to a steel wall, then pull back to reveal a blank steel box in the desert`
@@ -228,16 +228,16 @@ Add this one line to every prompt: **LIGHT:** `hard warm sun from the upper left
 
 ---
 
-### L7 · 0:24.7-0:29.6 · "Problem. The sun pours in, and the freezer turns into a greenhouse."
+### L7 · 0:24.7-0:29.6 · "But the sun pours in, and the freezer turns into a greenhouse."
 
-**Shot 7a · 0:24.7-0:27.3 · "Problem. The sun pours in,"**
+**Shot 7a · 0:24.7-0:27.3 · "But the sun pours in,"**
 - ANIMATION:
   - 0:24.7 Close behind the glass. Flat amber sun bands slide across the snowman from the upper left.
   - 0:25.6 He sags. Drips run down him. The cyan glow flickers weaker.
   - 0:26.6 The glass fogs at the corners.
 - CAMERA: **A9 close-up push**, 45 -> 50 mm, a slow creep, the amber bands moving across the frame.
 - LIGHTING: the key is now streaming through glass: 2-3 flat amber shafts with hard edges, moving slowly. The cyan fades as the amber bands take over.
-- TITLE: set-up "PROBLEM 3" (96 px), payoff "GREENHOUSE." (150 px).
+- TITLE: set-up "BUT…" (96 px), payoff "GREENHOUSE." (150 px).
 
 **Shot 7b · 0:27.3-0:29.6 · "and the freezer turns into a greenhouse."**
 - ANIMATION:
@@ -275,15 +275,15 @@ Add this one line to every prompt: **LIGHT:** `hard warm sun from the upper left
 
 ---
 
-### L9 · 0:35.4-0:40.3 · "Problem. The freezer needs power. And the desert has no power lines."
+### L9 · 0:35.4-0:40.3 · "But the freezer needs power. And the desert has no power lines."
 
-**Shot 9a · 0:35.4-0:37.6 · "Problem. The freezer needs power."**
+**Shot 9a · 0:35.4-0:37.6 · "But the freezer needs power."**
 - ANIMATION:
   - 0:35.4 Close on the Builder's hand holding a three-prong plug at the freezer's socket. He pushes it in. Nothing happens. The cyan light flickers.
   - 0:36.8 The cord starts to slide backward out of his hand as the camera pulls back.
 - CAMERA: **A23 pull back reveal**, 50 -> 24 mm, rising 6 m over 2 s, following the cord.
 - LIGHTING: day key. The plug and the cord are orange against the sand. The cyan glow stutters.
-- TITLE: set-up "PROBLEM 4" (96 px), payoff "NO POWER." (170 px).
+- TITLE: set-up "BUT…" (96 px), payoff "NO POWER." (170 px).
 
 **Shot 9b · 0:37.6-0:40.3 · "And the desert has no power lines."**
 - ANIMATION:
@@ -322,7 +322,7 @@ Add this one line to every prompt: **LIGHT:** `hard warm sun from the upper left
 
 ---
 
-### L11 · 0:49.0-0:53.9 · "Problem. Night comes. The sun goes down, and so does the power."
+### L11 · 0:49.0-0:53.9 · "But night comes. The sun goes down, and so does the power."
 
 - ANIMATION:
   - 0:49.0 H, locked. The sun slides down toward the dunes.
@@ -331,7 +331,7 @@ Add this one line to every prompt: **LIGHT:** `hard warm sun from the upper left
   - 0:52.4 Full navy night. The inside thermometer starts climbing. First drip from the snowman's head.
 - CAMERA: **A14 locked with a creep** at H, 28 mm, 4 cm/s. **T4 fade to colour** (navy `#13213C`): out 0:51.2-0:51.7, held 0.3 s, back in 0:52.0-0:52.5.
 - LIGHTING: this is the one scene where light changes colour temperature: DAY -> DUSK -> NIGHT. Key goes from warm white to a low orange, then to a cold navy moon key from the upper left, with no warm fill. The cyan glow is the only accent and it dies. Shadows lengthen, then disappear.
-- TITLE: set-up "PROBLEM 5" (96 px), payoff "NIGHT." (190 px).
+- TITLE: set-up "BUT…" (96 px), payoff "NIGHT." (190 px).
 - SOUND: wind drops, a power-down whine, a soft thud when the lights go out.
 - PROMPT: `desert dusk to night, navy sky, a glass freezer with its cyan light dying, dark solar panels, the snowman starting to drip, hero frame 28 mm`
 - VIDEO: `locked wide shot of a desert freezer as the sun drops behind the dunes, the sky turns navy, the cyan light flickers and goes out, a single drip falls`
@@ -360,7 +360,7 @@ Add this one line to every prompt: **LIGHT:** `hard warm sun from the upper left
 
 ---
 
-### L13 · 1:00.5-1:03.4 · "Problem. A sandstorm buries the whole thing."
+### L13 · 1:00.5-1:03.4 · "But a sandstorm buries the whole thing."
 
 - ANIMATION:
   - 1:00.5 Low at the dune line. A wall of orange sand rolls toward the camera across the lot.
@@ -369,7 +369,7 @@ Add this one line to every prompt: **LIGHT:** `hard warm sun from the upper left
   - 1:02.5 The storm passes. A sand mound sits where the freezer was, with one corner of a solar panel poking out.
 - CAMERA: **A16 look back**, 24 mm, 0.5 m up, a quick 90 degree pan. **A26** big shake (0.7) on the hit. **T1 whip** with the wind (spin) to land on the mound, 24 mm, **A14 creep**.
 - LIGHTING: the sun is dimmed to a dull orange, and the key becomes a flat orange wash with no hard shadows (the dust blocks the sun). The sky band goes brown. After the hit, the key returns, thin and clear.
-- TITLE: set-up "PROBLEM 6" (96 px), payoff "SANDSTORM." (140 px).
+- TITLE: set-up "BUT…" (96 px), payoff "SANDSTORM." (140 px).
 - SOUND: rising wind roar, a hard whoosh on the hit, then near silence and one grain trickle.
 - PROMPT: `a huge orange sandstorm wall rolling over a desert lot, low angle, faceted flat shapes, dull orange light; next frame a sand mound burying a freezer with one panel corner sticking out`
 - VIDEO: `low camera, a wall of sand sweeps in and engulfs the scene, then the camera settles on a buried mound with a solar panel corner poking out`
@@ -391,7 +391,7 @@ Add this one line to every prompt: **LIGHT:** `hard warm sun from the upper left
 
 ---
 
-### L15 · 1:08.7-1:10.8 · "Problem. He has no face."
+### L15 · 1:08.7-1:10.8 · "But he has no face."
 
 - ANIMATION:
   - 1:08.7 Extreme close-up of the snowman's blank white head behind the glass. Nothing on it.
@@ -399,7 +399,7 @@ Add this one line to every prompt: **LIGHT:** `hard warm sun from the upper left
   - 1:10.0 A single drip of condensation runs down the glass. He stays blank.
 - CAMERA: **A9 close-up push**, 45 -> 50 mm, stop at 1:09.4, then a 3 cm creep to the end. Held 1.4 s on purpose.
 - LIGHTING: front-lit by the cyan glow with a soft cool shade band under the chin. No warm light at all. The head is a clean smooth white sphere.
-- TITLE: set-up "PROBLEM 7" (96 px), payoff "NO FACE." (170 px).
+- TITLE: set-up "BUT…" (96 px), payoff "NO FACE." (170 px).
 - SOUND: a low boom on the slam, then dead silence, then one drip.
 - PROMPT: `extreme close-up of a blank smooth white snowball head behind glass, no eyes, no mouth, no nose, cyan cold breath puff, cyan rim light, 50 mm`
 - VIDEO: `slow push in on a blank white snowman head behind glass, almost still, a puff of cold breath`
@@ -420,7 +420,7 @@ Add this one line to every prompt: **LIGHT:** `hard warm sun from the upper left
 
 ---
 
-### L17 · 1:17.0-1:20.3 · "Problem. A camel tries to eat the carrot."
+### L17 · 1:17.0-1:20.3 · "But a camel tries to eat the carrot."
 
 - ANIMATION:
   - 1:17.0 The Builder opens the freezer door and steps back to admire his work. Cold air spills out as a cyan puff.
@@ -429,7 +429,7 @@ Add this one line to every prompt: **LIGHT:** `hard warm sun from the upper left
   - 1:19.4 Whip to the snowman: "shocked" face, round stone mouth, a snowflake of sweat.
 - CAMERA: **A6 over-the-shoulder** behind the Builder, 40 mm. Then **A10 spin whip** to the snowman's face, 50 mm. **A26** jolt (0.4) on the chomp.
 - LIGHTING: day key again. The open door spills a cyan fan of light across the sand. The camel is in the key's lit band with a strong shade band on its neck. The snowman's face stays cyan.
-- TITLE: set-up "PROBLEM 8" (96 px), payoff "CAMEL." (190 px).
+- TITLE: set-up "BUT…" (96 px), payoff "CAMEL." (190 px).
 - SOUND: whoosh, a wet crunch, the Builder's gasp.
 - PROMPT: `over-the-shoulder behind the Builder, a tan camel head with heavy eyelids leaning in and biting the tip of a carrot nose, a shocked snowman face with stone eyes, freezer door open with a cyan light spill`
 - VIDEO: `over the shoulder of a worker, a camel's head slides in and bites a snowman's carrot, a quick whip to the snowman's shocked face`
@@ -489,8 +489,8 @@ Use `vo_elevenlabs.txt`. Notes:
 - **Voice:** calm documentary narrator, slightly dry humour, mid-low pitch, about 145 wpm. The kit's own note: "short declarative lines".
 - **Model:** Multilingual v2 or Turbo v2.5 (they support the `<break>` tags). With v3, delete the tags and use `[pause]` or just punctuation.
 - **Settings:** stability about 50, similarity 75, style 0-10, speaker boost on, speed 1.0.
-- **Length target:** 1:30-1:36. If it runs long, set speed 1.05; if short, lengthen the breaks after "Problem."
-- **Delivery tips:** say "Problem." flat and a little deadpan, then pause. Say "So you..." with energy. Slightly warmer on "Congratulations."
+- **Length target:** 1:30-1:36. If it runs long, set speed 1.05; if short, lengthen the breaks after "But"
+- **Delivery tips:** say "But" flat and a little deadpan, then a short pause. Say "So you..." with energy. Slightly warmer on "Congratulations."
 - Export an mp3 to `code/data/vo_elevenlabs.mp3`, then `python3 scripts/vo_prepare.py`.
 
 ## 7. Estimated timeline
@@ -499,21 +499,21 @@ Use `vo_elevenlabs.txt`. Notes:
 |---|---|---|
 | 1 | 0:00 | It's forty-five degrees... |
 | 2 | 0:07.4 | Step one... |
-| 3 | 0:12.3 | Problem (puddle) |
+| 3 | 0:12.3 | But (puddle) |
 | 4 | 0:15.6 | freezer |
-| 5 | 0:18.9 | Problem (invisible) |
+| 5 | 0:18.9 | But (invisible) |
 | 6 | 0:21.8 | glass |
-| 7 | 0:24.7 | Problem (greenhouse) |
+| 7 | 0:24.7 | But (greenhouse) |
 | 8 | 0:30.1 | mirror film |
-| 9 | 0:35.4 | Problem (power) |
+| 9 | 0:35.4 | But (power) |
 | 10 | 0:40.8 | solar panels |
-| 11 | 0:49.0 | Problem (night) |
+| 11 | 0:49.0 | But (night) |
 | 12 | 0:54.3 | batteries |
-| 13 | 1:00.5 | Problem (sandstorm) |
+| 13 | 1:00.5 | But (sandstorm) |
 | 14 | 1:03.8 | curved roof |
-| 15 | 1:08.7 | Problem (no face) |
+| 15 | 1:08.7 | But (no face) |
 | 16 | 1:11.2 | face parts |
-| 17 | 1:17.0 | Problem (camel) |
+| 17 | 1:17.0 | But (camel) |
 | 18 | 1:20.7 | plastic carrot |
 | 19 | 1:24.4 | the checklist |
 | 20 | 1:29.8 | Congratulations |
@@ -536,21 +536,21 @@ Use `vo_elevenlabs.txt`. Notes:
 ```text
 It's forty-five degrees in the desert. You want a snowman. And he's going to live here forever.
 Step one. Build him. You truck in ten tonnes of snow.
-Problem. In twenty minutes, he's a puddle.
+But in twenty minutes, he's a puddle.
 So you build a freezer around him.
-Problem. Now nobody can see him.
+But now nobody can see him.
 So you add a glass wall.
-Problem. The sun pours in, and the freezer turns into a greenhouse.
+But the sun pours in, and the freezer turns into a greenhouse.
 So you coat the glass in mirror film. The light bounces off.
-Problem. The freezer needs power. And the desert has no power lines.
+But the freezer needs power. And the desert has no power lines.
 So you cover the roof in solar panels. The same sun that wants him melted now keeps him frozen.
-Problem. Night comes. The sun goes down, and so does the power.
+But night comes. The sun goes down, and so does the power.
 So you add batteries. They charge all day, and run the freezer all night.
-Problem. A sandstorm buries the whole thing.
+But a sandstorm buries the whole thing.
 So you curve the roof, and the sand slides right over.
-Problem. He has no face.
+But he has no face.
 So you give him stone eyes, a carrot nose, and a tiny scarf.
-Problem. A camel tries to eat the carrot.
+But a camel tries to eat the carrot.
 So you swap it for a plastic one.
 Now he's frozen, visible, shaded, powered, sandproof, and he has a face.
 Congratulations. You built the coolest guy in the desert.
@@ -563,35 +563,35 @@ It's forty-five degrees in the desert. <break time="0.3s" /> You want a snowman.
 
 Step one. Build him. <break time="0.2s" /> You truck in ten tonnes of snow. <break time="0.5s" />
 
-Problem. <break time="0.35s" /> In twenty minutes, he's a puddle. <break time="0.5s" />
+But <break time="0.2s" /> in twenty minutes, he's a puddle. <break time="0.5s" />
 
 So you build a freezer around him. <break time="0.5s" />
 
-Problem. <break time="0.35s" /> Now nobody can see him. <break time="0.5s" />
+But <break time="0.2s" /> now nobody can see him. <break time="0.5s" />
 
 So you add a glass wall. <break time="0.5s" />
 
-Problem. <break time="0.35s" /> The sun pours in, <break time="0.2s" /> and the freezer turns into a greenhouse. <break time="0.5s" />
+But <break time="0.2s" /> the sun pours in, <break time="0.2s" /> and the freezer turns into a greenhouse. <break time="0.5s" />
 
 So you coat the glass in mirror film. <break time="0.25s" /> The light bounces off. <break time="0.5s" />
 
-Problem. <break time="0.35s" /> The freezer needs power. <break time="0.25s" /> And the desert has no power lines. <break time="0.5s" />
+But <break time="0.2s" /> the freezer needs power. <break time="0.25s" /> And the desert has no power lines. <break time="0.5s" />
 
 So you cover the roof in solar panels. <break time="0.3s" /> The same sun that wants him melted <break time="0.15s" /> now keeps him frozen. <break time="0.5s" />
 
-Problem. <break time="0.35s" /> Night comes. <break time="0.2s" /> The sun goes down, <break time="0.15s" /> and so does the power. <break time="0.5s" />
+But <break time="0.2s" /> night comes. <break time="0.2s" /> The sun goes down, <break time="0.15s" /> and so does the power. <break time="0.5s" />
 
 So you add batteries. <break time="0.25s" /> They charge all day, <break time="0.15s" /> and run the freezer all night. <break time="0.5s" />
 
-Problem. <break time="0.35s" /> A sandstorm buries the whole thing. <break time="0.5s" />
+But <break time="0.2s" /> a sandstorm buries the whole thing. <break time="0.5s" />
 
 So you curve the roof, <break time="0.15s" /> and the sand slides right over. <break time="0.5s" />
 
-Problem. <break time="0.35s" /> He has no face. <break time="0.5s" />
+But <break time="0.2s" /> he has no face. <break time="0.5s" />
 
 So you give him stone eyes, <break time="0.2s" /> a carrot nose, <break time="0.2s" /> and a tiny scarf. <break time="0.5s" />
 
-Problem. <break time="0.35s" /> A camel tries to eat the carrot. <break time="0.5s" />
+But <break time="0.2s" /> a camel tries to eat the carrot. <break time="0.5s" />
 
 So you swap it for a plastic one. <break time="0.5s" />
 
