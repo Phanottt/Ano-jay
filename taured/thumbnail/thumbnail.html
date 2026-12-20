@@ -17,7 +17,7 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#13213C
 
 .faceov{position:absolute;left:40px;top:470px;width:300px;height:300px;border-radius:50%;overflow:hidden;transform:rotate(-4deg);
  border:9px solid #0E1520;box-shadow:0 0 0 5px #EEF3F7,0 0 38px 10px rgba(224,74,79,.55),0 16px 30px rgba(0,0,0,.7)}
-.faceov img{width:300px;height:312px;object-fit:cover;filter:grayscale(.4) sepia(.2) contrast(1.1) brightness(.95)}
+.faceov img{width:300px;height:300px;object-fit:cover;object-position:center 25%;filter:grayscale(.6) sepia(.3) contrast(1.05) brightness(.95)}
 .faceov:after{content:"";position:absolute;inset:0;background:radial-gradient(circle,rgba(0,0,0,0) 45%,rgba(6,10,20,.6))}
 .clip{position:absolute;left:14px;top:330px;width:350px;transform:rotate(-5deg);padding:18px 18px 34px;background:
  radial-gradient(ellipse at 30% 20%,#D9CBA4,#B9A67A 70%,#9C8860);
@@ -36,13 +36,14 @@ html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#13213C
 .glow{position:absolute;left:0;top:0;width:1080px;height:1920px;background:radial-gradient(ellipse 340px 300px at 520px 700px,rgba(224,74,79,.28),rgba(224,74,79,0));pointer-events:none}
 .grain{position:absolute;inset:0;opacity:.20;mix-blend-mode:overlay;pointer-events:none}
 .arrow{position:absolute;left:0;top:0;width:1080px;height:1920px;pointer-events:none}
+.facetag{position:absolute;left:30px;top:800px;width:320px;text-align:center;font-family:SG;font-weight:700;font-size:26px;letter-spacing:.06em;color:#EEF3F7;-webkit-text-stroke:6px #0E1520;paint-order:stroke fill;transform:rotate(-4deg)}
 </style></head><body>
 <div class="bg"></div><div class="fadet"></div><div class="fadeb"></div>
 <div class="vig"></div><div class="glow"></div>
-<div class="faceov"><img src="face_drawn.png"></div>
+<div class="faceov"><img src="face_real_crop.png"></div>
 <svg class="arrow" viewBox="0 0 1080 1920"><g fill="none" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 12px rgba(224,74,79,.85))">
-<path d="M330 780 C 360 860, 440 880, 500 840" stroke="#0E1520" stroke-width="26"/><path d="M455 800 L 508 838 L 470 884" stroke="#0E1520" stroke-width="26"/>
-<path d="M330 780 C 360 860, 440 880, 500 840" stroke="#E04A4F" stroke-width="13"/><path d="M455 800 L 508 838 L 470 884" stroke="#E04A4F" stroke-width="13"/></g></svg>
+<path d="M300 880 C 330 810, 380 760, 440 700" stroke="#0E1520" stroke-width="26"/><path d="M386 704 L 444 694 L 438 756" stroke="#0E1520" stroke-width="26"/>
+<path d="M300 880 C 330 810, 380 760, 440 700" stroke="#E04A4F" stroke-width="13"/><path d="M386 704 L 444 694 L 438 756" stroke="#E04A4F" stroke-width="13"/></g></svg>
 <div class="strip"><img src="passport_strip.png"></div>
 <div class="t l1">A COUNTRY THAT</div>
 <div class="t l2">DOESN'T EXIST<i>?</i></div>
