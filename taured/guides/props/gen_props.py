@@ -69,8 +69,8 @@ def chair(b):
         b.box("back_post", 0.04, 0.04, 0.5, (x, 0.18, 0.72), "wood_dark")
     b.box("back_rail", 0.42, 0.03, 0.08, (0, 0.18, 0.93), "wood")
     for x in (-0.1, 0, 0.1):
-        b.box("back_slat", 0.04, 0.02, 0.36, (x, 0.18, 0.7), "wood")
-    b.box("stretcher", 0.34, 0.025, 0.025, (0, 0, 0.14), "wood_dark")
+        b.box("back_slat", 0.04, 0.02, 0.43, (x, 0.18, 0.68), "wood")
+    b.box("stretcher", 0.36, 0.025, 0.025, (0, 0, 0.2), "wood_dark")
     for x in (-0.19, 0.19):
         b.box("side_stretcher", 0.025, 0.34, 0.025, (x, 0, 0.2), "wood_dark")
 
@@ -86,11 +86,11 @@ def table(b, w=1.2, d=0.8):
 
 def desk(b):
     b.box("top", 1.4, 0.7, 0.04, (0, 0, 0.75), "wood")
-    b.box("pedestal", 0.42, 0.64, 0.71, (-0.47, 0.02, 0.355), "wood_dark")
+    b.box("pedestal", 0.42, 0.64, 0.73, (-0.47, 0.02, 0.365), "wood_dark")
     for i, z in enumerate((0.6, 0.38, 0.16)):
         b.box("drawer", 0.38, 0.02, 0.19, (-0.47, -0.31, z), "wood")
         b.p("knob", "sphere(0.014,segs=12)", (-0.47, -0.33, z), "brass")
-    b.box("side_panel", 0.03, 0.64, 0.71, (0.67, 0.02, 0.355), "wood_dark")
+    b.box("side_panel", 0.03, 0.64, 0.73, (0.67, 0.02, 0.365), "wood_dark")
     b.box("modesty", 1.1, 0.02, 0.4, (0.1, 0.32, 0.5), "wood_dark")
     b.box("blotter", 0.5, 0.35, 0.006, (0.1, -0.05, 0.773), "fabric_green")
 
@@ -120,11 +120,11 @@ def bench(b):
     for i, y in enumerate((-0.16, -0.04, 0.08)):
         b.box("seat_slat", 1.6, 0.1, 0.035, (0, y, 0.45), "wood")
     for i, z in enumerate((0.62, 0.76)):
-        b.box("back_slat", 1.6, 0.1, 0.03, (0, 0.2 + (z - 0.62) * 0.25, z), "wood", ops="rot(-16,0,0)")
+        b.box("back_slat", 1.6, 0.03, 0.1, (0, 0.16, z), "wood")
     for x in (-0.7, 0.7):
         b.box("side_leg_f", 0.05, 0.05, 0.45, (x, -0.17, 0.225), "iron")
-        b.box("side_leg_b", 0.05, 0.05, 0.85, (x, 0.18, 0.43), "iron", ops="rot(-10,0,0)")
-        b.box("side_rail", 0.05, 0.42, 0.04, (x, 0.0, 0.42), "iron")
+        b.box("side_leg_b", 0.05, 0.05, 0.84, (x, 0.19, 0.42), "iron")
+        b.box("side_rail", 0.05, 0.41, 0.04, (x, 0.01, 0.415), "iron")
         b.box("arm", 0.06, 0.4, 0.04, (x, -0.02, 0.66), "iron")
         b.box("arm_post", 0.04, 0.04, 0.22, (x, -0.2, 0.56), "iron")
 
@@ -239,7 +239,7 @@ def crate(b, s=0.6):
 
 def barrel(b):
     b.p("staves", "revolve([(0,0),(0.27,0),(0.31,0.2),(0.33,0.4),(0.31,0.6),(0.27,0.8),(0,0.8)],segs=24) | align(z,center,0)", (0, 0, 0.4), "wood")
-    for z, r in ((0.08, 0.282), (0.25, 0.318), (0.55, 0.318), (0.72, 0.282)):
+    for z, r in ((0.08, 0.29), (0.25, 0.318), (0.55, 0.318), (0.72, 0.29)):
         b.p("hoop", f"torus({r:.3f},0.012,segs=32,rings=6)", (0, 0, z), "iron")
 
 
@@ -253,7 +253,7 @@ def tree(b, h=4.2):
 
 def bush(b):
     for (x, y, z, r, m) in ((0, 0, 0.32, 0.45, "leaf"), (0.38, 0.05, 0.25, 0.33, "leaf_dark"), (-0.35, 0.0, 0.24, 0.32, "leaf_dark")):
-        b.p("leaves", f"icosphere({r:.3f},subdiv=1)", (x, y, z), m)
+        b.p("leaves", f"icosphere({r:.3f},subdiv=1) | cut(box(2,2,1), at=(0,0,{-z - 0.5:.3f}))", (x, y, z), m)   # flat on the ground
 
 
 def fence(b, L=2.4, n=10):
@@ -261,7 +261,7 @@ def fence(b, L=2.4, n=10):
         b.box("post", 0.09, 0.09, 1.1, (x, 0, 0.55), "paint_cream")
         b.p("post_cap", "cone(0.07,0.0,0.08,segs=4) | rot(0,0,45)", (x, 0, 1.14), "paint_cream")
     for z in (0.3, 0.8):
-        b.box("rail", L, 0.04, 0.08, (0, 0.04, z), "paint_cream")
+        b.box("rail", L, 0.04, 0.08, (0, 0.032, z), "paint_cream")
     for i in range(n):
         x = -L / 2 + (i + 0.5) * L / n
         b.box("picket", 0.07, 0.025, 0.9, (x, -0.0, 0.47), "paint_cream")
@@ -271,12 +271,12 @@ def fence(b, L=2.4, n=10):
 def signpost(b):
     b.box("post", 0.08, 0.08, 2.6, (0, 0, 1.3), "wood_dark")
     b.p("finial", "cone(0.06,0,0.12,segs=4) | rot(0,0,45)", (0, 0, 2.66), "wood_dark")
-    b.box("board_a", 0.8, 0.03, 0.18, (0.38, -0.06, 2.25), "sign_white")
-    b.p("tip_a", "cone(0.1,0,0.12,segs=3) | rot(0,90,0) | scale(1,0.15,1)", (0.84, -0.06, 2.25), "sign_white")
-    b.box("board_b", 0.7, 0.03, 0.18, (-0.33, -0.06, 1.95), "sign_white")
-    b.p("tip_b", "cone(0.1,0,0.12,segs=3) | rot(0,-90,0) | scale(1,0.15,1)", (-0.74, -0.06, 1.95), "sign_white")
+    b.box("board_a", 0.8, 0.03, 0.18, (0.38, -0.054, 2.25), "sign_white")
+    b.p("tip_a", "cone(0.1,0,0.12,segs=3) | rot(0,90,0) | scale(1,0.15,1)", (0.84, -0.054, 2.25), "sign_white")
+    b.box("board_b", 0.7, 0.03, 0.18, (-0.33, -0.054, 1.95), "sign_white")
+    b.p("tip_b", "cone(0.1,0,0.12,segs=3) | rot(0,-90,0) | scale(1,0.15,1)", (-0.74, -0.054, 1.95), "sign_white")
     for z, x, L in ((2.25, 0.36, 0.5), (1.95, -0.31, 0.42)):
-        b.box("lettering", L, 0.006, 0.03, (x, -0.078, z), "ink")
+        b.box("lettering", L, 0.006, 0.03, (x, -0.071, z), "ink")
 
 
 def counter(b, L=2.4):
@@ -317,13 +317,13 @@ def car(b):
     b.box("grille", 0.03, 0.6, 0.3, (2.11, 0, 0.66), "chrome")
     for y in (-0.851, 0.851):
         b.box("door_line", 0.01, 0.006, 0.6, (0.05, y, 0.85), "ink")
-        b.box("handle", 0.12, 0.02, 0.025, (-0.05, y * 1.005, 1.0), "chrome")
+        b.box("handle", 0.12, 0.02, 0.025, (-0.05, y * 1.0118, 0.82), "chrome")
 
 
 def post_box(b):
     b.p("body", "cyl(0.24,1.25,segs=32)", (0, 0, 0.625), "red")
     b.p("cap", "sphere(0.25,segs=32) | cut(box(0.6,0.6,0.3), at=(0,0,-0.15)) | scale(1,1,0.5)", (0, 0, 1.25), "red")
-    b.box("slot", 0.22, 0.02, 0.03, (0, -0.24, 1.05), "ink")
+    b.box("slot", 0.15, 0.02, 0.03, (0, -0.233, 1.05), "ink")
     b.p("plinth", "cyl(0.27,0.08,segs=32)", (0, 0, 0.04), "ink")
 
 
@@ -345,7 +345,7 @@ def wardrobe(b):
     for x in (-0.275, 0.275):
         b.box("door", 0.53, 0.02, 1.7, (x, -0.3, 1.02), "wood_light")
         b.box("door_panel", 0.38, 0.01, 1.3, (x, -0.315, 1.05), "wood")
-        b.p("knob", "sphere(0.015,segs=10)", (x - 0.22 if x > 0 else x + 0.22, -0.33, 1.05), "brass")
+        b.p("knob", "sphere(0.015,segs=10)", (x - 0.22 if x > 0 else x + 0.22, -0.322, 1.05), "brass")
 
 
 def rug(b):
@@ -423,8 +423,9 @@ def place_bedroom(b):
     table(b.sub("table_", 1.55, -0.6, 0, 90), 0.8, 0.6)
     desk_lamp(b.sub("lamp_", 1.55, -0.45, 0.76, 0))
     rug(b.sub("rug_", -0.6, -0.4, 0, 0))
-    picture_frame(b.sub("pic_", -W / 2 + 0.02, 0.2, 1.6, -90))
-    wall_clock(b.sub("clock_", 0.8, D / 2 - 0.03, 2.05, 0))
+    picture_frame(b.sub("pic_", -W / 2 + 0.015, 0.2, 1.6, -90))
+    wall_clock(b.sub("clock_", 0.8, D / 2 - 0.025, 2.05, 0))
+    b.box("ceiling_beam", W, 0.14, 0.12, (0, 0, H + 0.06), "wall")
     ceiling_lamp(b.sub("light_", 0, 0, H, 0))
 
 
@@ -439,15 +440,16 @@ def place_office(b):
     bookshelf(b.sub("shelf2_", -W / 2 + 0.17, 0.75, 0, -90))
     armchair(b.sub("armchair_", 1.35, 1.6, 0, 180))
     crate(b.sub("files_", 1.6, -1.6, 0, 0), 0.45)
-    wall_clock(b.sub("clock_", 0.9, D / 2 - 0.03, 2.05, 0))
-    picture_frame(b.sub("pic_", -W / 2 + 0.02, 1.9, 1.6, -90), 0.5, 0.4)
+    wall_clock(b.sub("clock_", 0.9, D / 2 - 0.025, 2.05, 0))
+    picture_frame(b.sub("pic_", -W / 2 + 0.015, 1.9, 1.6, -90), 0.5, 0.4)
+    b.box("ceiling_beam", W, 0.14, 0.12, (0, 0.3, H + 0.06), "wall")
     ceiling_lamp(b.sub("light_", 0, 0.3, H, 0))
 
 
 def building(b, W=6.0, D=5.0, H=7.5, mat="brick", door_at=0.0):
     b.box("block", W, D, H, (0, 0, H / 2), mat)
     b.box("cornice", W + 0.2, D + 0.2, 0.25, (0, 0, H + 0.12), "stone")
-    b.box("roof", W, D, 0.3, (0, 0, H + 0.4), "roof", ops="bevel(top_rim,0.25,segs=1)")
+    b.box("roof", W, D, 0.3, (0, 0, H + 0.39), "roof", ops="bevel(top_rim,0.25,segs=1)")
     b.box("base_course", W + 0.04, D + 0.04, 0.5, (0, 0, 0.25), "stone")
     cols = int(W // 1.6)
     for fl, z in enumerate((3.2, 5.6)):
@@ -532,9 +534,10 @@ def place_waiting_hall(b):
     for i, y in enumerate((-2.0, 0.0)):
         bench(b.sub(f"benchL{i}_", 1.0, y, 0, 0))
         bench(b.sub(f"benchR{i}_", 1.0, y + 0.75, 0, 180))
-    wall_clock(b.sub("clock_", 0.0, D / 2 - 0.03, 3.2, 0))
+    wall_clock(b.sub("clock_", 0.0, D / 2 - 0.025, 3.2, 0))
     suitcase(b.sub("case_", 2.2, -2.5, 0, 20))
     crate(b.sub("crate_", 3.8, 2.8, 0, 0), 0.5)
+    b.box("ceiling_beam", W, 0.2, 0.18, (0, 0.5, H + 0.09), "wall")
     for i, x in enumerate((-2.0, 1.5)):
         ceiling_lamp(b.sub(f"light{i}_", x, 0.5, H, 0))
     signpost(b.sub("sign_", 3.8, 0.9, 0, 180))

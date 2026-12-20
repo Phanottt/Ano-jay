@@ -33,15 +33,30 @@ class Sheet {
     const i = Math.floor(f / PROP_VIEWS) % this.items.length, v = f % PROP_VIEWS, place = SCULPT[i].kind === 'place';
     this.items.forEach((o, k) => (o.visible = k === i));
     const o = this.items[i]; o.updateMatrixWorld(true);
-    const box = new THREE.Box3().setFromObject(o), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-    // props stand on a disc; places bring their own ground
-    this.floor.visible = !place; const fr = Math.max(size.x, size.z) * 0.85 + 0.15; this.floor.scale.setScalar(fr); this.floor.position.set(c.x, box.min.y - 0.002, c.z);
+    const box = new THREE.Box3().setFromObject(o);
+    // props that stand on the floor get a small disc under them; wall and ceiling pieces and places do not
+    const onFloor = !place && Math.abs(box.min.y) < 0.01;
+    const sz0 = box.getSize(new THREE.Vector3()), c0 = box.getCenter(new THREE.Vector3());
+    this.floor.visible = onFloor;
+    const fr = Math.max(sz0.x, sz0.z) * 0.62 + 0.08; this.floor.scale.setScalar(fr); this.floor.position.set(c0.x, -0.002, c0.z);
+    // frame the prop and its disc together, so nothing is cropped
+    if (onFloor) box.union(new THREE.Box3(new THREE.Vector3(c0.x - fr, 0, c0.z - fr), new THREE.Vector3(c0.x + fr, 0, c0.z + fr)));
+    const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
     const R = size.length() / 2;
     // three-quarter from the front-left and above; view 1: straight on, lower
     const dir = v === 0 ? (place ? new THREE.Vector3(-0.32, 0.9, 0.78) : new THREE.Vector3(-0.62, 0.42, 0.68)) : new THREE.Vector3(0, place ? 0.42 : 0.12, 1);
     dir.normalize();
     this.cam.fov = 30;
-    const d = (R * 1.08) / Math.sin(THREE.MathUtils.degToRad(this.cam.fov / 2)) * (place ? 0.78 : 1);
+    // exact fit: start from the bounding sphere, then move in or out until the box corners fill 88 % of the frame
+    let d = (R * 1.08) / Math.sin(THREE.MathUtils.degToRad(this.cam.fov / 2));
+    const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => new THREE.Vector3(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z));
+    for (let it = 0; it < 6; it++) {
+      this.cam.position.copy(c).addScaledVector(dir, d); this.cam.lookAt(c);
+      this.cam.near = Math.max(0.02, d - R * 3); this.cam.far = d + R * 4;
+      this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(true);
+      let m = 0; for (const q of corners) { const n = q.clone().project(this.cam); m = Math.max(m, Math.abs(n.x), Math.abs(n.y)); }
+      d *= 0.35 + 0.65 * (m / (place ? 0.94 : 0.88));
+    }
     this.cam.position.copy(c).addScaledVector(dir, d); this.cam.lookAt(c);
     this.cam.near = Math.max(0.02, d - R * 3); this.cam.far = d + R * 4;
     this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(true);

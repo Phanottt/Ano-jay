@@ -12,6 +12,7 @@ There are 27 genre-neutral props and 6 places. They are starting pieces you dres
 | `glb/*.glb` | the models: Y-up, metres, origin on the floor at the centre, front facing +Z. Copies are in `code/public/sculpt/`. |
 | `gen_props.py` | writes all the scripts. Every prop is a Python builder, and places are built from the same builders. |
 | `build_all.sh` | rebuilds everything: scripts, GLBs, `public/sculpt`, engine renders, images and the PDF. |
+| `attach_check.py` | the attachment check: every part must touch the rest of its object (no floating parts). `build_all.sh` runs it and stops if anything is loose. |
 | `make_prop_sheets.py` | builds the PDF from the engine renders (the `PropSheet` composition). |
 | `img/` | the renders: a three-quarter view (`_hero`) and a front view (`_front`). |
 
@@ -64,6 +65,8 @@ Use the zone of the room the prop stands in, so the right ambient light and lamp
    * colours come from `PAL`.
    Add a line to `PROPS`, or for a place compose builders with `b.sub(prefix, x, y, z, yaw)` and add a line to `PLACES`.
 2. Run `./build_all.sh`, or just `python3 gen_props.py src` and the Sculta `eval` for one file to preview it.
+   Parts must touch: a knob sits on its door, a slat meets its rail, a lamp hangs from a beam.
+   `python3 attach_check.py <sculta.mjs> src/props/<id>.sculta` lists anything loose and its gap in mm.
 3. Give the user the updated `Props_and_Places_References.pdf`.
 
 **Sculta-Pipe tips:**

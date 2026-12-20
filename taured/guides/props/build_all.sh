@@ -12,6 +12,8 @@ for f in src/props/*.sculta src/places/*.sculta; do
   b=$(basename "$f" .sculta); echo "sculta: $b"
   $SC eval --scene --out "glb/$b.glb" "$f" > /dev/null
 done
+# every part must touch the rest of its object (nothing floating): stop here if not
+python3 attach_check.py "${SCULTA:-$(npm root -g 2>/dev/null)/sculta-3d/bin/sculta.mjs}" src/props/*.sculta src/places/*.sculta | tee /dev/stderr | grep -q "loose parts: 0$"
 cp glb/*.glb "$ROOT/public/sculpt/"
 python3 - <<'PY'
 import json

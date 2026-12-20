@@ -167,12 +167,12 @@
   {
    "id": "bedroom",
    "name": "Bedroom",
-   "parts": 113
+   "parts": 114
   },
   {
    "id": "office",
    "name": "Office / study",
-   "parts": 261
+   "parts": 262
   },
   {
    "id": "street",
@@ -187,7 +187,7 @@
   {
    "id": "waiting_hall",
    "name": "Waiting hall",
-   "parts": 184
+   "parts": 185
   },
   {
    "id": "room_shell",
