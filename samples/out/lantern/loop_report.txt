@@ -1,0 +1,5 @@
+frames: 36
+mean |diff| between neighbours: 0.02256
+max neighbour diff: 0.03720
+wrap diff (last -> first): 0.03554
+LOOP OK

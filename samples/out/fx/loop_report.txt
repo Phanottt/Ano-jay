@@ -1,0 +1,2 @@
+snow: 240 frames, neighbour diff 7.0898, wrap diff 7.1038 -> LOOP OK
+fog: 180 frames, neighbour diff 1.1711, wrap diff 1.1476 -> LOOP OK
