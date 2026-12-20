@@ -1,0 +1,162 @@
+[
+ {
+  "line": 1,
+  "file": "01.mp3",
+  "start": 0.0,
+  "target_len": 6.9,
+  "slot": 7.4,
+  "text": "It's forty-five degrees in the desert. You want a snowman. And he's going to live here forever."
+ },
+ {
+  "line": 2,
+  "file": "02.mp3",
+  "start": 7.4,
+  "target_len": 4.5,
+  "slot": 4.9,
+  "text": "Step one. Build him. You truck in ten tonnes of snow."
+ },
+ {
+  "line": 3,
+  "file": "03.mp3",
+  "start": 12.3,
+  "target_len": 2.9,
+  "slot": 3.3,
+  "text": "But in twenty minutes, he's a puddle."
+ },
+ {
+  "line": 4,
+  "file": "04.mp3",
+  "start": 15.6,
+  "target_len": 2.9,
+  "slot": 3.3,
+  "text": "So you build a freezer around him."
+ },
+ {
+  "line": 5,
+  "file": "05.mp3",
+  "start": 18.9,
+  "target_len": 2.5,
+  "slot": 2.9,
+  "text": "But now nobody can see him."
+ },
+ {
+  "line": 6,
+  "file": "06.mp3",
+  "start": 21.8,
+  "target_len": 2.5,
+  "slot": 2.9,
+  "text": "So you add a glass wall."
+ },
+ {
+  "line": 7,
+  "file": "07.mp3",
+  "start": 24.7,
+  "target_len": 4.9,
+  "slot": 5.4,
+  "text": "But the sun pours in, and the freezer turns into a greenhouse."
+ },
+ {
+  "line": 8,
+  "file": "08.mp3",
+  "start": 30.1,
+  "target_len": 4.9,
+  "slot": 5.3,
+  "text": "So you coat the glass in mirror film. The light bounces off."
+ },
+ {
+  "line": 9,
+  "file": "09.mp3",
+  "start": 35.4,
+  "target_len": 4.9,
+  "slot": 5.4,
+  "text": "But the freezer needs power. And the desert has no power lines."
+ },
+ {
+  "line": 10,
+  "file": "10.mp3",
+  "start": 40.8,
+  "target_len": 7.7,
+  "slot": 8.2,
+  "text": "So you cover the roof in solar panels. The same sun that wants him melted now keeps him frozen."
+ },
+ {
+  "line": 11,
+  "file": "11.mp3",
+  "start": 49.0,
+  "target_len": 4.9,
+  "slot": 5.3,
+  "text": "But night comes. The sun goes down, and so does the power."
+ },
+ {
+  "line": 12,
+  "file": "12.mp3",
+  "start": 54.3,
+  "target_len": 5.8,
+  "slot": 6.2,
+  "text": "So you add batteries. They charge all day, and run the freezer all night."
+ },
+ {
+  "line": 13,
+  "file": "13.mp3",
+  "start": 60.5,
+  "target_len": 2.9,
+  "slot": 3.3,
+  "text": "But a sandstorm buries the whole thing."
+ },
+ {
+  "line": 14,
+  "file": "14.mp3",
+  "start": 63.8,
+  "target_len": 4.5,
+  "slot": 4.9,
+  "text": "So you curve the roof, and the sand slides right over."
+ },
+ {
+  "line": 15,
+  "file": "15.mp3",
+  "start": 68.7,
+  "target_len": 2.1,
+  "slot": 2.5,
+  "text": "But he has no face."
+ },
+ {
+  "line": 16,
+  "file": "16.mp3",
+  "start": 71.2,
+  "target_len": 5.3,
+  "slot": 5.8,
+  "text": "So you give him stone eyes, a carrot nose, and a tiny scarf."
+ },
+ {
+  "line": 17,
+  "file": "17.mp3",
+  "start": 77.0,
+  "target_len": 3.3,
+  "slot": 3.7,
+  "text": "But a camel tries to eat the carrot."
+ },
+ {
+  "line": 18,
+  "file": "18.mp3",
+  "start": 80.7,
+  "target_len": 3.3,
+  "slot": 3.7,
+  "text": "So you swap it for a plastic one."
+ },
+ {
+  "line": 19,
+  "file": "19.mp3",
+  "start": 84.4,
+  "target_len": 4.9,
+  "slot": 5.4,
+  "text": "Now he's frozen, visible, shaded, powered, sandproof, and he has a face."
+ },
+ {
+  "line": 20,
+  "file": "20.mp3",
+  "start": 89.8,
+  "target_len": 3.6,
+  "slot": 3.6,
+  "text": "Congratulations. You built the coolest guy in the desert."
+ }
+]

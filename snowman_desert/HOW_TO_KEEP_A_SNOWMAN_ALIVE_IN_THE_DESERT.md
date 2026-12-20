@@ -39,6 +39,8 @@ Congratulations. You built the coolest guy in the desert.
 
 ## 2. VO for ElevenLabs (with pause tags) and settings
 
+**To keep the VO in sync with the animation, do not paste the whole script. Generate one clip per line (`vo_lines/01.txt` ... `20.txt`) and place them on their cue times with `assemble_vo.py`. See `VO_CUE_SHEET.md`.** The pause-tag version below is only for a quick single-take preview.
+
 ```text
 It's forty-five degrees in the desert. <break time="0.3s" /> You want a snowman. <break time="0.25s" /> And he's going to live here forever. <break time="0.5s" />
 
