@@ -20,9 +20,9 @@ export const W = (line: number, k: number) => byLine[line - 1][k];   // start of
 // ------------------------------------------------------------------ camera
 const H = (t: number, o: Partial<Key> = {}): Key => ({t, p: [0, -7, 3.2], at: [0, 0.25, 1.1], mm: 28, ...o});
 /** frame 0 and the last frame: the finished snowman, close (payoff first); the film cuts to the thermometer at HOOK_END */
-export const HOOK_END = 1.95, HOOK_T = 73.0;   // for t < HOOK_END the world is shown as it is at HOOK_T + t (the finished state)
-const START: Key = {t: 0, p: [0.74, -1.66, 1.65], at: [SN[0], -0.2, 1.56], mm: 50};
-const K_TH: Key = {t: 1.97, p: [4.6, -4.4, 1.95], at: [4.6, -2.2, 0.85], mm: 40};
+export const HOOK_END = 0, HOOK_T = 73.0;   // for t < HOOK_END the world is shown as it is at HOOK_T + t (the finished state)
+const START: Key = {t: 0, p: [4.6, -4.4, 1.95], at: [4.6, -2.2, 0.85], mm: 40};
+
 const ypOf = (k: Key): [number, number] => {
   if (!k.at) return [k.yaw!, k.pitch!];
   const dx = k.at[0] - k.p[0], dy = k.at[1] - k.p[1], dz = k.at[2] - k.p[2];
@@ -58,13 +58,13 @@ const K_L19: Key = {t: 62.5, p: [-1.35, -1.42, 1.5], at: [-1.0, 1.0, 1.2], mm: 3
 
 export const KEYS: Key[] = [
   START,
-  {t: 1.2, p: [0.72, -1.6, 1.65], at: [SN[0], -0.2, 1.56], mm: 52},
-  ...whip({t: 1.85, p: [0.71, -1.57, 1.65], at: [SN[0], -0.2, 1.56], mm: 54}, K_TH, fr(1.9), 70),
-  K_TH,
-  {t: 2.65, p: [4.72, -4.4, 1.98], at: [4.72, -2.2, 0.88], mm: 40},
-  // 1b crane up and back to H
-  {t: 3.5, p: [4.2, -4.8, 2.1], at: [2.6, -1.0, 0.9], mm: 34},
-  {t: 4.8, p: [1.2, -6.2, 2.7], at: [0.4, 0, 1.0], mm: 30},
+  {t: 1.0, p: [4.66, -4.4, 1.96], at: [4.66, -2.2, 0.86], mm: 40},
+  // 1b the surroundings: pull away from the thermometer, over the dunes and rocks to the east, across the cacti to the west, down onto the lot
+  {t: 1.7, p: [4.9, -5.4, 2.4], at: [6.5, 0.5, 1.4], mm: 32},
+  {t: 2.5, p: [5.2, -6.4, 2.9], at: [9.0, 4.5, 1.8], mm: 28},
+  {t: 3.3, p: [2.8, -7.0, 3.5], at: [-3.0, 6.0, 1.7], mm: 26},
+  {t: 4.1, p: [1.0, -6.9, 3.3], at: [0.4, 0.3, 1.0], mm: 28},
+  {t: 5.2, p: [0.3, -7.0, 3.2], at: [0.2, 0.25, 1.1], mm: 28},
   H(6.35, {stop: true}),
   // 2a descend and push in on the stack
   {t: 7.3, p: [0.1, -4.6, 1.8], at: [SN[0], -0.2, 0.7], mm: 32},
@@ -152,6 +152,7 @@ export const KEYS: Key[] = [
   {t: 66.5, p: [0.9, -3.0, 3.9], at: [0, 0.25, 2.8], mm: 34}, {t: 67.4, p: [0.8, -1.9, 1.7], at: [SN[0], -0.2, 1.55], mm: 50},
   // 20 the portrait, the wink, then the lift and swoop back to frame 0
   {t: 68.4, p: [0.7, -1.7, 1.65], at: [SN[0], -0.2, 1.56], mm: 50, stop: true}, {t: 71.6, p: [0.72, -1.68, 1.65], at: [SN[0], -0.2, 1.56], mm: 50},
+  {t: 72.5, p: [3.2, -3.8, 3.0], at: [4.2, -2.2, 1.2], mm: 36},
   {...START, t: LOOP},
 ];
 const camBase = makeCam(KEYS);
@@ -225,7 +226,7 @@ export function freezerAt(t: number) {
     door: 1.75 * (smooth(53.8, 53.95, t) * (1 - smooth(62.55, 62.95, t))),
     crane: t > 17.4 && t < 19.0,
     filmCover: smooth(23.7, 25.4, t),
-    filmA: 0.5 - 0.38 * (smooth(52.4, 52.6, t) * (1 - smooth(53.8, 53.9, t)) + smooth(67.2, 67.5, t)),
+    filmA: 0.5 - 0.38 * (smooth(52.4, 52.6, t) * (1 - smooth(53.8, 53.9, t)) + smooth(67.2, 67.5, t) * (1 - smooth(72.2, 72.5, t))),
     ladder: t > 23.0 && t < 46.2, ladderShow: t > 23.0 && t < 46.2,
   };
 }
@@ -463,13 +464,13 @@ export function snowmanAt(t: number): {show: boolean; z: number; st: SnowState} 
   if (t >= 59.85 && t < 60.75) { st.face = 'shocked'; st.sweat = 1; st.squash = 0.8 * impulse(t - 59.88, 0.02, 0.25); }
   else if (t >= 60.75 && t < 62.3) { st.face = 'smile'; }
   if (t >= 59.85 && t < 61.5 && t >= 60.7) st.face = 'smile';
-  if ((t >= 70.74 && t < 71.5) || (t >= 73.3 && t < 73.9)) st.face = 'wink';
+  if ((t >= 70.74 && t < 71.5)) st.face = 'wink';
   if (t >= 61.5) st.nose = st.nose === 'none' ? 'plastic' : st.nose;
   st.breath = 1;
   return {show: true, z, st};
 }
 /** cold breath puffs (start times) */
-export const BREATH = [36.9, 37.1, 53.2, 53.45, 56.7, 58.0, 63.3, 65.0, 66.7, 68.9, 69.5, 70.3, 71.0, 71.5, 73.4];
+export const BREATH = [36.9, 37.1, 53.2, 53.45, 56.7, 58.0, 63.3, 65.0, 66.7, 68.9, 69.5, 70.3, 71.0, 71.5];
 export const DRIPS = [{a: 12.2, b: 13.5}, {a: 20.8, b: 25.4}, {a: 41.1, b: 42.5}, {a: 53.5, b: 53.9}];
 
 // ---- the camel

@@ -282,7 +282,7 @@ export class Engine {
     // ---------------- specks and puffs
     this.dust.update(t, cp, px, 0.55 * (1 - L.night * 0.5) * (1 - L.storm));
     this.storm.update(t, cp, px, 0.7 * S.stormAt(t).k);
-    this.confetti.update(t, cp, px, smooth(70.7, 70.95, t) * (1 - smooth(72.1, 72.5, t)) + smooth(73.35, 73.6, t) * (1 - smooth(73.7, 73.95, t)), B2T(SN[0], -0.9, 1.4));
+    this.confetti.update(t, cp, px, smooth(70.7, 70.95, t) * (1 - smooth(72.1, 72.5, t)), B2T(SN[0], -0.9, 1.4));
     this.frost.update(t, cp, px, 0.9 * S.frostAt(t) * (t < 41 ? 1 : 0), B2T(SN[0], SN[1], 1.1));
     this.digBurst.update(S.digAt(t) < 0 ? -1 : S.digAt(t) * 1.0, px);
     this.breath.hideAll(); this.drips.hideAll(); this.crumb.hideAll();
