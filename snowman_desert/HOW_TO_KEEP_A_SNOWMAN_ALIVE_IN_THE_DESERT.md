@@ -4,7 +4,7 @@ Tiny Plots studio package · 1080x1920 · 60 fps · target 1:33 (20 VO lines, 20
 Mood: `clean` (no grain; friendly faces are allowed). One continuous take that loops back to frame 0.
 All times are estimates from word counts. After ElevenLabs, run `scripts/vo_prepare.py` and re-time everything off the real word times.
 
-Files in this folder:
+Everything is in this one file (the VO text is in sections 9 and 10). The two .txt files are the same VO, split out for copy-paste:
 - `vo_script.txt` goes into `code/data/vo_script.txt` (one line per VO line, the format the pipeline reads).
 - `vo_elevenlabs.txt` is the same text with pause tags, to paste into ElevenLabs.
 - this file holds the look, the cast, the build list, the shot list and the prompts.
@@ -396,3 +396,74 @@ Use `vo_elevenlabs.txt`. Notes:
 - Glass and mirror film: offset every pane by >= 8 mm from its frame (z-fighting).
 - Watch the loop seam: frame 0 must match the last frame.
 - Every noun in its second; no dead air over 0.8 s without an action.
+
+---
+
+## 9. VO text (plain)
+
+```text
+It's forty-five degrees in the desert. You want a snowman. And he's going to live here forever.
+Step one. Build him. You truck in ten tonnes of snow.
+Problem. In twenty minutes, he's a puddle.
+So you build a freezer around him.
+Problem. Now nobody can see him.
+So you add a glass wall.
+Problem. The sun pours in, and the freezer turns into a greenhouse.
+So you coat the glass in mirror film. The light bounces off.
+Problem. The freezer needs power. And the desert has no power lines.
+So you cover the roof in solar panels. The same sun that wants him melted now keeps him frozen.
+Problem. Night comes. The sun goes down, and so does the power.
+So you add batteries. They charge all day, and run the freezer all night.
+Problem. A sandstorm buries the whole thing.
+So you curve the roof, and the sand slides right over.
+Problem. He has no face.
+So you give him stone eyes, a carrot nose, and a tiny scarf.
+Problem. A camel tries to eat the carrot.
+So you swap it for a plastic one.
+Now he's frozen, visible, shaded, powered, sandproof, and he has a face.
+Congratulations. You built the coolest guy in the desert.
+```
+
+## 10. VO text for ElevenLabs (with pause tags)
+
+```text
+It's forty-five degrees in the desert. <break time="0.3s" /> You want a snowman. <break time="0.25s" /> And he's going to live here forever. <break time="0.5s" />
+
+Step one. Build him. <break time="0.2s" /> You truck in ten tonnes of snow. <break time="0.5s" />
+
+Problem. <break time="0.35s" /> In twenty minutes, he's a puddle. <break time="0.5s" />
+
+So you build a freezer around him. <break time="0.5s" />
+
+Problem. <break time="0.35s" /> Now nobody can see him. <break time="0.5s" />
+
+So you add a glass wall. <break time="0.5s" />
+
+Problem. <break time="0.35s" /> The sun pours in, <break time="0.2s" /> and the freezer turns into a greenhouse. <break time="0.5s" />
+
+So you coat the glass in mirror film. <break time="0.25s" /> The light bounces off. <break time="0.5s" />
+
+Problem. <break time="0.35s" /> The freezer needs power. <break time="0.25s" /> And the desert has no power lines. <break time="0.5s" />
+
+So you cover the roof in solar panels. <break time="0.3s" /> The same sun that wants him melted <break time="0.15s" /> now keeps him frozen. <break time="0.5s" />
+
+Problem. <break time="0.35s" /> Night comes. <break time="0.2s" /> The sun goes down, <break time="0.15s" /> and so does the power. <break time="0.5s" />
+
+So you add batteries. <break time="0.25s" /> They charge all day, <break time="0.15s" /> and run the freezer all night. <break time="0.5s" />
+
+Problem. <break time="0.35s" /> A sandstorm buries the whole thing. <break time="0.5s" />
+
+So you curve the roof, <break time="0.15s" /> and the sand slides right over. <break time="0.5s" />
+
+Problem. <break time="0.35s" /> He has no face. <break time="0.5s" />
+
+So you give him stone eyes, <break time="0.2s" /> a carrot nose, <break time="0.2s" /> and a tiny scarf. <break time="0.5s" />
+
+Problem. <break time="0.35s" /> A camel tries to eat the carrot. <break time="0.5s" />
+
+So you swap it for a plastic one. <break time="0.5s" />
+
+Now he's frozen, <break time="0.1s" /> visible, <break time="0.1s" /> shaded, <break time="0.1s" /> powered, <break time="0.1s" /> sandproof, <break time="0.1s" /> and he has a face. <break time="0.7s" />
+
+Congratulations. <break time="0.4s" /> You built the coolest guy in the desert.
+```
