@@ -1,0 +1,198 @@
+{
+ "props": [
+  {
+   "id": "chair",
+   "name": "Chair",
+   "group": "Furniture",
+   "parts": 14
+  },
+  {
+   "id": "armchair",
+   "name": "Armchair",
+   "group": "Furniture",
+   "parts": 9
+  },
+  {
+   "id": "table",
+   "name": "Table",
+   "group": "Furniture",
+   "parts": 7
+  },
+  {
+   "id": "desk",
+   "name": "Desk with drawers",
+   "group": "Furniture",
+   "parts": 11
+  },
+  {
+   "id": "bed",
+   "name": "Single bed",
+   "group": "Furniture",
+   "parts": 12
+  },
+  {
+   "id": "wardrobe",
+   "name": "Wardrobe",
+   "group": "Furniture",
+   "parts": 9
+  },
+  {
+   "id": "bookshelf",
+   "name": "Bookshelf with books",
+   "group": "Furniture",
+   "parts": 62
+  },
+  {
+   "id": "counter",
+   "name": "Counter with glass screen",
+   "group": "Furniture",
+   "parts": 13
+  },
+  {
+   "id": "rug",
+   "name": "Rug",
+   "group": "Furniture",
+   "parts": 3
+  },
+  {
+   "id": "door",
+   "name": "Door with frame",
+   "group": "Building parts",
+   "parts": 8
+  },
+  {
+   "id": "window",
+   "name": "Window with sill",
+   "group": "Building parts",
+   "parts": 8
+  },
+  {
+   "id": "desk_lamp",
+   "name": "Desk lamp",
+   "group": "Lamps",
+   "parts": 5
+  },
+  {
+   "id": "ceiling_lamp",
+   "name": "Ceiling lamp",
+   "group": "Lamps",
+   "parts": 4
+  },
+  {
+   "id": "street_lamp",
+   "name": "Street lamp",
+   "group": "Lamps",
+   "parts": 11
+  },
+  {
+   "id": "wall_clock",
+   "name": "Wall clock",
+   "group": "Small things",
+   "parts": 17
+  },
+  {
+   "id": "picture_frame",
+   "name": "Picture frame",
+   "group": "Small things",
+   "parts": 3
+  },
+  {
+   "id": "suitcase",
+   "name": "Suitcase",
+   "group": "Small things",
+   "parts": 9
+  },
+  {
+   "id": "telephone",
+   "name": "Telephone",
+   "group": "Small things",
+   "parts": 8
+  },
+  {
+   "id": "crate",
+   "name": "Wooden crate",
+   "group": "Outdoor",
+   "parts": 13
+  },
+  {
+   "id": "barrel",
+   "name": "Barrel",
+   "group": "Outdoor",
+   "parts": 5
+  },
+  {
+   "id": "bench",
+   "name": "Park bench",
+   "group": "Outdoor",
+   "parts": 15
+  },
+  {
+   "id": "fence",
+   "name": "Picket fence (2.4 m)",
+   "group": "Outdoor",
+   "parts": 26
+  },
+  {
+   "id": "signpost",
+   "name": "Signpost",
+   "group": "Outdoor",
+   "parts": 8
+  },
+  {
+   "id": "post_box",
+   "name": "Post box",
+   "group": "Outdoor",
+   "parts": 4
+  },
+  {
+   "id": "tree",
+   "name": "Tree",
+   "group": "Nature",
+   "parts": 7
+  },
+  {
+   "id": "bush",
+   "name": "Bush",
+   "group": "Nature",
+   "parts": 3
+  },
+  {
+   "id": "car",
+   "name": "Old saloon car",
+   "group": "Vehicles",
+   "parts": 31
+  }
+ ],
+ "places": [
+  {
+   "id": "bedroom",
+   "name": "Bedroom",
+   "parts": 113
+  },
+  {
+   "id": "office",
+   "name": "Office / study",
+   "parts": 261
+  },
+  {
+   "id": "street",
+   "name": "Street corner",
+   "parts": 233
+  },
+  {
+   "id": "park",
+   "name": "Park",
+   "parts": 284
+  },
+  {
+   "id": "waiting_hall",
+   "name": "Waiting hall",
+   "parts": 184
+  },
+  {
+   "id": "room_shell",
+   "name": "Empty room shell (4 x 4.5 x 2.8 m)",
+   "parts": 39
+  }
+ ]
+}
