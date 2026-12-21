@@ -331,7 +331,7 @@ def _solid(ob, t, sub=0):
 
 
 # --------------------------------------------------------------------------- the build
-def build_traveller(expr="calm", pose="offer", seed=1, with_case=True, with_passport=True):
+def build_traveller(expr="calm", pose="offer", seed=1, with_case=True, with_passport=True, hat=True):
     rg = np.random.default_rng(seed)
     rng = random.Random(seed)
     ex = EXPR[expr]
@@ -367,133 +367,16 @@ def build_traveller(expr="calm", pose="offer", seed=1, with_case=True, with_pass
         a.objs.append(ob)
         return ob
 
-    # ---- head, kd-tree for snapping features to the surface
-    bm = bmesh.new()
-    build_head(bm, ex["sm"])
-    verts = [(v.co.copy(), v.normal.copy()) for v in bm.verts]
-    kd = KDTree(len(verts))
-    for i, (p, n) in enumerate(verts):
-        kd.insert(p, i)
-    kd.balance()
-
-    def surf(x, z, ybias=0.0):
-        co, i, d = kd.find(Vector((x, -0.1, z)))
-        return co.y + ybias
-    head = add_head("head", bm, skin)
-    sd = head.modifiers.new("sub", "SUBSURF")
-    sd.levels = sd.render_levels = 1
-
-    # ---- eyes, lids
-    for sgn in (-1, 1):
-        ec = Vector((sgn * 0.034, -0.0735, 0.008))
-        for label, r, mat in (("eye", 0.0148, eye_m), ("cornea", 0.0155, cornea_m)):
-            b = bmesh.new()
-            bmesh.ops.create_uvsphere(b, u_segments=32, v_segments=20, radius=r)
-            ob = add_head("%s%d" % (label, sgn), b, mat)
-            ob.location = ec
-            ob.scale = (1.0, 0.8, 1.0)                           # seated in the socket, not a ping-pong ball
-            ob.rotation_euler = (math.radians(-ex["look"][1] * 14), 0, math.radians(ex["look"][0] * 18))
-        for label, keep_up, frac in (("lidU", True, ex["up"]), ("lidL", False, ex["lo"])):
-            b = bmesh.new()
-            bmesh.ops.create_uvsphere(b, u_segments=32, v_segments=20, radius=0.0163)
-            zt = 0.0163 * (1 - 2 * frac) if keep_up else -0.0163 * (1 - 2 * frac)
-            bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=(0, 0, zt), plane_no=(0, 0, 1),
-                                   clear_inner=keep_up, clear_outer=not keep_up)
-            for v in b.verts:
-                v.co = Vector((v.co.x, v.co.y * 0.86, v.co.z)) + ec
-            ob = add_head("%s%d" % (label, sgn), b, skin)
-            _solid(ob, 0.0014)
-
-    # ---- eyebrows
-    def brow_pred(side):
-        def f(p):
-            ax = abs(p.x)
-            if p.x * side <= 0 or not (0.008 < ax < 0.062) or p.y > -0.07:
-                return False
-            u = (ax - 0.008) / 0.054
-            zb = 0.036 + 0.007 * math.sin(math.pi * u) + ex["bh"] + ex["bi"] * (1 - u) + (ex["ba"] if side > 0 else -ex["ba"] * 0.4) - 0.006 * u * u
-            return abs(p.z - zb) < 0.0034
-        return f
-    for side in (-1, 1):
-        pts = region_points_list(verts, brow_pred(side))
-        arr = strands_from(pts, rg, 22, (0.010, 0.018), (0.0021, 0.0030), down=0.0, out=0.35, offset=Vector((0, 0, 0)), curl=0.0015, tangent=False,
-                           dirfn=lambda q, n, d, side=side: Vector((side * 0.8, -0.05, 0.25)) + n * 0.6)
-        ob = P.strands_mesh("%s_brow%d" % (a.name, side), *arr, browm, rig)
-        ob.matrix_parent_inverse = Matrix.Identity(4)
+    # ---- the face: one dense skin mesh (carved lids, nose, lips), eyes, lashes, brows, beard, ears (lib/tp_face.py)
+    import tp_face as F
+    fmats = dict(skin=F.skin_mat_v2(), beard=hairm, brow=browm, scalp=scalpm, lash=hair_mat("Lashes", "#1A130E", 0.5), lipcol=lipm,
+                 teeth=teeth_m, tongue=simple_mat("Tongue", "#8A3B3B", 0.5))
+    head, Pf, Nrm = F.build_face(a, rig, ex, rg, fmats)
+    def add_head(label, bm, mat, smooth=True, bevel=None):
+        ob = obj_from_bm("%s_%s" % (a.name, label), bm, mat, smooth=smooth, bevel=bevel, parent=None)
+        _child(rig, ob)
         a.objs.append(ob)
-
-    # ---- beard, moustache, scalp hair
-    def in_mouth(p):
-        return abs(p.x) < 0.031 and -0.076 < p.z < -0.049 and p.y < -0.078
-
-    def beard_pred(p):
-        if p.z > -0.022 and not (abs(p.x) > 0.068 and p.z < 0.012 and p.y > -0.045):
-            return False
-        if p.y > 0.03 and p.z > -0.075:
-            return False
-        if p.z > -0.05 and abs(p.x) < 0.024 and p.y < -0.07:
-            return False
-        if in_mouth(p) or (abs(p.x) < 0.04 and -0.054 < p.z < -0.040 and p.y < -0.075):
-            return False
-        return p.z > -0.128 and abs(p.x) < 0.088
-    arr = strands_from(region_points_list(verts, beard_pred), rg, 6, (0.005, 0.013), (0.0013, 0.0019), down=0.6, out=0.05, offset=Vector((0, 0, 0)), curl=0.003)
-    ob = P.strands_mesh(a.name + "_beard", *arr, hairm, rig)
-    ob.matrix_parent_inverse = Matrix.Identity(4)
-    a.objs.append(ob)
-    mus = region_points_list(verts, lambda p: abs(p.x) < 0.04 and -0.054 < p.z < -0.040 and p.y < -0.078)
-    arr = strands_from(mus, rg, 10, (0.010, 0.020), (0.0014, 0.0020), down=0.5, out=0.1, offset=Vector((0, 0, 0)), tangent=False,
-                       dirfn=lambda q, n, d: Vector((math.copysign(0.7, q.x) * min(1.0, abs(q.x) / 0.02), -0.25, -0.6)) + n * 0.2)
-    ob = P.strands_mesh(a.name + "_moustache", *arr, hairm, rig)
-    ob.matrix_parent_inverse = Matrix.Identity(4)
-    a.objs.append(ob)
-    hair = region_points_list(verts, lambda p: -0.025 < p.z < 0.07 and ((p.y > 0.012) or (abs(p.x) > 0.072 and p.y > -0.035)))
-    arr = strands_from(hair, rg, 5, (0.008, 0.016), (0.0015, 0.0022), down=0.6, out=0.05, offset=Vector((0, 0, 0)), curl=0.003)
-    ob = P.strands_mesh(a.name + "_hair", *arr, scalpm, rig)
-    ob.matrix_parent_inverse = Matrix.Identity(4)
-    a.objs.append(ob)
-
-    # ---- ears
-    for sgn in (-1, 1):
-        b = bmesh.new()
-        r = bmesh.ops.create_uvsphere(b, u_segments=24, v_segments=16, radius=1.0)
-        yaw = math.radians(16) * sgn
-        for v in r["verts"]:
-            d = v.co.copy()
-            p = Vector((d.x * 0.011, d.y * 0.022, d.z * 0.032))
-            outward = d.x * sgn
-            if outward > 0.35:
-                p.x -= sgn * 0.0065 * math.exp(-((d.y * 1.2) ** 2 + (d.z + 0.05) ** 2) * 2.2)
-            p.x += sgn * 0.0012 * math.sin(d.z * 7) * (outward > 0.3)
-            c, s = math.cos(yaw), math.sin(yaw)
-            v.co = Vector((sgn * 0.0875 + p.x * c - p.y * s, 0.004 + p.x * s + p.y * c, -0.009 + p.z))
-        ear = add_head("ear%d" % sgn, b, skin)
-        ear.modifiers.new("sub", "SUBSURF").levels = 1
-
-    # ---- lips and mouth
-    zc = -0.0625
-    for label, zoff, rad in (("lipU", 0.004, 0.0040), ("lipL", -0.004 - ex["op"] * 0.014, 0.0046)):
-        pts = []
-        for i in range(13):
-            t = -1 + 2 * i / 12
-            x = 0.026 * t
-            z = zc + zoff + 0.0035 * (1 - t * t) * (1 if label == "lipU" else -0.7) + 0.0075 * ex["sm"] * t * t * (1.0 if abs(t) > 0.3 else 0.4)
-            pts.append((x, surf(x, z, 0.0015), z))
-        cu = tube_curve("%s_%s" % (a.name, label), pts, rad, lipm, parent=None)
-        _child(rig, cu)
-        a.objs.append(cu)
-    if ex["op"] > 0.08:
-        b = bmesh.new()
-        n = 24
-        w, h = 0.015 + 0.006 * ex["op"], 0.002 + 0.0085 * ex["op"]
-        c0 = Vector((0, surf(0, zc - 0.002, 0.0006), zc - 0.001 - ex["op"] * 0.006))
-        cv = b.verts.new(c0)
-        ring = [b.verts.new((c0.x + w * math.cos(2 * math.pi * k / n), c0.y, c0.z + h * math.sin(2 * math.pi * k / n))) for k in range(n)]
-        for k in range(n):
-            b.faces.new((cv, ring[k], ring[(k + 1) % n]))
-        add_head("mouth", b, dark_m, smooth=False)
-        b = bmesh.new()
-        box_bm(b, (0, c0.y - 0.0004, zc + 0.0025 - 0.0005), (0.017, 0.0016, 0.0035))
-        add_head("teeth", b, teeth_m, smooth=False)
+        return ob
 
     # ---- the fedora: crown with a centre crease and front pinches, snap brim, grosgrain band
     HZ = 0.066
@@ -770,6 +653,11 @@ def build_traveller(expr="calm", pose="offer", seed=1, with_case=True, with_pass
             lx, ly, lz = v.co.x, v.co.z, v.co.y
             v.co = Vector((pc.x + lx * ca_ - ly * sa_, pc.y - 0.0046 + lx * sa_ + ly * ca_, pc.z - 0.008 + lz))
         a.add("crest", bm, silver)
+    if not hat:
+        for ob in list(a.objs):
+            if ob.name.rsplit("_", 1)[-1] in ("crown", "brim", "band", "bow"):
+                a.objs.remove(ob)
+                bpy.data.objects.remove(ob)
     bpy.context.view_layer.update()
     return a
 

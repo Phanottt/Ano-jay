@@ -25,9 +25,9 @@ os.makedirs(out_dir, exist_ok=True)
 
 def studio(expr, az_deg, face=False, warm=True, name="x", w=W, h=H):
     new_scene()
-    setup_render(w, h, SPP, transparent=True, exposure=0.10 if not face else 0.30)
+    setup_render(w, h, SPP, transparent=True, exposure=0.10 if not face else -0.55)
     night_world(stars=False, strength=0.5, top="#16243F", horizon="#2B4577")
-    man = T.build_traveller(expr=expr)
+    man = T.build_traveller(expr=expr, hat=(os.environ.get("NOHAT") != "1"))
     man.place((0, 0, 0))
     az = math.radians(az_deg)
     if face:
@@ -52,13 +52,15 @@ def studio(expr, az_deg, face=False, warm=True, name="x", w=W, h=H):
         right = Vector((c, s, 0))
         fwd = Vector((-s, c, 0))
         return tgt + right * x + fwd * (-dist + y) + Vector((0, 0, z - tgt.z + (cam_h if False else 0)))
-    if warm:
-        point("lamp_key", rel(-1.6, 0.4, 1.15), 210.0 if not face else 45.0, hexc(PAL["amber"]), 0.25)
+    if face:                                              # soft sculpting light: warm-white key from front-left above, cold fill, no hard lamp
+        area("face_key", rel(-0.85, 0.2, tgt.z + 0.40), tuple(tgt), 38.0, hexc("#FFE9D2"), 0.9)
+        area("face_fill", rel(0.95, 0.2, tgt.z + 0.05), tuple(tgt), 11.0, hexc("#9DB4DD"), 1.2)
+    elif warm:
+        point("lamp_key", rel(-1.6, 0.4, 1.15), 210.0, hexc(PAL["amber"]), 0.25)
+        area("fill", rel(1.8, 1.0, 1.4), tuple(tgt), 60.0, hexc("#7F95C0"), 2.0)
     else:
         area("key", rel(-1.4, 0.8, 2.0), tuple(tgt), 120.0, hexc("#C8D6EE"), 1.6)
-    area("fill", rel(1.8, 1.0, 1.4), tuple(tgt), 60.0 if not face else 40.0, hexc("#7F95C0"), 2.0)
-    if face:
-        area("eye_light", rel(0.15, 0.1, tgt.z - 0.10), tuple(tgt), 3.0, hexc("#B9CBEA"), 0.5)
+        area("fill", rel(1.8, 1.0, 1.4), tuple(tgt), 60.0, hexc("#7F95C0"), 2.0)
     sun("moon_rim", (-math.sin(az) * -0.5 + 0.35, math.cos(az) * 0.8 + 0.2, 0.6), 3.2, hexc("#B9CBEA"), 1.0)
     path = os.path.join(out_dir, "%s.png" % name)
     render_to(path)

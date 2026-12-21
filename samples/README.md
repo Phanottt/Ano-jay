@@ -150,12 +150,16 @@ colours come straight from `palette.ts`; nothing on him is amber.
 | `traveller_face_<calm, smile, puzzled, shocked, insistent, uneasy>.png` (900x900) | head and shoulders, the six expressions the cast sheet uses |
 | `compare_2d_vs_3d.jpg`, `expressions_sheet.jpg` | the 2D sheet next to the 3D turnaround; all six expressions |
 
-What is modelled (not textured on): a face built from displaced geometry (brow ridge, nose, cheekbones, chin, ears), eyes with an iris,
-a glassy cornea and upper and lower lids, about 4,000 beard / 1,300 moustache / brow and scalp blades, lips and an open-mouth patch;
-a felt fedora with a centre crease, front pinches, snapped brim and a grosgrain band with a bow; a jacket loft with an open V front,
-notched lapels, buttons and pockets; shirt collar, a silk striped tie; sleeves and trousers with folds; hands with fingers and a thumb;
-dress shoes; a leather briefcase with stitching, clasps and handle; a passport with a foil crest and lettering.
-Materials: skin with subsurface scattering, pores, blush and beard shadow; twill wool; fur felt; cotton weave; silk; leather.
+What is modelled (not textured on): a **face** that is one dense skin mesh (about 165,000 vertices, `lib/tp_face.py`) with the brow ridge,
+nose bridge and tip, nostrils, cheekbones, nasolabial folds, chin, lips with a mouth line (and a real open mouth with teeth and tongue),
+and **eye openings carved into the skin**, so the lids are skin with a soft rim; vertex colours redden the lid margins, tint the lips and
+darken the nostrils and the open mouth. Behind the lids sit eyeballs with an iris, pupil and a glassy cornea (wet highlights), a pink inner
+corner and lashes; brows are arched, thicker at the head and move with the expression; the beard grows on the lower cheeks, chin and
+sideburns with a fading edge (about 20,000 blades) with a separate moustache; ears have a rim and a hollow. Also: a felt fedora with a centre crease,
+front pinches, snapped brim and a grosgrain band with a bow; a jacket loft with an open V front, notched lapels, buttons and pockets;
+shirt collar, a silk striped tie; sleeves and trousers with folds; hands with fingers and a thumb; dress shoes; a leather briefcase with
+stitching, clasps and handle; a passport with a foil crest and lettering. Materials: skin with subsurface scattering, pores, blush,
+darker eye sockets and beard shadow; twill wool; fur felt; cotton weave; silk; leather.
 
 ```bash
 bpyenv/bin/python render_traveller.py out/traveller hero 1024 1536 128
@@ -170,7 +174,7 @@ detective). Total render time for everything: about 35 minutes on 4 cores.
 
 - It is a **stylised, slightly toy-like** figure, not a sculpted human: procedural modelling gets proportions, materials and
   hair right but not the subtle anatomy a sculptor would (the legs are long and straight, the shoulders square, hands are simple).
-- The face is soft and a bit clay-like; expressions read (smile, shock, frown, puzzled tilt) but are broad, not subtle acting.
+- The face is stylised-realistic, not photoreal: soft planes, no wrinkles, a smooth nose; expressions read (smile, shock, frown, puzzled tilt) but are broad, not subtle acting. (The first version had bulging eyes with shell-like lids and a lump for a nose; the face was rebuilt around carved eye openings.)
 - Fixed pose (offering the passport, case in the other hand). New poses mean editing the arm points in `build_traveller`;
   there is no rig, so this is not yet usable for walking animation.
 - The 3D version is a *different look* from the flat cast sheet: it would not sit in a flat toon scene without a matching toon shader.
