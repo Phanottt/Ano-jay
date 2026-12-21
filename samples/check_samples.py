@@ -98,6 +98,12 @@ for nme in PROPS:
         bad("%s has no detail" % nme)
     else:
         ok("%s %s solid=%.0f%%" % (nme, im.size, 100 * solid))
+print("the traveller (character)")
+for nme, size, mean in (("traveller_hero.png", (1024, 1536), 8.0), ("traveller_front.png", (800, 1200), 8.0), ("traveller_threeq.png", (800, 1200), 8.0),
+                        ("traveller_side.png", (800, 1200), 8.0), ("traveller_back.png", (800, 1200), 8.0)):
+    image(os.path.join(root, "traveller", nme), size, alpha=True, min_mean=mean)
+for ex in ("calm", "smile", "puzzled", "shocked", "insistent", "uneasy"):
+    image(os.path.join(root, "traveller", "traveller_face_%s.png" % ex), (900, 900), alpha=True, min_mean=8.0)
 print("fx loops")
 report(os.path.join(root, "fx", "loop_report.txt"))
 for nme, sec in (("snow_preview.mp4", 24), ("fog_preview.mp4", 18)):

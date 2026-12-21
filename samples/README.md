@@ -133,3 +133,44 @@ To make a new scene, copy `yard_plate.py`: it is about 100 lines of "build props
 - The kitchen floor grain is stretched along the boards and reads a little streaky up close.
 - The barn's door gap shows only a thin warm slit; the lantern does most of the warm work.
 - The stove looks pale in its stand-alone render because its own amber light hits bare metal; it is correct in the kitchen.
+
+
+---
+
+# Pack 3: the traveller ("the man from Taured") in 3D
+
+Built from the kit's cast design (`taured_story_and_cast.zip`: `CAST.md`, `palette.ts`, the cast sheet): dark fedora with a pinched
+crown, short dark beard and moustache, taupe suit, white shirt, red tie, brown briefcase with silver clasps, maroon passport. His
+colours come straight from `palette.ts`; nothing on him is amber.
+
+| File (`out/traveller/`) | What it is |
+|---|---|
+| `traveller_hero.png` (1024x1536) | full body, 3/4 view, warm lamp key and cold moon rim, transparent with a contact shadow |
+| `traveller_front / threeq / side / back.png` (800x1200) | turnaround in a cold studio (the suit reads greyer than the taupe under warm light) |
+| `traveller_face_<calm, smile, puzzled, shocked, insistent, uneasy>.png` (900x900) | head and shoulders, the six expressions the cast sheet uses |
+| `compare_2d_vs_3d.jpg`, `expressions_sheet.jpg` | the 2D sheet next to the 3D turnaround; all six expressions |
+
+What is modelled (not textured on): a face built from displaced geometry (brow ridge, nose, cheekbones, chin, ears), eyes with an iris,
+a glassy cornea and upper and lower lids, about 4,000 beard / 1,300 moustache / brow and scalp blades, lips and an open-mouth patch;
+a felt fedora with a centre crease, front pinches, snapped brim and a grosgrain band with a bow; a jacket loft with an open V front,
+notched lapels, buttons and pockets; shirt collar, a silk striped tie; sleeves and trousers with folds; hands with fingers and a thumb;
+dress shoes; a leather briefcase with stitching, clasps and handle; a passport with a foil crest and lettering.
+Materials: skin with subsurface scattering, pores, blush and beard shadow; twill wool; fur felt; cotton weave; silk; leather.
+
+```bash
+bpyenv/bin/python render_traveller.py out/traveller hero 1024 1536 128
+bpyenv/bin/python render_traveller.py out/traveller turn 800 1200 96
+EXPR=calm,shocked bpyenv/bin/python render_traveller.py out/traveller faces 900 900 96     # any subset of expressions
+```
+In code: `lib/tp_traveller.py` (`build_traveller(expr=..., with_case=True, with_passport=True)` returns an `Asset`; `EXPR` holds the
+expression parameters), `lib/tp_char.py` (smooth limbs, open-front garment loft, hands, shoes: reusable for the officer, guards and
+detective). Total render time for everything: about 35 minutes on 4 cores.
+
+## Pack 3 honest limits
+
+- It is a **stylised, slightly toy-like** figure, not a sculpted human: procedural modelling gets proportions, materials and
+  hair right but not the subtle anatomy a sculptor would (the legs are long and straight, the shoulders square, hands are simple).
+- The face is soft and a bit clay-like; expressions read (smile, shock, frown, puzzled tilt) but are broad, not subtle acting.
+- Fixed pose (offering the passport, case in the other hand). New poses mean editing the arm points in `build_traveller`;
+  there is no rig, so this is not yet usable for walking animation.
+- The 3D version is a *different look* from the flat cast sheet: it would not sit in a flat toon scene without a matching toon shader.
