@@ -71,3 +71,65 @@ Layout: `lib/tp_lib.py` (palette, wear / cavity / snow-on-ledge shaders, glass, 
 - The pines are one of four instanced shapes; the far trees are in fog on purpose.
 - The lantern's bloom is added in post (`lantern_post.py`), so it is part of the PNG frames, not a live effect.
 - The window room is an emissive card plus a light, not a modelled interior.
+
+
+---
+
+# Pack 2: props and environments for general use
+
+Same quality bar, same palette, same library (`lib/`). Everything is a **builder function**: build, `place()`, render. The
+props render as transparent PNGs (1024 px, soft contact shadow in the alpha); the same builders also assemble the environment
+plates, so nothing in a plate is a one-off.
+
+| Asset | Builder (`lib/tp_props2.py`) | What it is |
+|---|---|---|
+| Farmhouse table + stool | `table_stool` | plank top with gaps and pegs, turned legs, stretchers, drawer with knob, three-legged stool |
+| Barrel, crates, sack, bucket | `barrel_group` | staved, bulged barrels with rusty hoops; slatted crates; slumped burlap sack with tie; chipped enamel bucket |
+| Chopping block, axe, firewood | `chop_axe` | rough block with gouges, S-curved axe handle and wedge-edged steel head, stacked logs with growth rings |
+| Stone well | `well` | 75 individual stones, shingled roof, windlass with coiled rope, bucket |
+| Fence and gate | `fence_gate` | hewn posts, rails, braced gate with strap hinges and latch |
+| Hay bales | `hay_bales` | about 11,000 individual blades, twine, loose hay |
+| Candle, key, newspaper, matches | `candle_desk` | lit candle with melted top and drips, iron key, crumpled newsprint with type; works on a plank board or on any table (`with_board=False`) |
+| Boulders, stump, dry grass | `rocks_stump` | faceted boulders with moss and snow, broken stump with root flare, grass clumps |
+| Barn facade | `barn_wall` | board-and-batten wall, braced double door ajar with warm light inside, loft hatch with hoist and rope, eave snow, icicles, lantern bracket |
+| Cast-iron stove | `stove` | glowing firebox slits, rings, pot, chimney pipe |
+
+Every prop takes `snow=0..1` (snow settles on up-facing surfaces; indoors leave it at 0). Files: `out/props/<name>.png` and
+`<name>_snow.png` (well, fence, rocks, storage, chop, barn).
+
+Environment plates (1080x1920) in `out/`:
+- `yard_plate.png`: barnyard at night, built only from props: barn, well, fence, storage group, hay, chopping block, boulders, a
+  lantern on the barn bracket, boot prints to the door, pines behind.
+- `kitchen_plate.png`: plank floor, plaster walls, beams, moonlit window, door ajar to the cold yard, stove, the table with
+  candle / key / newspaper, hanging lantern, key hook, shelf, storage group. Warm (stove, candle, lantern) against cold (moon, open door).
+
+`out/contact_sheet_pack2.jpg` shows all of it.
+
+```bash
+bpyenv/bin/python render_props.py out/props 1024 96 well fence:snow barn     # any subset; name:snow for a snowy variant
+python3 props_post.py out/props                                              # trim empty margins (run once)
+bpyenv/bin/python yard_plate.py    out/yard_plate.png    1080 1920 128      # about 35 min on 4 cores
+bpyenv/bin/python kitchen_plate.py out/kitchen_plate.png 1080 1920 256      # about 60 min (interior light needs the samples)
+```
+
+To make a new scene, copy `yard_plate.py`: it is about 100 lines of "build props, place them, add a moon and a camera".
+
+## New lessons from this pack
+
+- **Coplanar boards go black.** Two boards sharing a plane (rails meeting at a post, a brace flush with its rails) z-fight and the
+  cavity shader turns the overlap solid black. Offset them (alternate sides, or a few millimetres).
+- **A dip below the surface under it vanishes.** The newspaper's crumple dipped under the tabletop and the planks showed through as
+  black patches. Keep the base height above the noise amplitude.
+- **Axis swaps must be rotations, not mirrors.** Swapping z and x to lay a log on its side flipped its normals and rendered it
+  black. Use `(x, z) -> (z, -x)`.
+- **A light inside the shot must be hidden from the camera** (`visible_camera = False`) or it blows out the window it shines through.
+- **Look at the full-size crop, then at the composition**: three of the plates needed a re-frame or a stronger accent light
+  (the lantern was a speck until its power was raised) after a first render that was technically correct.
+
+## Pack 2 known limits
+
+- The roof snow on the well is a flat slab and reads as an oval; snow on the fence is subtle. Props are lit by one cold key, so a
+  prop dropped into a warm scene needs its own warm light.
+- The kitchen floor grain is stretched along the boards and reads a little streaky up close.
+- The barn's door gap shows only a thin warm slit; the lantern does most of the warm work.
+- The stove looks pale in its stand-alone render because its own amber light hits bare metal; it is correct in the kitchen.

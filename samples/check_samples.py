@@ -76,6 +76,28 @@ video(os.path.join(root, "lantern", "preview.mp4"), 4.5)
 print("plates")
 image(os.path.join(root, "door_window_plate.png"), (1080, 1920), min_mean=15.0)
 image(os.path.join(root, "snow_trail_plate.png"), (1080, 1920), min_mean=15.0)
+print("environment plates (pack 2)")
+image(os.path.join(root, "kitchen_plate.png"), (1080, 1920), min_mean=12.0)
+image(os.path.join(root, "yard_plate.png"), (1080, 1920), min_mean=15.0)
+print("props (transparent, 1024 px renders, trimmed)")
+PROPS = ["table", "storage", "chop", "well", "fence", "hay", "candle", "rocks", "barn", "stove",
+         "well_snow", "fence_snow", "rocks_snow", "storage_snow", "chop_snow", "barn_snow"]
+for nme in PROPS:
+    path = os.path.join(root, "props", nme + ".png")
+    if not os.path.exists(path):
+        bad("missing " + path)
+        continue
+    im = Image.open(path)
+    a = np.asarray(im.convert("RGBA")).astype(np.float32)
+    solid = (a[..., 3] > 200).mean()
+    if im.mode != "RGBA" or a[..., 3].min() > 5:
+        bad("%s has no transparency" % nme)
+    elif solid < 0.02:
+        bad("%s is nearly empty (%.1f%% solid)" % (nme, 100 * solid))
+    elif a[..., :3][a[..., 3] > 200].std() < 6.0:
+        bad("%s has no detail" % nme)
+    else:
+        ok("%s %s solid=%.0f%%" % (nme, im.size, 100 * solid))
 print("fx loops")
 report(os.path.join(root, "fx", "loop_report.txt"))
 for nme, sec in (("snow_preview.mp4", 24), ("fog_preview.mp4", 18)):

@@ -271,7 +271,7 @@ def painted_metal(name, paint="#1B2A44", wear=0.6, rust=0.4, snow=0.0, rough=0.5
 
 
 def weathered_wood(name, base=PAL["timberOut"], dark=PAL["timberOutShade"], axis="z", snow=0.0, wear=0.6,
-                   scale=1.0, moss=0.0, plank_w=0.0, plank_x0=0.0):
+                   scale=1.0, moss=0.0, plank_w=0.0, plank_x0=0.0, obj_tint=0.0):
     """Silver-grey weathered timber: stretched grain, cracks, knots, worn edges, dirt in cavities, optional snow."""
     m = mat_new(name)
     nt = NT(m)
@@ -290,6 +290,10 @@ def weathered_wood(name, base=PAL["timberOut"], dark=PAL["timberOutShade"], axis
         wn = nt.node("ShaderNodeTexWhiteNoise", noise_dimensions="1D")
         nt.link(pid, wn.inputs["W"])
         col = nt.mul_col(col, nt.mix(wn.outputs["Value"], hexc("#8FA0B8"), hexc("#B5A590")), 1.0)
+    if obj_tint:                                        # every object using this material gets its own tone
+        oi = nt.node("ShaderNodeObjectInfo")
+        lo, hi = 1.0 - obj_tint, 1.0 + obj_tint
+        col = nt.mul_col(col, nt.mix(oi.outputs["Random"], (lo, lo, lo), (hi, hi, hi)), 1.0)
     # cracks along the grain
     crack_v = nt.mapping(obj, tuple(s * 9.0 * scale for s in sc))
     cr = nt.voronoi(1.0, "DISTANCE_TO_EDGE", "Distance", vec=nt.mapping(crack_v, (1, 1, 1)), rand=1.0)
