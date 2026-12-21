@@ -30,7 +30,7 @@ const Film: React.FC<{caps?: boolean}> = ({caps = true}) => {
 
 const Thumb: React.FC<{v: boolean}> = ({v}) => {
   const {width, height} = useVideoConfig();
-  THUMB.cam = v ? {pos: [0.7, 2.4, 3.3], look: [-0.1, 1.75, -1.9], fov: 50} : {pos: [0.4, 1.9, 3.6], look: [-1.1, 0.9, -1.9], fov: 48};
+  THUMB.cam = v ? {pos: [0.6, 2.2, 3.4], look: [-0.15, 1.55, -1.9], fov: 63} : {pos: [0.4, 1.9, 3.6], look: [-1.1, 0.9, -1.9], fov: 48};
   const F = "'Archivo Black', Impact, sans-serif";
   const st = (px: number) => ({WebkitTextStroke: `${px}px #1E1A33`, paintOrder: 'stroke fill' as const});
   return (
@@ -39,7 +39,7 @@ const Thumb: React.FC<{v: boolean}> = ({v}) => {
         <Scene t={27.0} />
       </ThreeCanvas>
       {v ? (
-        <div style={{position: 'absolute', left: 70, top: 440, width: 860, fontFamily: F, color: '#fff', lineHeight: 0.95, ...st(14), textShadow: '0 10px 0 rgba(30,26,51,0.9)'}}>
+        <div style={{position: 'absolute', left: 60, top: 450, width: 880, fontFamily: F, color: '#fff', lineHeight: 0.95, ...st(14), textShadow: '0 10px 0 rgba(30,26,51,0.9)'}}>
           <div style={{fontSize: 84, whiteSpace: 'nowrap'}}>HOW TO WAKE UP</div><div style={{fontSize: 230, color: '#FFC933', marginTop: 6}}>5 AM</div>
         </div>
       ) : (
