@@ -6,6 +6,7 @@ Head-local coordinates: origin at the head centre, +X to the character's left, -
 """
 import math
 
+import os
 import numpy as np
 
 import bpy
@@ -40,17 +41,20 @@ FEATURES = [
     ((0.0315, -0.0905, 0.0225), (0.017, 0.008, 0.0045), 0.0040, True), # upper-lid fold
     ((0.0315, -0.088, -0.0075), (0.017, 0.010, 0.0045), 0.0030, True), # lower-lid bag
     ((0.036, -0.088, -0.020), (0.016, 0.010, 0.008), -0.0020, True),   # infra-orbital hollow
-    ((0.0, -0.1005, -0.004), (0.0062, 0.012, 0.022), 0.0132, False),   # nose bridge (long, narrow)
-    ((0.0, -0.1150, -0.037), (0.0098, 0.0098, 0.0088), 0.0110, False),  # nose tip
-    ((0.0155, -0.1045, -0.037), (0.0075, 0.009, 0.0085), 0.0066, True),  # alae
-    ((0.0085, -0.1090, -0.0475), (0.0042, 0.0050, 0.0034), -0.0062, True),  # nostril pits
-    ((0.0, -0.1040, -0.0545), (0.0040, 0.008, 0.006), -0.0020, False),   # philtrum groove
-    ((0.0205, -0.1000, -0.040), (0.0035, 0.007, 0.012), -0.0030, True),  # alar crease
+    ((0.0, -0.1005, -0.004), (0.0070, 0.012, 0.024), 0.0125, False),   # nose bridge (long, narrow)
+    ((0.0, -0.1000, -0.040), (0.0105, 0.0140, 0.0100), 0.0230, False),  # nose tip
+    ((0.0165, -0.0970, -0.040), (0.0080, 0.012, 0.0090), 0.0120, True),  # alae
+    ((0.0094, -0.0990, -0.0510), (0.0046, 0.0100, 0.0042), -0.0150, True),  # nostril openings
+    ((0.0, -0.0990, -0.0500), (0.0042, 0.0100, 0.0060), 0.0080, False),     # columella
+    ((0.0200, -0.1050, -0.0455), (0.0050, 0.0070, 0.0050), 0.0034, True),   # alar rim
+    ((0.0, -0.1040, -0.0555), (0.0036, 0.008, 0.007), -0.0034, False),   # philtrum groove
+    ((0.0052, -0.1040, -0.0555), (0.0026, 0.007, 0.007), 0.0020, True),   # philtrum columns
+    ((0.0222, -0.1000, -0.040), (0.0030, 0.007, 0.012), -0.0048, True),  # alar crease (deeper)
     ((0.031, -0.0925, -0.056), (0.0060, 0.012, 0.020), -0.0035, True),   # nasolabial fold
     ((0.050, -0.076, -0.040), (0.022, 0.022, 0.022), 0.0060, True),      # malar fat (cheek)
     ((0.060, -0.066, -0.008), (0.016, 0.018, 0.014), 0.0062, True),      # cheekbone
     ((0.052, -0.072, -0.052), (0.016, 0.020, 0.020), -0.0042, True),     # hollow under the cheekbone
-    ((0.0, -0.1015, -0.0605), (0.0160, 0.010, 0.006), 0.0040, False),    # upper-lip pad
+    ((0.0, -0.1015, -0.0605), (0.0160, 0.010, 0.006), 0.0065, False),    # upper-lip pad
     ((0.0, -0.0985, -0.0835), (0.0160, 0.008, 0.005), -0.0035, False),   # mentolabial dip
     ((0.0, -0.095, -0.1010), (0.0190, 0.014, 0.012), 0.0098, False),     # chin (square)
     ((0.066, -0.020, -0.088), (0.020, 0.030, 0.020), 0.0058, True),      # jaw angle (angular)
@@ -124,8 +128,17 @@ def build_head_arrays(ex):
     for sx in (-1, 1):
         d2 = ((x - sx * 0.0085) / 0.0048) ** 2 + ((Pt[:, 2] + 0.0475) / 0.0038) ** 2
         tint[:, 2] = np.maximum(tint[:, 2], np.exp(-d2) * 0.95 * front)
+    tint2 = np.zeros((len(Pt), 4))
+    for sx in (-1, 1):
+        socket = np.exp(-(((x - sx * 0.0335) / 0.019) ** 2 + ((z - 0.008) / 0.015) ** 2))
+        bag = np.exp(-(((x - sx * 0.034) / 0.017) ** 2 + ((z + 0.011) / 0.0065) ** 2))
+        tint2[:, 0] = np.maximum(tint2[:, 0], np.clip(socket * 0.75 + bag * 0.65, 0, 1) * front)
+        nasal = np.exp(-(((np.abs(x) - 0.0175) / 0.0075) ** 2 + ((z + 0.040) / 0.013) ** 2)) * (x * sx > 0)
+        tint2[:, 1] = np.maximum(tint2[:, 1], nasal * front)
+        fold = np.exp(-(((x - sx * 0.031) / 0.0045) ** 2 + ((z + 0.056) / 0.020) ** 2))
+        tint2[:, 2] = np.maximum(tint2[:, 2], fold * front)
     Pf = Pt + Nrm * disp[:, None]
-    return bm, Pf, tint, Nrm
+    return bm, Pf, (tint, tint2), Nrm
 
 
 # --------------------------------------------------------------------------- materials
@@ -140,6 +153,10 @@ def skin_mat_v2(name="TravSkin2", base="#E8C4A0", face=True):
     sep = nt.node("ShaderNodeSeparateColor")
     nt.link(at.outputs["Color"], sep.inputs["Color"])
     lid, lip, dark = sep.outputs["Red"], sep.outputs["Green"], sep.outputs["Blue"]
+    at2 = nt.node("ShaderNodeAttribute", attribute_name="tint2")
+    sep2 = nt.node("ShaderNodeSeparateColor")
+    nt.link(at2.outputs["Color"], sep2.inputs["Color"])
+    sock, nasal, fold = sep2.outputs["Red"], sep2.outputs["Green"], sep2.outputs["Blue"]
     skin = nt.mix(nt.rng(nt.noise(35.0, 4.0, 0.5, vec=o), 0.3, 0.7, 0.0, 1.0), hexc(base, 0.62), hexc(base, 0.74))
     col = skin
     if face:
@@ -155,6 +172,11 @@ def skin_mat_v2(name="TravSkin2", base="#E8C4A0", face=True):
         shade = nt.math("MULTIPLY", nt.rng(Z, -0.012, -0.045, 0.0, 0.8), nt.rng(Y, 0.03, -0.02, 0.0, 1.0))      # beard growth under the skin
         shade = nt.math("MULTIPLY", shade, nt.rng(nt.noise(260.0, 3.0, 0.6, vec=o), 0.35, 0.65, 0.55, 1.0))
         col = nt.mix(shade, col, hexc("#6A584B"))
+        col = nt.mix(nt.math("MULTIPLY", sock, 0.62), col, hexc("#6E4D52"))                   # deep, slightly blue eye sockets and bags
+        col = nt.mix(nt.math("MULTIPLY", nasal, 0.55), col, hexc("#B8665C"))                  # flushed nostril surround
+        col = nt.mix(nt.math("MULTIPLY", fold, 0.30), col, hexc("#7A5148"))                   # nasolabial fold shadow
+        ear = nt.math("MULTIPLY", nt.rng(nt.math("ABSOLUTE", X), 0.070, 0.082, 0.0, 1.0), 0.55)
+        col = nt.mix(ear, col, hexc("#C5705F"))                                               # warm, red ears and head sides
         col = nt.mix(nt.math("MULTIPLY", lid, 0.55), col, hexc("#B4635A"))
         col = nt.mix(nt.math("MULTIPLY", lip, 0.85), col, hexc("#B26A62"))
         col = nt.mix(dark, col, hexc("#2B0F10"))
@@ -188,9 +210,16 @@ def eye_mats_v2():
     front = nt.rng(Y, -0.2 * R, -0.5 * R, 0.0, 1.0)
     limbal = nt.math("MULTIPLY", nt.rng(r, 0.50, 0.44, 0.0, 1.0), front)
     iris_m = nt.math("MULTIPLY", nt.rng(r, 0.47, 0.43, 0.0, 1.0), front)
-    ang = nt.noise(28.0, 3.0, 0.5, vec=nt.mapping(o, (1.0, 0.0, 1.0)))
-    iris = nt.mix(nt.rng(r, 0.10, 0.45, 0.0, 1.0), hexc("#8B6038"), hexc("#3A2412"))
-    iris = nt.mix(nt.rng(ang, 0.3, 0.7, 0.0, 0.55), iris, hexc("#B38A55"))
+    theta = nt.math("ARCTAN2", X, Z)
+    fib_vec = nt.node("ShaderNodeCombineXYZ")
+    nt.link(nt.math("MULTIPLY", theta, 5.0), fib_vec.inputs["X"])
+    nt.link(nt.math("MULTIPLY", r, 3.0), fib_vec.inputs["Y"])
+    fibres = nt.noise(14.0, 4.0, 0.6, vec=fib_vec.outputs["Vector"])
+    crypts = nt.rng(nt.noise(34.0, 3.0, 0.5, vec=nt.mapping(o, (1.0, 0.0, 1.0))), 0.55, 0.75, 0.0, 0.6)
+    iris = nt.mix(nt.rng(r, 0.10, 0.46, 0.0, 1.0), hexc("#9A6B3C"), hexc("#35200F"))
+    iris = nt.mix(nt.rng(fibres, 0.35, 0.7, 0.0, 0.7), iris, hexc("#C79A5C"))
+    iris = nt.mix(crypts, iris, hexc("#2A180B"))
+    iris = nt.mix(nt.rng(r, 0.24, 0.17, 0.0, 0.6), iris, hexc("#B88F55"))               # collarette ring near the pupil
     pupil = nt.math("MULTIPLY", nt.rng(r, 0.205, 0.17, 0.0, 1.0), front)
     veins = nt.rng(nt.noise(55.0, 4.0, 0.6, vec=o), 0.55, 0.75, 0.0, 0.22)
     sclera = nt.mix(veins, hexc("#EEE7DF"), hexc("#CF9A92"))
@@ -242,11 +271,13 @@ def blades(rg, idx, Pf, Nrm, per, length, width, down=0.6, out=0.05, curl=0.003,
 
 def build_face(a, rig, ex, rg, mats):
     """Create all face parts under `rig`. Returns (head_object, Pf, Nrm). mats: dict with skin, beard, brow, scalp."""
-    bm, Pf, tint, Nrm = build_head_arrays(ex)
+    bm, Pf, (tint, tint2), Nrm = build_head_arrays(ex)
     lay = bm.verts.layers.float_color.new("tint")
+    lay2 = bm.verts.layers.float_color.new("tint2")
     for i, v in enumerate(bm.verts):
         v.co = Vector(Pf[i])
         v[lay] = (float(tint[i, 0]), float(tint[i, 1]), float(tint[i, 2]), 1.0)
+        v[lay2] = (float(tint2[i, 0]), float(tint2[i, 1]), float(tint2[i, 2]), 1.0)
     ob = obj_from_bm("%s_head" % a.name, bm, mats["skin"], smooth=True, parent=None)
     ob.parent = rig
     ob.matrix_parent_inverse = Matrix.Identity(4)
@@ -322,10 +353,11 @@ def build_face(a, rig, ex, rg, mats):
     dens *= 1 - ((ax_ < MOUTH_W + 0.004) & (z > MOUTH_Z - 0.010) & (z < MOUTH_Z + 0.011) & (y < -0.07))        # mouth window
     dens *= 1 - ((ax_ < 0.026) & (z > -0.052) & (y < -0.07))
     dens = dens * (((z > -0.125) & (y < 0.035)) | (side_burn > 0))
-    idx = pick(Pf, Nrm, dens > 0.02, rg, keep=0.22, prob=np.clip(dens, 0, 1))
+    NOB = os.environ.get("NOBEARD") == "1"
+    idx = pick(Pf, Nrm, (dens > 0.02) & (not NOB), rg, keep=0.22, prob=np.clip(dens, 0, 1))
     arr = blades(rg, idx, Pf, Nrm, 3, (0.004, 0.010), (0.0012, 0.0017), down=0.65, out=0.04, curl=0.0025)
     strand_obj("beard", arr, mats["beard"])
-    mus = (ax_ < 0.040) & (z > MOUTH_Z + 0.0092) & (z < MOUTH_Z + 0.0215) & (y < -0.078)
+    mus = (ax_ < 0.040) & (z > MOUTH_Z + 0.0125) & (z < MOUTH_Z + 0.0225) & (y < -0.078) & (not NOB)
     idx = pick(Pf, Nrm, mus, rg, keep=0.9)
     arr = blades(rg, idx, Pf, Nrm, 5, (0.009, 0.019), (0.0014, 0.0020), down=0.5, out=0.1, curl=0.002, tangent=False,
                  dirfn=lambda base, nr, d: np.stack([np.sign(base[:, 0] + 1e-6) * np.clip(np.abs(base[:, 0]) / 0.018, 0, 1) * 0.8, np.full(len(d), -0.30), np.full(len(d), -0.55)], 1) + nr * 0.25)

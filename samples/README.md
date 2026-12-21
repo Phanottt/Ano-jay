@@ -191,3 +191,6 @@ detective). Total render time for everything: about 35 minutes on 4 cores.
 - **Not delivered**: a nude anatomy study (`render_traveller.py ... nude`) was tried and dropped. The torso came out as a smooth
   tube with a boxy pelvis and no readable muscle definition, so it is experimental code only. The reference sculpt itself was not
   imported (not available here, and it is someone else's model); only its proportions were used.
+
+### Pack 3, round 4: face from the reference head
+Nose rebuilt with real projection (tip beyond the bridge), nostril openings, columella, alar creases, philtrum columns; eye-socket / under-eye / nasolabial shading via a second vertex-colour layer; red-flushed ears; iris with radial fibres and limbal ring; upper lip no longer hidden by the moustache. `NOBEARD=1 NOHAT=1` renders a clean-shaven head for comparison. Still a procedural, stylised-realistic face, not a scan; the store model itself was not used or copied.
