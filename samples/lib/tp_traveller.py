@@ -301,9 +301,13 @@ def hair_mat(name, color, rough=0.55):
 
 
 # --------------------------------------------------------------------------- section helpers
-JACKET = [(0.78, 0.185, 0.115), (0.90, 0.190, 0.120), (1.05, 0.172, 0.108), (1.20, 0.195, 0.118), (1.32, 0.215, 0.121),
-          (1.42, 0.232, 0.108), (1.465, 0.150, 0.085), (1.49, 0.075, 0.070)]
-SHIRT = [(1.00, 0.160, 0.098), (1.20, 0.183, 0.108), (1.32, 0.201, 0.110), (1.42, 0.215, 0.100), (1.465, 0.135, 0.078), (1.495, 0.066, 0.064)]
+import tp_body as B
+_EASE = [(0.020, 0.014), (0.020, 0.014), (0.018, 0.014), (0.018, 0.013), (0.022, 0.016), (0.024, 0.016), (0.030, 0.020),
+         (0.044, 0.026), (0.028, 0.014), (0.006, 0.004)]
+# the jacket is cut from the body (V taper, deltoids, chest) plus ease; hem row added below the hip
+JACKET = [(0.78, B.BODY_SECS[0][1] + 0.020, B.BODY_SECS[0][2] + 0.014)] + \
+         [(z, hw + ew, hd + ed) for (z, hw, hd, _x, _y), (ew, ed) in zip(B.BODY_SECS, _EASE)]
+SHIRT = [(z, hw + 0.007, hd + 0.006) for (z, hw, hd, _x, _y) in B.BODY_SECS if z >= 1.0][:-1] + [(1.495, 0.066, 0.064)]
 
 
 def sec(secs, z):
@@ -331,12 +335,14 @@ def _solid(ob, t, sub=0):
 
 
 # --------------------------------------------------------------------------- the build
-def build_traveller(expr="calm", pose="offer", seed=1, with_case=True, with_passport=True, hat=True):
+def build_traveller(expr="calm", pose="offer", seed=1, with_case=True, with_passport=True, hat=True, nude=False):
     rg = np.random.default_rng(seed)
     rng = random.Random(seed)
     ex = EXPR[expr]
     a = P.Asset("traveller")
     skin = skin_mat()
+    import tp_face as _F
+    body_skin = _F.skin_mat_v2("TravSkinBody", face=False)
     felt = felt_mat()
     wool = wool_mat("SuitWool", C["suit"], C["suit_shade"], 300.0, 0.6)
     pants = wool_mat("TrouserWool", C["trousers"], "#4A433B", 260.0, 0.4)
@@ -457,8 +463,9 @@ def build_traveller(expr="calm", pose="offer", seed=1, with_case=True, with_pass
 
     # ---- neck, collar, shirt, tie
     bm = bmesh.new()
-    limb(bm, [(0, 0.016, 1.43), (0, 0.020, 1.50)], [0.051, 0.049], segs=24, steps=3)
-    a.add("neck", bm, skin)
+    limb(bm, [(0, 0.014, 1.40), (0, 0.018, 1.47), (0, 0.022, 1.55)], [0.066, 0.058, 0.052], segs=32, steps=6)
+    nk = a.add("neck", bm, body_skin)
+    nk.modifiers.new("sub", "SUBSURF").levels = 1
     bm = bmesh.new()
     garment(bm, [(1.435, 0.060, 0.058, 0, 0.012), (1.50, 0.058, 0.056, 0, 0.014)], lambda z: 0.40, segs=40)
     collar = a.add("collar", bm, shirt_m)
@@ -546,10 +553,11 @@ def build_traveller(expr="calm", pose="offer", seed=1, with_case=True, with_pass
         limb(bmc, [cuff - d * 0.012, cuff + d * 0.022], [radii[-1] * 0.93, radii[-1] * 0.9], segs=24, steps=2)
         a.add("cuff%d" % side, bmc, shirt_m)
     # character's LEFT (+X) carries the briefcase; RIGHT (-X) offers the passport
-    L_sh, L_el, L_wr = (0.228, 0.0, 1.405), (0.300, 0.012, 1.135), (0.300, -0.018, 0.895)
-    R_sh, R_el, R_wr = (-0.228, 0.0, 1.405), (-0.318, -0.135, 1.195), (-0.215, -0.370, 1.225)
-    sleeve(1, [L_sh, L_el, L_wr], [0.068, 0.056, 0.047], 0.05)
-    sleeve(-1, [R_sh, R_el, R_wr], [0.068, 0.056, 0.047], 0.05)
+    Lp, Lr = B.POSE["L_arm"]
+    Rp, Rr = B.POSE["R_arm"]
+    L_wr, R_wr, R_el = Lp[-1], Rp[-1], Rp[-2]
+    sleeve(1, Lp, [r + 0.014 for r in Lr], 0.05)
+    sleeve(-1, Rp, [r + 0.014 for r in Rr], 0.05)
     bm = bmesh.new()
     for s_ in (-1, 1):
         res = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=0.062)
@@ -558,19 +566,19 @@ def build_traveller(expr="calm", pose="offer", seed=1, with_case=True, with_pass
     a.add("shoulders", bm, wool)
     hb = bmesh.new()
     hand(hb, (L_wr[0], L_wr[1], L_wr[2] - 0.012), (0, 0.04, -1), (-1, 0, 0), side_sign=1.0, curls=(92, 98, 96, 92), thumb=(18, 24))
-    hobj = a.add("hand_L", hb, skin)
+    hobj = a.add("hand_L", hb, body_skin)
     hobj.modifiers.new("sub", "SUBSURF").levels = 1
     fwd = (Vector(R_wr) - Vector(R_el)).normalized()
     hb = bmesh.new()
     hand(hb, (Vector(R_wr) + fwd * 0.012), fwd, (0, 0, 1), side_sign=-1.0, curls=(46, 52, 48, 44), thumb=(14, 20))
-    hobj = a.add("hand_R", hb, skin)
+    hobj = a.add("hand_R", hb, body_skin)
     hobj.modifiers.new("sub", "SUBSURF").levels = 1
 
     # ---- trousers, shoes
     for s_ in (-1, 1):
         bm = bmesh.new()
-        limb(bm, [(s_ * 0.095, 0.0, 0.915), (s_ * 0.101, -0.012 * (1 if s_ > 0 else 0.4), 0.50), (s_ * 0.100, 0.004, 0.118)],
-             [0.093, 0.074, 0.061], segs=28, steps=12, wrinkle=0.045, wr_range=(0.1, 0.95), seed=3 + s_)
+        lp, lr = B.leg_points(s_)
+        limb(bm, lp, [r + 0.013 for r in lr], segs=28, steps=10, wrinkle=0.045, wr_range=(0.1, 0.95), seed=3 + s_)
         leg = a.add("leg%d" % s_, bm, pants)
         _solid(leg, 0.004)
         leg.modifiers.new("sub", "SUBSURF").levels = 1
@@ -653,6 +661,14 @@ def build_traveller(expr="calm", pose="offer", seed=1, with_case=True, with_pass
             lx, ly, lz = v.co.x, v.co.z, v.co.y
             v.co = Vector((pc.x + lx * ca_ - ly * sa_, pc.y - 0.0046 + lx * sa_ + ly * ca_, pc.z - 0.008 + lz))
         a.add("crest", bm, silver)
+    if nude:                                                  # anatomy study: no clothes, no props, full body
+        gone = ("jacket", "lapels", "jacket_collar", "buttons", "pockets", "shoulders", "shirt", "tie", "tie_knot", "collar", "collar_wings")
+        for ob in list(a.objs):
+            tail = ob.name.split("_", 1)[-1]
+            if tail in gone or tail.startswith(("sleeve", "cuff", "leg", "hem", "shoe", "sole", "case", "handle", "passport", "crest", "neck")):
+                a.objs.remove(ob)
+                bpy.data.objects.remove(ob)
+        B.build_nude(a, body_skin)
     if not hat:
         for ob in list(a.objs):
             if ob.name.rsplit("_", 1)[-1] in ("crown", "brim", "band", "bow"):

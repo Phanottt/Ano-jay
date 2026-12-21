@@ -16,7 +16,7 @@ from mathutils.kdtree import KDTree
 from tp_lib import PAL, hexc, NT, principled, mat_new, glass_mat, obj_from_bm, tube_curve, empty, box_bm
 import tp_props2 as P
 
-RX, RY, RZ = 0.079, 0.100, 0.108          # head ellipsoid half-sizes
+RX, RY, RZ = 0.077, 0.100, 0.114          # head ellipsoid half-sizes
 EYE_R = 0.0118                             # eyeball radius (iris diameter = 0.49 of the eye)
 EYE_X, EYE_Z, EYE_Y = 0.0315, 0.010, -0.0795
 MOUTH_Z, MOUTH_W = -0.0655, 0.0245
@@ -33,26 +33,27 @@ def gauss(Pt, c, s, amp):
 
 # (centre, sigma, amplitude, mirrored) -> radial displacement of the skin
 FEATURES = [
-    ((0.034, -0.086, 0.028), (0.022, 0.014, 0.008), 0.0060, True),     # brow ridge
+    ((0.034, -0.086, 0.027), (0.024, 0.014, 0.008), 0.0078, True),     # brow ridge (strong, straight)
     ((0.0, -0.089, 0.026), (0.012, 0.010, 0.008), 0.0030, False),      # glabella
     ((0.0, -0.088, 0.070), (0.050, 0.030, 0.035), 0.0035, False),      # forehead
-    ((0.0, -0.094, 0.014), (0.010, 0.010, 0.008), -0.0030, False),     # nasion dip between the eyes
+    ((0.0, -0.094, 0.014), (0.010, 0.010, 0.008), -0.0040, False),     # nasion dip between the eyes
     ((0.0315, -0.0905, 0.0225), (0.017, 0.008, 0.0045), 0.0040, True), # upper-lid fold
     ((0.0315, -0.088, -0.0075), (0.017, 0.010, 0.0045), 0.0030, True), # lower-lid bag
     ((0.036, -0.088, -0.020), (0.016, 0.010, 0.008), -0.0020, True),   # infra-orbital hollow
-    ((0.0, -0.1005, -0.002), (0.0066, 0.012, 0.020), 0.0118, False),   # nose bridge
-    ((0.0, -0.1140, -0.034), (0.0098, 0.0098, 0.0088), 0.0108, False),  # nose tip
+    ((0.0, -0.1005, -0.004), (0.0062, 0.012, 0.022), 0.0132, False),   # nose bridge (long, narrow)
+    ((0.0, -0.1150, -0.037), (0.0098, 0.0098, 0.0088), 0.0110, False),  # nose tip
     ((0.0155, -0.1045, -0.037), (0.0075, 0.009, 0.0085), 0.0066, True),  # alae
     ((0.0085, -0.1090, -0.0475), (0.0042, 0.0050, 0.0034), -0.0062, True),  # nostril pits
     ((0.0, -0.1040, -0.0545), (0.0040, 0.008, 0.006), -0.0020, False),   # philtrum groove
     ((0.0205, -0.1000, -0.040), (0.0035, 0.007, 0.012), -0.0030, True),  # alar crease
     ((0.031, -0.0925, -0.056), (0.0060, 0.012, 0.020), -0.0035, True),   # nasolabial fold
     ((0.050, -0.076, -0.040), (0.022, 0.022, 0.022), 0.0060, True),      # malar fat (cheek)
-    ((0.060, -0.066, -0.008), (0.016, 0.018, 0.014), 0.0050, True),      # cheekbone
+    ((0.060, -0.066, -0.008), (0.016, 0.018, 0.014), 0.0062, True),      # cheekbone
+    ((0.052, -0.072, -0.052), (0.016, 0.020, 0.020), -0.0042, True),     # hollow under the cheekbone
     ((0.0, -0.1015, -0.0605), (0.0160, 0.010, 0.006), 0.0040, False),    # upper-lip pad
     ((0.0, -0.0985, -0.0835), (0.0160, 0.008, 0.005), -0.0035, False),   # mentolabial dip
-    ((0.0, -0.095, -0.1010), (0.0170, 0.014, 0.012), 0.0105, False),     # chin
-    ((0.066, -0.020, -0.085), (0.018, 0.030, 0.018), 0.0040, True),      # jaw angle
+    ((0.0, -0.095, -0.1010), (0.0190, 0.014, 0.012), 0.0098, False),     # chin (square)
+    ((0.066, -0.020, -0.088), (0.020, 0.030, 0.020), 0.0058, True),      # jaw angle (angular)
     ((0.074, -0.030, 0.030), (0.012, 0.040, 0.030), -0.0035, True),      # temples
 ]
 
@@ -85,7 +86,7 @@ def build_head_arrays(ex):
         uin, uout = -0.0140, 0.0150
         um = (u - 0.5 * (uin + uout)) / (0.5 * (uout - uin))
         shape = np.clip(1 - um ** 2, 0, 1) ** 0.75
-        ht = 0.0070 * (1 - 1.55 * ex["up"]) + 0.0012
+        ht = 0.0064 * (1 - 1.55 * ex["up"]) + 0.0010
         hb = 0.0042 * (1 - 1.4 * ex["lo"]) + 0.0006
         zt = EYE_Z + ht * shape + 0.0014 * np.clip(um, 0, 1)
         zb = EYE_Z - hb * shape + 0.0008 * np.clip(um, 0, 1)
@@ -99,8 +100,8 @@ def build_head_arrays(ex):
     edge = 1 - sstep(0.80, 1.0, ax)
     zm = MOUTH_Z + 0.0062 * sm * ax ** 2 - 0.0004 * (1 - ax ** 2)
     zm_low = zm - op * 0.0150 * np.sqrt(np.clip(1 - ax ** 2, 0, 1))
-    up_h = 0.0058 * np.clip(1 - ax ** 2, 0, 1) ** 0.55 + 0.0014 * np.exp(-(x / 0.0055) ** 2)
-    lo_h = 0.0082 * np.clip(1 - ax ** 2, 0, 1) ** 0.60
+    up_h = 0.0050 * np.clip(1 - ax ** 2, 0, 1) ** 0.55 + 0.0014 * np.exp(-(x / 0.0055) ** 2)
+    lo_h = 0.0086 * np.clip(1 - ax ** 2, 0, 1) ** 0.60
     fu = np.clip((z - zm) / np.maximum(up_h, 1e-6), 0, 1)
     fl = np.clip((zm_low - z) / np.maximum(lo_h, 1e-6), 0, 1)
     in_up = inx & (z > zm) & (z < zm + up_h) & front
@@ -128,7 +129,7 @@ def build_head_arrays(ex):
 
 
 # --------------------------------------------------------------------------- materials
-def skin_mat_v2(name="TravSkin2", base="#E8C4A0"):
+def skin_mat_v2(name="TravSkin2", base="#E8C4A0", face=True):
     m = mat_new(name)
     nt = NT(m)
     o = nt.coords("Object")
@@ -140,21 +141,23 @@ def skin_mat_v2(name="TravSkin2", base="#E8C4A0"):
     nt.link(at.outputs["Color"], sep.inputs["Color"])
     lid, lip, dark = sep.outputs["Red"], sep.outputs["Green"], sep.outputs["Blue"]
     skin = nt.mix(nt.rng(nt.noise(35.0, 4.0, 0.5, vec=o), 0.3, 0.7, 0.0, 1.0), hexc(base, 0.62), hexc(base, 0.74))
-    # warm flush on cheeks, nose, ears; cooler, yellower forehead
-    cheek = nt.math("MULTIPLY", nt.rng(nt.math("ABSOLUTE", X), 0.030, 0.062, 0.0, 1.0), nt.rng(Z, -0.065, -0.015, 0.0, 1.0))
-    cheek = nt.math("MULTIPLY", cheek, nt.rng(Y, -0.02, -0.08, 0.0, 1.0))
-    col = nt.mix(nt.math("MULTIPLY", cheek, 0.32), skin, hexc("#C97B6B"))
-    nose = nt.math("MULTIPLY", nt.rng(Z, -0.018, -0.040, 0.0, 1.0), nt.rng(nt.math("ABSOLUTE", X), 0.025, 0.0, 0.0, 1.0))
-    col = nt.mix(nt.math("MULTIPLY", nose, 0.30), col, hexc("#D88378"))
-    eyes = nt.math("MULTIPLY", nt.rng(nt.math("ABSOLUTE", nt.math("SUBTRACT", nt.math("ABSOLUTE", X), 0.0315)), 0.022, 0.006, 0.0, 1.0),
-                   nt.rng(nt.math("ABSOLUTE", nt.math("SUBTRACT", Z, 0.004)), 0.020, 0.006, 0.0, 1.0))
-    col = nt.mix(nt.math("MULTIPLY", eyes, 0.18), col, hexc("#8B6A66"))                      # slightly darker, bluer eye sockets
-    shade = nt.math("MULTIPLY", nt.rng(Z, -0.012, -0.045, 0.0, 0.8), nt.rng(Y, 0.03, -0.02, 0.0, 1.0))      # beard growth under the skin
-    shade = nt.math("MULTIPLY", shade, nt.rng(nt.noise(260.0, 3.0, 0.6, vec=o), 0.35, 0.65, 0.55, 1.0))
-    col = nt.mix(shade, col, hexc("#6A584B"))
-    col = nt.mix(nt.math("MULTIPLY", lid, 0.55), col, hexc("#B4635A"))
-    col = nt.mix(nt.math("MULTIPLY", lip, 0.85), col, hexc("#B26A62"))
-    col = nt.mix(dark, col, hexc("#2B0F10"))
+    col = skin
+    if face:
+        # warm flush on cheeks, nose, ears; cooler, yellower forehead
+        cheek = nt.math("MULTIPLY", nt.rng(nt.math("ABSOLUTE", X), 0.030, 0.062, 0.0, 1.0), nt.rng(Z, -0.065, -0.015, 0.0, 1.0))
+        cheek = nt.math("MULTIPLY", cheek, nt.rng(Y, -0.02, -0.08, 0.0, 1.0))
+        col = nt.mix(nt.math("MULTIPLY", cheek, 0.32), skin, hexc("#C97B6B"))
+        nose = nt.math("MULTIPLY", nt.rng(Z, -0.018, -0.040, 0.0, 1.0), nt.rng(nt.math("ABSOLUTE", X), 0.025, 0.0, 0.0, 1.0))
+        col = nt.mix(nt.math("MULTIPLY", nose, 0.30), col, hexc("#D88378"))
+        eyes = nt.math("MULTIPLY", nt.rng(nt.math("ABSOLUTE", nt.math("SUBTRACT", nt.math("ABSOLUTE", X), 0.0315)), 0.022, 0.006, 0.0, 1.0),
+                       nt.rng(nt.math("ABSOLUTE", nt.math("SUBTRACT", Z, 0.004)), 0.020, 0.006, 0.0, 1.0))
+        col = nt.mix(nt.math("MULTIPLY", eyes, 0.18), col, hexc("#8B6A66"))                      # slightly darker, bluer eye sockets
+        shade = nt.math("MULTIPLY", nt.rng(Z, -0.012, -0.045, 0.0, 0.8), nt.rng(Y, 0.03, -0.02, 0.0, 1.0))      # beard growth under the skin
+        shade = nt.math("MULTIPLY", shade, nt.rng(nt.noise(260.0, 3.0, 0.6, vec=o), 0.35, 0.65, 0.55, 1.0))
+        col = nt.mix(shade, col, hexc("#6A584B"))
+        col = nt.mix(nt.math("MULTIPLY", lid, 0.55), col, hexc("#B4635A"))
+        col = nt.mix(nt.math("MULTIPLY", lip, 0.85), col, hexc("#B26A62"))
+        col = nt.mix(dark, col, hexc("#2B0F10"))
     cav = nt.cavity(0.012, 10)
     col = nt.mul_col(col, nt.mix(nt.math("MULTIPLY", cav, 0.9), (1, 1, 1), hexc("#8A4A40")), 1.0)
     pores = nt.voronoi(1100.0, "F1", "Distance", vec=o)
@@ -288,7 +291,7 @@ def build_face(a, rig, ex, rg, mats):
         uin, uout = -0.0140, 0.0150
         um = (u - 0.5 * (uin + uout)) / (0.5 * (uout - uin))
         shape = np.clip(1 - um ** 2, 0, 1) ** 0.75
-        ht = 0.0070 * (1 - 1.55 * ex["up"]) + 0.0012
+        ht = 0.0064 * (1 - 1.55 * ex["up"]) + 0.0010
         zt = EYE_Z + ht * shape + 0.0014 * np.clip(um, 0, 1)
         sd_edge = np.abs(z - zt)
         near = (y < -0.075) & (sd_edge < 0.0011) & (um > -0.8) & (um < 1.02) & (np.abs(x) > 0.012)
@@ -303,7 +306,7 @@ def build_face(a, rig, ex, rg, mats):
     for side in (-1, 1):
         ax_ = np.abs(x)
         u = (ax_ - 0.008) / 0.056
-        zb = 0.034 + 0.008 * np.sin(np.pi * np.clip(u, 0, 1)) + ex["bh"] + ex["bi"] * (1 - u) + (ex["ba"] if side > 0 else -ex["ba"] * 0.4) - 0.007 * u * u
+        zb = 0.031 + 0.007 * np.sin(np.pi * np.clip(u, 0, 1)) + ex["bh"] + ex["bi"] * (1 - u) + (ex["ba"] if side > 0 else -ex["ba"] * 0.4) - 0.007 * u * u
         band = (x * side > 0) & (ax_ > 0.008) & (ax_ < 0.064) & (y < -0.07) & (np.abs(z - zb) < 0.0036 * (1.25 - 0.8 * np.clip(u, 0, 1)))
         idx = np.where(band)[0]
         arr = blades(rg, idx, Pf, Nrm, 2, (0.009, 0.017), (0.0021, 0.0030), down=0.0, out=0.35, curl=0.0015, tangent=False,
@@ -339,14 +342,14 @@ def build_face(a, rig, ex, rg, mats):
         yaw = math.radians(14) * sgn
         for v in r["verts"]:
             d = v.co.copy()
-            p = Vector((d.x * 0.0095, d.y * 0.0215, d.z * 0.0320))
+            p = Vector((d.x * 0.0105, d.y * 0.0235, d.z * 0.0360))
             outward = d.x * sgn
             if outward > 0.25:
                 hollow = math.exp(-(((d.y * 0.9) ** 2) + ((d.z + 0.1) ** 2)) * 3.0)
                 rim = math.exp(-((math.hypot(d.y * 1.0, d.z * 0.85) - 0.82) / 0.12) ** 2)
                 p.x += sgn * (-0.0050 * hollow + 0.0022 * rim)
             c_, s_ = math.cos(yaw), math.sin(yaw)
-            v.co = Vector((sgn * 0.0765 + p.x * c_ - p.y * s_, 0.006 + p.x * s_ + p.y * c_, -0.012 + p.z))
+            v.co = Vector((sgn * 0.0765 + p.x * c_ - p.y * s_, 0.004 + p.x * s_ + p.y * c_, -0.010 + p.z))
         e = obj_from_bm("%s_ear%d" % (a.name, sgn), b, mats["skin"], smooth=True, parent=None)
         e.parent = rig
         e.matrix_parent_inverse = Matrix.Identity(4)

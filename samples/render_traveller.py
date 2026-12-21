@@ -27,7 +27,7 @@ def studio(expr, az_deg, face=False, warm=True, name="x", w=W, h=H):
     new_scene()
     setup_render(w, h, SPP, transparent=True, exposure=0.10 if not face else -0.55)
     night_world(stars=False, strength=0.5, top="#16243F", horizon="#2B4577")
-    man = T.build_traveller(expr=expr, hat=(os.environ.get("NOHAT") != "1"))
+    man = T.build_traveller(expr=expr, hat=(os.environ.get("NOHAT") != "1"), nude=(os.environ.get("NUDE") == "1"))
     man.place((0, 0, 0))
     az = math.radians(az_deg)
     if face:
@@ -72,6 +72,11 @@ if mode == "hero":
 elif mode == "turn":
     for nm, az in (("front", 0), ("threeq", 34), ("side", 90), ("back", 180)):
         studio("calm", az, warm=False, name="traveller_%s" % nm, w=800, h=1200)
+elif mode == "nude":
+    os.environ["NUDE"] = "1"
+    os.environ["NOHAT"] = "1"
+    for nm, az in (("front", 0), ("threeq", 34), ("side", 90), ("back", 180)):
+        studio("calm", az, warm=False, name="body_%s" % nm, w=800, h=1200)
 elif mode == "faces":
     for ex in (os.environ.get("EXPR", "calm,smile,puzzled,shocked,insistent,uneasy")).split(","):
         studio(ex, 20, face=True, warm=True, name="traveller_face_%s" % ex, w=900, h=900)

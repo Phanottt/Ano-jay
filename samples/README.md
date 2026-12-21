@@ -178,3 +178,16 @@ detective). Total render time for everything: about 35 minutes on 4 cores.
 - Fixed pose (offering the passport, case in the other hand). New poses mean editing the arm points in `build_traveller`;
   there is no rig, so this is not yet usable for walking animation.
 - The 3D version is a *different look* from the flat cast sheet: it would not sit in a flat toon scene without a matching toon shader.
+
+
+## Pack 3, round 3: built against reference images (a realistic male head, and a rotating athletic male body)
+
+- **Head**: proportions taken from the reference head: longer face, strong straight brow ridge low over heavy-lidded eyes, long narrow
+  nose bridge, hollow under the cheekbones, angular jaw and square chin, thinner upper / fuller lower lip, larger ears, thicker neck.
+  Still stylised: it does **not** reach the reference's scan-level skin, eye-socket shading, crisp nostrils and lips.
+- **Body** (`lib/tp_body.py`): the suit is now cut from a body table built to the reference's athletic shape: broad deltoids, a
+  pronounced trapezius slope into the neck, a strong V taper (waist about half the shoulder width), thicker arms, thighs and calves.
+  Jacket, shirt, sleeves and trousers are the body's sections plus ease, so the build shows through the suit.
+- **Not delivered**: a nude anatomy study (`render_traveller.py ... nude`) was tried and dropped. The torso came out as a smooth
+  tube with a boxy pelvis and no readable muscle definition, so it is experimental code only. The reference sculpt itself was not
+  imported (not available here, and it is someone else's model); only its proportions were used.
