@@ -1,0 +1,85 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;background:#0d1117;overflow:hidden;font-family:monospace}
+canvas{display:block}
+</style></head><body><canvas id="c" width="1280" height="720"></canvas>
+<script src="node_modules/ammo.js/ammo.js"></script>
+<script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),W=1280,H=720;
+window.__done=false;
+(function(Ammo){
+  const cfg=new Ammo.btDefaultCollisionConfiguration();
+  const world=new Ammo.btDiscreteDynamicsWorld(new Ammo.btCollisionDispatcher(cfg),new Ammo.btDbvtBroadphase(),new Ammo.btSequentialImpulseConstraintSolver(),cfg);
+  world.setGravity(new Ammo.btVector3(0,-20,0));
+  const tr=new Ammo.btTransform();
+  function addBody(shape,mass,x,y,z){
+    const t=new Ammo.btTransform();t.setIdentity();t.setOrigin(new Ammo.btVector3(x,y,z));
+    const ms=new Ammo.btDefaultMotionState(t),li=new Ammo.btVector3(0,0,0);
+    if(mass>0)shape.calculateLocalInertia(mass,li);
+    const b=new Ammo.btRigidBody(new Ammo.btRigidBodyConstructionInfo(mass,ms,shape,li));
+    b.setFriction(0.4);b.setRestitution(0.2);world.addRigidBody(b);return b;
+  }
+  const S=10; // half-size of arena
+  addBody(new Ammo.btBoxShape(new Ammo.btVector3(S,1,S)),0,0,-1,0);
+  [[S+1,0],[-S-1,0]].forEach(p=>addBody(new Ammo.btBoxShape(new Ammo.btVector3(1,200,S)),0,p[0],100,p[1]));
+  [[0,S+1],[0,-S-1]].forEach(p=>addBody(new Ammo.btBoxShape(new Ammo.btVector3(S,200,1)),0,p[0],100,p[1]));
+  const sphere=new Ammo.btSphereShape(0.5);
+  const bodies=[];
+  let spawnPerFrame=2,ms60=null,ms30=null,stopped=false,frame=0,hist=[],fpsHist=[],lastT=performance.now(),stoppedAt=0;
+  const hues=[];
+  function spawn(n){for(let i=0;i<n;i++){
+    const b=addBody(sphere,1,(Math.random()*2-1)*(S-1),20+Math.random()*30,(Math.random()*2-1)*(S-1));
+    bodies.push(b);hues.push(Math.random()*360);}}
+  function proj(x,y,z){ // camera looking at arena from front/above
+    const cy=Math.cos(0.75),sy=Math.sin(0.75),ca=0.5,sa=0.866;
+    const X=x*ca-z*sa, Z=x*sa+z*ca;
+    const Y=y*cy-Z*sy, D=y*sy+Z*cy+40;
+    const f=1050/(D+30);
+    return [W/2+X*f, H*0.62-Y*f, f, D];
+  }
+  function draw(info){
+    ctx.fillStyle='#0d1117';ctx.fillRect(0,0,W,H);
+    // arena floor
+    ctx.strokeStyle='#30363d';ctx.lineWidth=2;ctx.fillStyle='#161b22';
+    ctx.beginPath();[[-S,-S],[S,-S],[S,S],[-S,S]].forEach((p,i)=>{const q=proj(p[0],0,p[1]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);});ctx.closePath();ctx.fill();ctx.stroke();
+    const pts=[];
+    for(let i=0;i<bodies.length;i++){
+      bodies[i].getMotionState().getWorldTransform(tr);const o=tr.getOrigin();
+      const p=proj(o.x(),o.y(),o.z());pts.push([p[0],p[1],p[2],p[3],hues[i]]);
+    }
+    pts.sort((a,b)=>b[3]-a[3]);
+    for(const p of pts){const r=Math.max(1.5,0.5*p[2]);
+      ctx.fillStyle='hsl('+p[4]+',70%,'+(45+Math.min(15,(60-p[3])*0.0))+'%)';
+      ctx.beginPath();ctx.arc(p[0],p[1],r,0,6.283);ctx.fill();}
+    // HUD
+    ctx.fillStyle='rgba(13,17,23,.85)';ctx.fillRect(16,16,430,190);ctx.strokeStyle='#30363d';ctx.strokeRect(16,16,430,190);
+    ctx.fillStyle='#58a6ff';ctx.font='bold 22px monospace';ctx.fillText('ammo.js  max-capacity stress test',30,46);
+    ctx.fillStyle='#e6edf3';ctx.font='20px monospace';
+    ctx.fillText('rigid bodies : '+bodies.length,30,80);
+    ctx.fillText('physics step : '+info.step.toFixed(1)+' ms',30,108);
+    ctx.fillText('frame rate   : '+info.fps.toFixed(0)+' fps',30,136);
+    ctx.fillStyle=ms60?'#3fb950':'#8b949e';ctx.fillText('60 fps budget : '+(ms60?ms60+' bodies':'...'),30,164);
+    ctx.fillStyle=ms30?'#d29922':'#8b949e';ctx.fillText('30 fps budget : '+(ms30?ms30+' bodies':'...'),30,190);
+    if(stopped){ctx.fillStyle='rgba(13,17,23,.8)';ctx.fillRect(W/2-330,H-120,660,90);
+      ctx.fillStyle='#f85149';ctx.font='bold 30px monospace';ctx.textAlign='center';
+      ctx.fillText('MAX CAPACITY: ~'+ms30+' bodies @ 30 fps',W/2,H-72);
+      ctx.fillStyle='#e6edf3';ctx.font='18px monospace';ctx.fillText('(single thread, wasm/asm.js, sphere bodies)',W/2,H-42);ctx.textAlign='left';}
+  }
+  function loop(){
+    const t0=performance.now();
+    if(!stopped){spawn(spawnPerFrame);if(frame%30==0&&frame>0)spawnPerFrame=Math.min(40,Math.ceil(spawnPerFrame*1.25));}
+    const s0=performance.now();world.stepSimulation(1/60,2,1/60);
+    const step=performance.now()-s0;
+    hist.push(step);if(hist.length>20)hist.shift();
+    const avg=hist.reduce((a,b)=>a+b,0)/hist.length;
+    const now=performance.now();fpsHist.push(1000/(now-lastT));lastT=now;if(fpsHist.length>20)fpsHist.shift();
+    const fps=fpsHist.reduce((a,b)=>a+b,0)/fpsHist.length;
+    frame++;
+    if(!ms60&&hist.length==20&&avg>16.7)ms60=bodies.length;
+    if(!ms30&&hist.length==20&&avg>33.3){ms30=bodies.length;stopped=true;stoppedAt=frame;}
+    draw({step:avg,fps});
+    if(stopped&&frame-stoppedAt>150){window.__done=true;return;}
+    requestAnimationFrame(loop);
+  }
+  loop();
+})(window.Ammo);
+</script></body></html>
