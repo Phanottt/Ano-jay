@@ -1,0 +1,6 @@
+node_modules
+out
+final
+.venv
+data/vo_elevenlabs.mp3
+public/*.wav
