@@ -4,11 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
 import { loadAmmo, World, HitLog, Recorder, writeJson, qmul, qrot, quat, rng } from './lib/world.mjs';
-import { makeDeck, makeRopes, footDist, footMid, cellAt, Z0, Z1, SNAP, HOLD, FOOT, deckPose, arrive, sag, swing, WAVE_V, hop, releaseAt, deckY } from '../src/shared/deck.js';
+import { makeDeck, makeRopes, footDist, footMid, cellAt, Z0, Z1, SNAP, HOLD, FOOT, deckPose, arrive, sag, swing, WAVE_V, hop, releaseAt, deckY, flung, SMASH } from '../src/shared/deck.js';
 import { cableY, CABLE_X, TOWER_Z, PANEL } from '../src/scene/bridge.js';
 import { traffic, HALFLEN } from '../src/scene/traffic.js';
 import { titanAt, roughen, SCALE, REST } from '../src/scene/titan.js';
-import { CONTACT } from '../src/film/timeline.js';
+import { CONTACT, camera } from '../src/film/timeline.js';
 import { WATER } from '../src/shared/water.js';
 const arg = Object.fromEntries(process.argv.slice(2).map((a) => a.split('='))), num = (k, d) => (arg[k] !== undefined ? +arg[k] : d), ROOT = path.resolve(import.meta.dirname, '..');
 const A = await loadAmmo(), w = new World(A, { iterations: num('it', 30) }), R = rng(num('seed', 3)), T = num('T', 28);
@@ -52,11 +52,14 @@ for (const c of list) {
 // until the road under it lets go, a car stays on it and only hops: driven by hand, then handed to the simulation
 const mul = (a, b) => qmul(a, b);
 list.forEach((c, i) => {
+  if (c.flung) { c.kin = true; c.under = false; c.free = 99; c.body.setCollisionFlags(c.body.getCollisionFlags() | 2); c.body.getBroadphaseProxy().set_m_collisionFilterMask(0); c.motion = c.body.getMotionState(); return; }
   if (c.under) return; c.i = i; c.free = Math.min(...[-0.75, 0, 0.75].map((k) => releaseAt(c.x, c.b + k * c.hl, 0.5))); if (c.free < CONTACT + 0.3) return;
   c.far = c.b < footMid[1] - 6; if (c.hero2) c.free = 99;
   c.kin = true; c.body.setCollisionFlags(c.body.getCollisionFlags() | 2); c.motion = c.body.getMotionState();
 });
+const AIM = (() => { const e = camera(SMASH).eye; return [e[0] - 0.1, e[1] + 1.15, e[2] - 0.5]; })();      // where the middle of the thrown car is as it reaches our eyes
 function carPose(c, t) {
+  if (c.flung) { const f = flung([c.x, COM, c.b], t, AIM); return { p: f.p, q: mul(f.q, c.q0), squash: 0 }; }
   const h = hop(c.i, c.x, c.b, t), e = 0.8 * c.hl, H = (dx, dz) => deckY(c.x + dx, c.b + dz, t), f = c.back ? 1 : -1; let z = c.b + h.dz, y = (H(0, e) + H(0, -e)) / 2 + h.y, x = c.x + h.dx;
   const pitch = h.pitch + Math.atan((H(0, f * e) - H(0, -f * e)) / (2 * e)), lean = Math.atan((H(-0.8 * f, 0) - H(0.8 * f, 0)) / 1.6);   // all four wheels on the road, however it lies
   if (c.far && t > 23.85) z += 2.4 * (t - 23.85) ** 2;                               // the far cars slide in

@@ -14,22 +14,30 @@ export function releaseAt(x, z, r = 0.5) {
   if (z < footMid[1]) return 24.20 + Math.max(0, -64 - z) * 0.008 + 0.2 * r;                      // far side
   if (x > 4.2 && z > -16) return 28.4;                                                            // the right side holds: its broken edge is what we see as we fall
   if (z < -7) return 24.50 + Math.min(1, Math.max(0, (z + 25) / 18)) * 0.55 + 0.06 * r;        // the deck ahead, coming towards us
-  return x > 4.2 ? 28.4 : 26.0 + 0.05 * r;                                                       // our own section
+  return 40;                                                                                     // our own section lurches (see lurch) but never lets go: we land on it
 }
 // ---- how the deck moves while it still hangs together: the ripple from the blow, then a sag and a twist towards the hole
 export const WAVE_V = 110; const ez = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, h1 = (x, z) => { const q = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return q - Math.floor(q); };
 export const arrive = (x, z) => CONTACT + Math.max(0, Math.hypot(x - footMid[0], z - footMid[1]) - 6) / WAVE_V;
 export function ripple(x, z, t) { const s = t - arrive(x, z); if (s <= 0) return 0; const d = (arrive(x, z) - CONTACT) * WAVE_V; return 0.36 * Math.exp(-d / 32) * Math.sin(s * 20) * (1 - Math.exp(-s * 18)) * Math.exp(-s * 2.8) * Math.min(1, Math.max(0, (z - Z1) / 20), Math.max(0, (Z0 - z) / 12)); }
 export function sag(x, z, t) { if (t < 22.7) return 0; const S = 0.3 * ez(22.7, 23.05, t) + 0.8 * ez(23.05, 23.8, t) + 3.4 * ez(23.6, 24.5, t) + 1.4 * ez(24.5, 26, t), u = z > footMid[1] ? Math.max(0, (1 - z) / 22) : Math.max(0, (z + 104) / 32); return -S * Math.min(u * u, 1.6) * (z > footMid[1] ? 1 : 1.6) * (1 + (0.75 * x) / 11); }
+// our own section gives way at its front end at 26 s, drops against its last hangers and hangs there, tilted into the gap
+export const GIVE = 26.02; export function lurch(z, t) { const s = t - GIVE; if (s <= 0) return 0; const f = s < 0.36 ? (s / 0.36) ** 2 : 1 + 0.13 * Math.exp(-(s - 0.36) * 4) * Math.sin((s - 0.36) * 17); return -1.75 * f * Math.min(1.3, Math.max(0, (Z0 - z) / 20)); }
 export const CRACK_V = 22, crackAt = (x, z) => CONTACT + 0.05 + Math.max(0, footDist(x, z) - 1) / CRACK_V;
 export function deckPose(c, t) { // where a piece that has not let go yet is: [position, quaternion], or null at rest
-  const [x, y, z] = c.c; if (t < CONTACT || (t < arrive(x, z) && t < 22.7)) return null; const H = (a, b) => ripple(a, b, t) + sag(a, b, t), e = 1.2, k = ez(0, 0.12, t - crackAt(x, z)), j = (n) => (h1(x + n, z - n) - 0.5) * k, gx = (H(x + e, z) - H(x - e, z)) / (2 * e) + j(1) * 0.022, gz = (H(x, z + e) - H(x, z - e)) / (2 * e) + j(2) * 0.022, q = [-gz / 2, 0, gx / 2, 1], L = Math.hypot(...q);
+  const [x, y, z] = c.c; if (t < CONTACT || (t < arrive(x, z) && t < 22.7)) return null; const own = c.t > 28, H = (a, b) => ripple(a, b, t) + sag(a, b, t) + (own ? lurch(b, t) : 0), e = 1.2, k = ez(0, 0.12, t - crackAt(x, z)), j = (n) => (h1(x + n, z - n) - 0.5) * k, gx = (H(x + e, z) - H(x - e, z)) / (2 * e) + j(1) * 0.022, gz = (H(x, z + e) - H(x, z - e)) / (2 * e) + j(2) * 0.022, q = [-gz / 2, 0, gx / 2, 1], L = Math.hypot(...q);
   return [[x, y + H(x, z) + j(3) * 0.07, z], q.map((v) => v / L)];
 }
 // the main cables still held near us, set swinging by the blow: sideways and up-and-down
 export function swing(s, z, t) { const e = t - CONTACT - 0.2; if (e <= 0) return [0, 0]; const k = (Math.max(0, 70 - z) / 83) ** 1.5, a = Math.min(1, e * 3); return [s * 0.55 * k * a * Math.sin(3.3 * e) * Math.exp(-0.32 * e), 0.30 * k * a * Math.sin(7 * e) * Math.exp(-0.7 * e)]; }
 // the road under a point that has not let go: ripple and sag together
-export const deckY = (x, z, t) => ripple(x, z, t) + sag(x, z, t);
+export const deckY = (x, z, t) => ripple(x, z, t) + sag(x, z, t) + (z > -16 ? lurch(z, t) : 0);
+// One car close to the foot is thrown up by the blow and comes down on us at SMASH, five seconds later. Free flight, nothing else.
+export const SMASH = 27.72, FLUNG = { t0: 22.43 /* just after CONTACT, which is not loaded yet when this line runs */, turn: 3 * Math.PI - 0.75, axis: [0.86, 0.12, 0.49] };
+export function flung(c, t, end) { // c: [x, y, z] of its middle on the road. end: where its middle is as it hits us
+  const T = SMASH - FLUNG.t0, s = Math.max(0, t - FLUNG.t0), a = (FLUNG.turn * s) / T, v = [(end[0] - c[0]) / T, (end[1] - c[1]) / T + 4.905 * T, (end[2] - c[2]) / T], L = Math.hypot(...FLUNG.axis), n = Math.sin(a / 2) / L;
+  return { p: [c[0] + v[0] * s, c[1] + v[1] * s - 4.905 * s * s, c[2] + v[2] * s], q: [FLUNG.axis[0] * n, FLUNG.axis[1] * n, FLUNG.axis[2] * n, Math.cos(a / 2)] };
+}
 // A car's own short hop as the ripple reaches it: each end leaves the road on its own clock, then the springs take the landing.
 // i: the car's number. Returns height, pitch (nose up +), roll, sideways and forward slide, heading, spring squash (+ down).
 export function hop(i, x, z, t) {

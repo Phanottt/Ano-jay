@@ -1,8 +1,9 @@
 // The one clock: everything is keyed in seconds, so fps is a single setting.
-export const FPS = 60, SECONDS = 28, WIDTH = 1920, HEIGHT = 1080, SHUTTER = 0.5, CONTACT = 22.4;
+// The film starts LEAD seconds before second 0 of the scene clock, so nothing after the opening had to be re-keyed. SECONDS is the length of the film.
+export const FPS = 60, LEAD = 3, SECONDS = 32, WIDTH = 1920, HEIGHT = 1080, SHUTTER = 0.5, CONTACT = 22.4;
 export const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 import { keyed } from '../scene/titan.js';
-import { ripple } from '../shared/deck.js';
+import { ripple, deckY, SMASH } from '../shared/deck.js';
 // eye x y z, yaw (right +), pitch (up +), roll: read off the reference
 import { drive, carEye, steps, OUT } from './car.js';
 export { drive };
@@ -12,13 +13,14 @@ const CAM = [
   [7.85, [-1.55, 1.23, 4.4, 40, -7, 0]], [8.3, [-0.98, 1.20, 4.38, 80, -5, 4]], [8.6, [-0.50, 1.07, 4.30, 72, -15, 9]], [8.95, [-0.06, 1.14, 3.85, 44, -13, 6]], [9.4, [0.04, 1.55, 1.7, 12, -7, 1]], [10.1, [0, 1.7, 0, 0, -3, 0]],
   [11.2, [0, 1.7, 0, -36, -1, 0], { stop: 1 }], [11.7, [0, 1.7, 0, -36, -1, 0], { stop: 1 }], [12.9, [0, 1.7, 0, -1, 0, 0]], [13.5, [0, 1.7, 0, -2, 0, 0]], [15.5, [0, 1.7, 0, 0, 0, 0]],
   [18, [0, 1.7, 0, 22, 12, -1]], [19, [0, 1.7, 0, 20.5, 12.5, -1]], [20, [0, 1.7, 0, 17, 14.5, -0.8]], [20.8, [0, 1.7, 0, 13, 20, -0.4]], [21.5, [0, 1.7, 0, 9.5, 24, 0]], [21.75, [0, 1.7, 0, 8.2, 24, 0]], [22.4, [0, 1.7, 0, 0.6, 8, 0]], [22.8, [0, 1.7, 0, 0, 6, 0]], [23.5, [0, 1.7, 0, 0, 6, 0]], [24.8, [0, 1.7, 0, 0, 3.5, 0]], [25.9, [0, 1.7, 0, 0.5, 2.5, 0]],
-  [26.4, [0, 1.55, 0.1, 4, 14, 7]], [27.0, [-0.9, -1.0, -2.2, 22, 18, 20]], [27.6, [-1.4, -5.6, -2.8, 28, 30, 30]], [28, [-1.7, -9.5, -3.0, 30, 34, 36]],
+  // our road drops away under us: thrown backwards on to it, we lie looking up, and see what is coming down. Heights are above the road
+  [26.14, [0.02, 1.64, 0.08, 1.5, 4, 3]], [26.42, [0.08, 1.02, 0.42, 6, 25, 10]], [26.66, [0.15, 0.27, 0.86, 9, 41, 8], { stop: 1 }], [26.80, [0.16, 0.36, 0.92, 9, 37, 5]], [26.95, [0.16, 0.27, 0.94, 8, 43, 6]], [27.30, [0.16, 0.28, 0.95, 4, 60, 3]], [27.72, [0.16, 0.30, 0.95, 1, 66, 1]], [29, [0.16, 0.30, 0.95, 1, 66, 1]],
 ];
 export const FOV = 58;
 export const inCar = (t) => t < 8.8;
 // breathing, footsteps and the blow: all low, damped swings, so nothing jitters from frame to frame
 // footsteps [second, weight]: louder each time, then the blow and our own road giving way
-export const STEPS = [[13.15, 0.30], [14.35, 0.42], [15.45, 0.52], [16.9, 0.55], [18.25, 0.62], [19.62, 0.75], [CONTACT + 0.02, 0.35], [26.02, 1.1]];
+export const STEPS = [[13.15, 0.30], [14.35, 0.42], [15.45, 0.52], [16.9, 0.55], [18.25, 0.62], [19.62, 0.75], [CONTACT + 0.02, 0.35], [26.02, 1.1], [26.66, 1.5]];
 const HIT = CONTACT + 0.373;   // HIT: the ripple reaches our feet;
 function body(t) {
   const n = (f, p) => Math.sin(t * f + p) * 0.6 + Math.sin(t * f * 1.73 + p * 2.1) * 0.4, k = ease(9.4, 10.4, t); let y = 0.012 * n(1.9, 0) * k, p = 0.20 * n(1.3, 1) * k, w = 0.24 * n(1.05, 2) * k, r = 0.16 * n(0.9, 4) * k;
@@ -31,7 +33,7 @@ function body(t) {
   return [y, p, w, r];
 }
 // from 11 s on: approved, do not touch
-function approved(t) { let [x, y, z, yaw, pitch, roll] = keyed(CAM, t); const b = body(t); y += b[0]; pitch += b[1]; yaw += b[2]; roll += b[3]; return { eye: [x, y, z], yaw, pitch, roll, fov: FOV, near: inCar(t) ? 0.08 : 0.2, focus: 9, aperture: 0.010 - 0.007 * (1 - ease(8.4, 9.2, t)) }; }
+function approved(t) { let [x, y, z, yaw, pitch, roll] = keyed(CAM, t); const b = body(t); y += b[0]; if (t > 26) y += deckY(x, z, t) * ease(26, 26.1, t); pitch += b[1]; yaw += b[2]; roll += b[3]; return { eye: [x, y, z], yaw, pitch, roll, fov: FOV, near: inCar(t) ? 0.08 : 0.2, focus: 9, aperture: 0.010 - 0.007 * (1 - ease(8.4, 9.2, t)) }; }
 const flat = (c) => [...c.eye, c.yaw, c.pitch, c.roll]; let join;
 export function camera(t) {
   if (t >= OUT) return approved(t);

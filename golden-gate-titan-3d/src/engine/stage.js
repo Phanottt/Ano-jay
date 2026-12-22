@@ -37,7 +37,7 @@ export class Stage {
     this.mCopy = fs(G.FRAG_COPY, { uTex: u(this.rtScene.texture), uDust: u(this.rtDust.texture), uDustOn: u(0), uGain: u(1) }, { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true });
     this.mDust = fs(G.FRAG_DUST, { ...this.U, uDepth: u(this.rtScene.depthTexture), uAge: u(0), uSeed: u(0), uAt: u(new THREE.Vector4()), uFogD: this.U.uFog });
     this.mBright = fs(G.FRAG_BRIGHT, { uTex: u(this.rtAcc.texture), uPx: u(new THREE.Vector2()), uExposure: u(1) }); this.mBlur = fs(G.FRAG_BLUR, { uTex: u(null), uDir: u(new THREE.Vector2()) });
-    this.mFinal = fs(G.FRAG_FINAL, { uTex: u(this.rtAcc.texture), uGlow: u(this.rtB[0].texture), uGlow2: u(this.rtB[2].texture), uExposure: u(1), uVignette: u(0), uGrain: u(0), uSeed: u(0), uFade: u(1), uContrast: u(0), uToe: u(1), uRes: this.U.uRes, uTint: u(new V3(1, 1, 1)) });
+    this.mFinal = fs(G.FRAG_FINAL, { uTex: u(this.rtAcc.texture), uGlow: u(this.rtB[0].texture), uGlow2: u(this.rtB[2].texture), uExposure: u(1), uVignette: u(0), uGrain: u(0), uSeed: u(0), uFade: u(1), uLid: u(1), uContrast: u(0), uToe: u(1), uRes: this.U.uRes, uTint: u(new V3(1, 1, 1)) });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mFinal); this.quad.frustumCulled = false; this.qScene = new THREE.Scene(); this.qScene.add(this.quad);
     const sky = this.mesh(new THREE.PlaneGeometry(2, 2), G.VERT_SKY, G.FRAG_SKY, {}, {}, { depthWrite: false }); sky.renderOrder = 4; this.scene.add(sky);
   }
@@ -100,7 +100,7 @@ export class Stage {
     }
     const B = this.rtB, blur = (a, b, sx, sy) => { this.mBlur.uniforms.uTex.value = a.texture; this.mBlur.uniforms.uDir.value.set(sx / a.width, sy / a.height); this.blit(this.mBlur, b); };
     this.mBright.uniforms.uTex.value = this.rtAcc.texture; this.mBright.uniforms.uPx.value.set(1 / this.w, 1 / this.h); this.mBright.uniforms.uExposure.value = L.exposure; this.blit(this.mBright, B[0]); blur(B[0], B[1], 1, 0); blur(B[1], B[0], 0, 1); blur(B[0], B[2], 0, 0); blur(B[2], B[3], 1.2, 0); blur(B[3], B[2], 0, 1.2);
-    const F = this.mFinal.uniforms; F.uExposure.value = L.exposure; F.uVignette.value = L.vignette; F.uGrain.value = L.grain; F.uSeed.value = seed % 97; F.uFade.value = L.fade; F.uContrast.value = L.contrast; F.uToe.value = L.toe; F.uTint.value.set(...L.tint); this.blit(this.mFinal, null); r.getContext().finish();
+    const F = this.mFinal.uniforms; F.uExposure.value = L.exposure; F.uVignette.value = L.vignette; F.uGrain.value = L.grain; F.uSeed.value = seed % 97; F.uFade.value = L.fade; F.uLid.value = L.lid ?? 1; F.uContrast.value = L.contrast; F.uToe.value = L.toe; F.uTint.value.set(...L.tint); this.blit(this.mFinal, null); r.getContext().finish();
   }
 }
 

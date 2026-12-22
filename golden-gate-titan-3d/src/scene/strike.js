@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import * as G from '../engine/glsl.js';
 import { Transforms } from '../engine/stage.js';
 import { Builder } from '../engine/assets.js';
-import { JETS, MISSILES, SPLASHES, jetAt, missileAt } from '../film/strike.js';
+import { JETS, MISSILES, SPLASHES, jetAt, missileAt, flight, hang, STATIONS } from '../film/strike.js';
 import { titanAt, wade } from './titan.js';
 import { WATER } from '../shared/water.js';
 import { CONTACT, ease } from '../film/timeline.js';
@@ -20,25 +20,26 @@ function fighter() {
     plate([[s * 1.3, 0.05, -2.6], [s * 6.4, 0.0, 2.6], [s * 6.4, 0.0, 4.2], [s * 1.3, 0.05, 4.8]], 0.13); plate([[s * 0.7, 0.18, -6.2], [s * 1.5, 0.16, -2.6], [s * 1.5, 0.16, -1.4], [s * 0.7, 0.18, -1.4]], 0.07);
     plate([[s * 1.3, 0, 5.2], [s * 3.7, -0.05, 7.6], [s * 3.7, -0.05, 8.8], [s * 1.3, 0, 8.2]], 0.09); plate([[s * 1.35, 0.5, 3.6], [s * 2.2, 3.3, 6.5], [s * 2.2, 3.3, 7.6], [s * 1.35, 0.5, 6.9]], 0.09);
     B.tube([[s * 0.72, 0, 5.6], [s * 0.72, 0, 7.6], [s * 0.72, 0, 8.6]], [0.66, 0.62, 0.48], 12); B.tube([[s * 0.72, 0, 8.45], [s * 0.72, 0, 8.5]], [0.46, 0.02], 12, 9);
-    for (const x of [3.1, 4.6]) B.tube([[s * x, -0.55, -0.6 + x * 0.6], [s * x, -0.55, -0.2 + x * 0.6], [s * x, -0.55, 3.0 + x * 0.6]], [0.02, 0.13, 0.13], 8);
+    for (const [x, , z] of STATIONS) if (x * s > 0) B.beam([x, -0.26, z - 1.0], [x, -0.26, z + 1.1], 0.10, 0.36, [1, 0, 0], 0, false);      // pylons; the missiles hang on them as bodies of their own
   }
   B.tube([[0, 0.55, -7.2], [0, 0.98, -6.0], [0, 1.08, -5.0], [0, 0.88, -3.4], [0, 0.6, -2.0]], [0.05, 0.36, 0.42, 0.36, 0.1], 12, 5);
   const g = B.build(), k = g.attributes.aInfo.array; for (let i = 0; i < k.length; i += 2) k[i] = k[i + 1] === 9 ? 2 : k[i + 1] === 5 ? 1 : k[i + 1] === 1 ? 3 : 0; return g;
 }
-function rocket() { const B = new Builder(); B.tube([[0, 0, -2.4], [0, 0, -1.9], [0, 0, 1.9]], [0.02, 0.22, 0.22], 10); for (const [x, y] of [[1, 0], [0, 1]]) B.beam([0, 0, 1.2], [0, 0, 1.9], 1.1, 0.05, [x, y, 0], 0, false); B.tube([[0, 0, 1.9], [0, 0, 1.95]], [0.2, 0.01], 10, 9); const g = B.build(), k = g.attributes.aInfo.array; for (let i = 0; i < k.length; i += 2) k[i] = k[i + 1] === 9 ? 2 : 0; return g; }
+// 3.7 m long, 18 cm thick (drawn a little thicker so that it survives the fog), four wings amidships and four fins at the tail
+function rocket() { const B = new Builder(); B.tube([[0, 0, -1.85], [0, 0, -1.6], [0, 0, -1.25], [0, 0, 1.8]], [0.01, 0.075, 0.125, 0.125], 12); for (const [x, y] of [[0.707, 0.707], [-0.707, 0.707]]) { B.beam([0, 0, -0.15], [0, 0, 0.35], 0.72, 0.025, [x, y, 0], 0, false); B.beam([0, 0, 1.42], [0, 0, 1.78], 0.80, 0.025, [x, y, 0], 0, false); } B.tube([[0, 0, 1.8], [0, 0, 1.84]], [0.105, 0.01], 12, 9); const g = B.build(), k = g.attributes.aInfo.array; for (let i = 0; i < k.length; i += 2) k[i] = 0; return g; }
 const card = () => { const B = new Builder(); B.quad([[-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0]], [0, 0, 1], [[-1, -1], [1, -1], [1, 1], [-1, 1]], [0, 0]); return B.build(); };
 
 // a point on the skin of a leg: bone, share of the way down it, on the side that faces the shooter
 function spot(m, t) { const S = titanAt(t), l = m.leg ? S.stand : S.stomp, a = l.pos[m.bone], b = l.pos[m.bone + 1], c = a.clone().lerp(b, m.down), j = jetAt(m.jet, m.t0).p, d = new THREE.Vector3(j[0], c.y, j[2]).sub(c).normalize(), R = m.bone ? 6.4 + 1.2 * (1 - m.down) : 7.6; return c.addScaledVector(d, R).toArray(); }
 
 export function strike(stage, B, tracks) {
-  const add = (o) => stage.add(o), u = (v) => ({ value: v }), jx = new Transforms(JETS.length), mx = new Transforms(MISSILES.length), px = new Transforms(MAX), FO = 160, fx = new Transforms(FO);
-  add({ geometry: fighter(), frag: G.FRAG_JET, xf: jx, instances: JETS.length, shadow: false }); add({ geometry: rocket(), frag: G.FRAG_JET, xf: mx, instances: MISSILES.length, shadow: false });
+  const add = (o) => stage.add(o), u = (v) => ({ value: v }), jx = new Transforms(JETS.length), CARRY = JETS.flatMap((_, j) => STATIONS.map((st) => [j, st])).filter(([j, st]) => !MISSILES.some((m) => m.jet === j && m.station === st)), NM = MISSILES.length, mx = new Transforms(NM + CARRY.length), px = new Transforms(MAX), FO = 160, fx = new Transforms(FO);
+  add({ geometry: fighter(), frag: G.FRAG_JET, xf: jx, instances: JETS.length, shadow: false }); add({ geometry: rocket(), frag: G.FRAG_JET, xf: mx, instances: NM + CARRY.length, shadow: false });
   const uLegA = u(new THREE.Vector4()), uLegB = u(new THREE.Vector4()), uRing = u(Array.from({ length: 6 }, () => new THREE.Vector4(0, 0, -99, 0))), sea = new Builder(), S = [0, 25, 60, 120, 240, 480, 900]; for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) sea.quad([[sx * S[i], WATER, sz * S[j]], [sx * S[i + 1], WATER, sz * S[j]], [sx * S[i + 1], WATER, sz * S[j + 1]], [sx * S[i], WATER, sz * S[j + 1]]], [0, 1, 0], [[0, 0], [0, 0], [0, 0], [0, 0]], [0, 0]);
   add({ geometry: sea.build(), frag: G.FRAG_WATER, uniforms: { uLegA, uLegB, uRing }, shadow: false, mirror: false, order: 2 });
   const flat = new Builder(); flat.quad([[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]], [0, 1, 0], [[-1, -1], [1, -1], [1, 1], [-1, 1]], [0, 0]); const foam = add({ geometry: flat.build(), frag: G.FRAG_FOAM, xf: fx, instances: FO, glass: true, shadow: false, mirror: false, order: -1 });
   const puffs = add({ geometry: card(), vert: G.VERT_PUFF, frag: G.FRAG_PUFF, xf: px, instances: MAX, glass: true, shadow: false }), uBlast = Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0));
-  const hits = MISSILES.map((m) => ({ ...m, to: spot(m, m.t1), at: jetAt(m.jet, m.t0).p }));
+  const hits = MISSILES.map((m) => ({ ...m, to: spot(m, m.t1), at: jetAt(m.jet, m.t0).p })); hits.forEach((m) => { const { P } = flight(m, m.to), n = P.length - 1; m.puffs = []; for (let k = 0, next = 0; k <= n; k++) { const q = m.t0 + (k / n) * (m.t1 - m.t0); if (q < m.lit) { next = P[k].len; continue; } while (P[k].len >= next) { m.puffs.push({ t: q, p: P[k].p.map((v, a) => v - P[k].nose[a] * 1.9) }); next += 0.85; } } });
 
   // everything big enough to see that falls into the bay in the bake
   const falls = []; for (const [track, size] of tracks) for (let k = 0; k < track.n; k++) { const s = size(k); if (s < 1) continue; for (let f = 1; f < track.times.length; f++) { const o = (f * track.n + k) * 7, q = ((f - 1) * track.n + k) * 7; if (track.d[o + 1] < WATER && track.d[q + 1] >= WATER) { falls.push({ t: track.times[f], p: [track.d[o], WATER, track.d[o + 2]], s }); break; } } }
@@ -46,15 +47,20 @@ export function strike(stage, B, tracks) {
   const spl = SPLASHES.map((s) => { const w = wade(s.t)[s.leg]; return { ...s, p: [w[0], WATER, w[1]] }; }).sort((a, b) => a.t - b.t);
 
   const P = []; let n = 0; const put = (p, size, kind, seed, col, a, heat = 0, rag = 0.5, fog = 1, stretch = 1, turn = 0) => { if (!(a > 0.003) || size <= 0 || n >= MAX) return; const q = (P[n++] ??= {}); Object.assign(q, { p, size, kind, seed, col, a, heat, rag, fog, stretch, turn }); };
-  const SMOKE = [0.50, 0.49, 0.485], SOOT = [0.20, 0.185, 0.175], SPRAY = [1.22, 1.25, 1.26], drift = (s) => [1.2 * s, 0.25 * s, 0.5 * s];
+  const TRAIL = [1.20, 1.21, 1.22], SMOKE = [0.50, 0.49, 0.485], SOOT = [0.20, 0.185, 0.175], SPRAY = [1.22, 1.25, 1.26], drift = (s) => [1.2 * s, 0.25 * s, 0.5 * s];
 
   const SURGE = [2.3, 2.35, 2.35];
   function smoke(t) {
     JETS.forEach((j, i) => { if (t < j.from || t > j.to) return; const J = jetAt(i, t), r = J.dir; for (const s of [0, 1, 2, 3]) put(J.p.map((v, k) => v - r[k] * (9 + 2.0 * s)), 1.25 - 0.22 * s, 1, i, [9, 4.2, 1.7], 0.55 - 0.10 * s, 0, 0, 0.35); put(J.p, 1.5, 1, i, [8, 1.0, 0.6], 0.7 * (((t * 2.6 + i * 0.37) % 1) < 0.12 ? 1 : 0), 0, 0, 0.4);
       for (let k = 0; k < 14; k++) { const q = t - 0.03 - k * 0.022; if (q < j.from) break; const W = jetAt(i, q); put(W.p.map((v, a) => v - W.dir[a] * 10), 0.7 + k * 0.10, 0, i * 3 + (k % 7) * 0.13, SMOKE, 0.13 * (1 - k / 14), 0, 0.5, 0.8); } });
     hits.forEach((m, i) => {
-      if (t > m.t0 && t < m.t1 + 3.2) { const step = (0.95 * (m.t1 - m.t0)) / Math.hypot(...m.to.map((v, q) => v - m.at[q])); for (let q = m.t0 + 0.05, k = 0; q < Math.min(t, m.t1); q += step, k++) { const s = t - q, p = missileAt(m, m.to, q), d = drift(s), w = 0.35 * Math.min(1, s * 2); put([p[0] + d[0] + (rnd(i, k) - 0.5) * w * 2, p[1] + d[1] + (rnd(i, k + 500) - 0.5) * w * 2, p[2] + d[2]], 0.95 + 1.75 * Math.sqrt(s), 0, rnd(i, k), SMOKE, 0.80 * Math.min(1, s * 30) * Math.exp(-s * 0.9) * (1 - ease(2.4, 3.1, s)), 0.9 * Math.exp(-s * 22), 0.25 + 0.35 * Math.min(1, s / 2), 0.34); } }
-      if (t > m.t0 && t < m.t1) { const p = missileAt(m, m.to, t), on = Math.min(1, (t - m.t0) * 14); put(p, 5.5, 1, 0, [7, 3.4, 1.3], 0.35 * on, 0, 0, 0.3); put(p, 1.3, 2, 0, [16, 9, 4.5], 0.95 * on, 0, 0, 0.3); if (t < m.t0 + 0.12) put(p, 4, 1, 0, [9, 6, 3], 0.6 * (1 - (t - m.t0) / 0.12), 0, 0, 0.3); }
+      // the trail: laid down where the motor burns, one puff to the metre. Clear and hot at the nozzle, a tight white rope behind it, then slowly torn open by its own turbulence and the wind
+      if (t > m.lit && t < m.t1 + 3.4) { const F = m.puffs, now = Math.min(t, m.t1); for (let k = 0; k < F.length; k++) { const f = F[k]; if (f.t > now) break; const s = t - f.t, d = drift(s), w = 0.10 + 0.55 * (1 - Math.exp(-s * 1.6)); put([f.p[0] + d[0] + (rnd(i, k) - 0.5) * w * 2, f.p[1] + d[1] + (rnd(i, k + 500) - 0.5) * w * 2 + 0.2 * s, f.p[2] + d[2] + (rnd(i, k + 900) - 0.5) * w], 0.42 + 1.25 * Math.sqrt(s) + 0.25 * s, 0, rnd(i, k), TRAIL, 0.82 * Math.min(1, s * 45) * Math.exp(-s * 0.75) * (1 - ease(2.4, 3.3, s)), 0.7 * Math.exp(-s * 40), 0.18 + 0.35 * Math.min(1, s / 1.6), 0.34); } }
+      if (t > m.lit && t < m.t1) { const M = missileAt(m, m.to, t), w = t - m.lit, on = Math.min(1, w * 25), fl = 0.88 + 0.12 * Math.sin(t * 190 + i * 2), back = (q) => M.p.map((v, k) => v - M.nose[k] * (1.9 + q)); // the flame: a white-hot root and a tongue behind it, longest in the first moments
+        const L = 1 + 0.8 * Math.exp(-w * 9); for (let k = 0; k < 7; k++) put(back(0.15 + k * 0.42 * L), (0.34 - 0.032 * k) * L, 1, 0, [20 - 1.8 * k, 11 - 1.35 * k, 6 - 0.85 * k], 0.95 * on * fl * (1 - k / 8.5), 0, 0, 0.25); put(back(0.4), 2.6, 1, 0, [7, 3.4, 1.4], 0.22 * on * fl, 0, 0, 0.3);
+        if (w < 0.16) { put(back(0.6), 3.0, 1, 0, [10, 7, 4], 0.55 * (1 - w / 0.16), 0, 0, 0.3); } }
+      // ignition kicks out one ball of smoke that the jet leaves behind
+      if (t > m.lit && t < m.lit + 1.6) { const s = t - m.lit, c = m.puffs[0].p; for (let k = 0; k < 9; k++) put(c.map((v, q) => v + (rnd(i + 50, k * 3 + q) - 0.5) * 3.2 * (1 - Math.exp(-s * 5)) + drift(s)[q]), 0.5 + 1.5 * Math.sqrt(s), 0, rnd(i + 50, k), TRAIL, 0.55 * Math.min(1, s * 40) * (1 - s / 1.6), 0.6 * Math.exp(-s * 25), 0.4, 0.34); }
       const s = t - m.t1; if (s < 0 || s > 5.5) return; const c = m.to, j = jetAt(m.jet, m.t0).p, o = new THREE.Vector3(j[0] - c[0], 0, j[2] - c[2]).normalize();
       if (s < 0.9) { put(c, 34, 1, 0, [9, 4.2, 1.6], 0.42 * Math.exp(-s * 7), 0, 0, 0.22); put(c, 12, 1, 0, [18, 12, 7], 0.85 * Math.exp(-s * 18), 0, 0, 0.2); }
       for (let k = 0; k < 30; k++) { const a = rnd(i, k) * 6.283, e = rnd(i, k + 40) * 2 - 0.7, v = 5 + 11 * rnd(i, k + 80), g = (1 - Math.exp(-s * 4.2)) / 4.2, x = Math.cos(a) * v, y = e * v * 0.8, z = Math.sin(a) * v, hot = k < 18, late = rnd(i, k + 120), d = drift(s);
@@ -80,8 +86,9 @@ export function strike(stage, B, tracks) {
   }
   const inv = new THREE.Vector3(), q4 = new THREE.Quaternion(), m4 = new THREE.Matrix4(), O = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), aim = (d, bank) => { m4.lookAt(O, inv.set(...d), UP); q4.setFromRotationMatrix(m4).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -bank)); return [q4.x, q4.y, q4.z, q4.w]; };
   return { uBlast, falls, update(t, eye) {
-    JETS.forEach((j, i) => { if (t < j.from || t > j.to) return jx.set(i, [0, -500, 0], [0, 0, 0, 1]); const J = jetAt(i, t); jx.set(i, J.p, aim(J.dir, J.bank)); });
-    hits.forEach((m, i) => { if (t < m.t0 || t > m.t1) return mx.set(i, [0, -500, 0], [0, 0, 0, 1]); const p = missileAt(m, m.to, t), q = missileAt(m, m.to, t + 0.004), p0 = missileAt(m, m.to, t - 0.004); mx.set(i, p, aim(q.map((v, k) => v - p0[k]), 0)); });
+    JETS.forEach((j, i) => { if (t < j.from || t > j.to) return jx.set(i, [0, -500, 0], [0, 0, 0, 1]); const J = jetAt(i, t); jx.set(i, J.p, aim(J.dir, J.bank)); }); const off = [0, -500, 0], still = [0, 0, 0, 1];
+    hits.forEach((m, i) => { const j = JETS[m.jet]; if (t < j.from || t > m.t1) return mx.set(i, off, still); const M = missileAt(m, m.to, t); mx.set(i, M.p, aim(M.nose, jetAt(m.jet, Math.min(t, m.t0)).bank)); });
+    CARRY.forEach(([k, st], i) => { const j = JETS[k]; if (t < j.from || t > j.to) return mx.set(NM + i, off, still); const J = jetAt(k, t); mx.set(NM + i, hang(J, st), aim(J.dir, J.bank)); });
     uBlast.forEach((v) => (v.w = 0)); hits.map((m) => [m, t - m.t1]).filter(([, s]) => s >= 0 && s < 1.6).sort((a, b) => a[1] - b[1]).slice(0, 4).forEach(([m, s], i) => uBlast[i].set(...m.to.map((v, k) => v + (jetAt(m.jet, m.t0).p[k] - v) * 0.03), 900 * (Math.exp(-s * 9) + 0.35 * Math.exp(-s * 2.8))));
     n = 0; if (t > 12.5) { smoke(t); water(t); } else { foam.show(false); uLegA.value.z = uLegB.value.z = 0; }
     const L = P.slice(0, n); for (const q of L) q.d = (q.p[0] - eye[0]) ** 2 + (q.p[1] - eye[1]) ** 2 + (q.p[2] - eye[2]) ** 2; L.sort((a, b) => b.d - a.d); const D = px.data; L.forEach((q, i) => { const o = i * 16; D[o] = q.p[0]; D[o + 1] = q.p[1]; D[o + 2] = q.p[2]; D[o + 3] = q.size; D[o + 4] = q.seed; D[o + 5] = q.kind; D[o + 6] = q.stretch; D[o + 7] = q.turn; D[o + 8] = q.col[0]; D[o + 9] = q.col[1]; D[o + 10] = q.col[2]; D[o + 11] = q.a; D[o + 12] = q.heat; D[o + 13] = q.rag; D[o + 14] = q.fog; }); px.dirty = n > 0; puffs.show(n > 0); puffs.mesh.geometry.instanceCount = n; void CONTACT;

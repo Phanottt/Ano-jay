@@ -497,7 +497,7 @@ void main() {
 // Khronos PBR Neutral keeps the glaze its own colour; only highlights are compressed.
 export const FRAG_FINAL = /* glsl */ `
 in vec2 vUv; out vec4 o;
-uniform sampler2D uTex, uGlow, uGlow2; uniform float uExposure, uVignette, uGrain, uSeed, uFade, uContrast, uToe; uniform vec2 uRes; uniform vec3 uTint;
+uniform sampler2D uTex, uGlow, uGlow2; uniform float uExposure, uVignette, uGrain, uSeed, uFade, uLid, uContrast, uToe; uniform vec2 uRes; uniform vec3 uTint;
 float h2(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 vec3 neutral(vec3 c) {
   const float s = 0.8 - 0.04, ds = 0.15;
@@ -511,6 +511,7 @@ void main() {
   c += texture(uGlow, vUv).rgb * 0.10 + texture(uGlow2, vUv).rgb * 0.07;
   vec2 q = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
   c *= mix(1.0, smoothstep(1.25, 0.25, length(q)), uVignette);
+  if (uLid < 0.999) { float w = 1.0 - q.x * q.x / 2.1, s = 0.05 + 0.10 * uLid, hi = -0.10 + (1.05 * uLid) * w, lo = -0.10 - (0.80 * uLid) * w; c *= smoothstep(hi + 0.02, hi - s, q.y) * smoothstep(lo - 0.02, lo + s, q.y) * vec3(1.0, 0.97, 0.94); }      // looking out between our own eyelids
   c *= uTint;
   c = neutral(max(c, 0.0));
   c = mix(c, c * c * (3.0 - 2.0 * c), uContrast);

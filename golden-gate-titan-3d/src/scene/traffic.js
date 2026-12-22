@@ -23,5 +23,6 @@ const ALARM = { 'limo yellow 2': 4.07, 'suv red -5.4': 6.95, 'pickup grey 5.4': 
 export function traffic() {
   const R = rng(41), list = HERO.map(([m, c, x, a, b, back, brake]) => ({ m, c: C[c], x, a, b, back, brake, hero: true, alarm: ALARM[`${m} ${c} ${x}`] })), far = { '-9': -20, '-5.4': -24, '-1.8': -22.6, 1.8: -20.6, 5.4: -20, 9: -25 }, pal = ['white', 'silver', 'grey', 'dark', 'red', 'white', 'silver', 'blue', 'grey', 'yellow', 'green'];
   for (const k in far) { const x = +k; for (let z = far[k]; z > -165; z -= 6.4 + R() * 3.2) { const m = CARS[Math.floor(R() * 7)], c = pal[Math.floor(R() * pal.length)]; list.push({ m, c: C[c].map((v) => v * (0.85 + 0.3 * R())), x: x + (R() - 0.5) * 0.4, a: z - 2, b: z, back: x > 0 ? 1 : 0, brake: x < 0 ? 0.55 + 0.45 * R() : 0, head: x > 0 && R() < 0.35 ? 0.5 + R() : 0, turn: (R() - 0.5) * 0.05 }); } for (let z = 12; z < 40; z += 7 + R() * 3) list.push({ m: CARS[Math.floor(R() * 7)], c: C[pal[Math.floor(R() * 11)]], x, a: z + 3, b: z, back: x > 0 ? 1 : 0, brake: 0, behind: true }); }
+  { const c = list.filter((q) => !q.behind && !q.hero && Math.abs(q.x + 1.8) < 1).sort((a, b) => Math.abs(a.b + 35) - Math.abs(b.b + 35))[0]; Object.assign(c, { flung: true, m: 'sedan', c: C.red, turn: 0 }); }      // the car that the blow throws up, and that comes down on us
   return list;
 }
