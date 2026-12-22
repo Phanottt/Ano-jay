@@ -1,7 +1,8 @@
 // The roadway cut into convex pieces before the blow: small near the foot, large slabs further out. Units: metres, seconds.
 import { CONTACT } from '../film/timeline.js';
 export const Z0 = 14, Z1 = -118, EDGE = 10.95, OUT = 14.95, ROAD_T = 0.55;
-export const FOOT = { ankle: [1.0, -54], dir: [Math.sin((-32 * Math.PI) / 180), Math.cos((-32 * Math.PI) / 180)], heel: -7.6, toe: 24.3, half: 7.6 };
+const YAWF = (-10 * Math.PI) / 180;                                            // body -36, foot 26: see titan.js
+export const FOOT = { ankle: [4.2 - 4.3 * Math.cos(YAWF), -54 + 4.3 * Math.sin(YAWF)], dir: [Math.sin(YAWF), Math.cos(YAWF)], heel: -7.6, toe: 24.3, half: 7.6 };   // ankle: on the middle line of the sole
 export const footMid = [FOOT.ankle[0] + FOOT.dir[0] * 8, FOOT.ankle[1] + FOOT.dir[1] * 8];
 // distance from the sole's outline on the road (negative under the foot)
 export function footDist(x, z) { const a = FOOT.heel + 5.5, b = FOOT.toe - 5.5, dx = x - FOOT.ankle[0], dz = z - FOOT.ankle[1], u = Math.min(b, Math.max(a, dx * FOOT.dir[0] + dz * FOOT.dir[1])); return Math.hypot(dx - FOOT.dir[0] * u, dz - FOOT.dir[1] * u) - 6.6; }
