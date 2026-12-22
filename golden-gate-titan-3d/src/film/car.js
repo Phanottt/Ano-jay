@@ -1,7 +1,7 @@
-// The first 9.4 seconds: our car, its door, the driver's eye and hands. Everything is keyed in seconds.
+// The first 11 seconds: our car, its door, the driver's eye and hands. Everything is keyed in seconds.
 // Car space: origin on the road under the car, x right, y up, -z ahead (as in assets/ourcar.py).
 import * as THREE from 'three';
-export const OUT = 9.4, PARK = [-1.8, 0, 5.6], SEAT = [-0.35, 1.14, 0.13], HINGE = [-0.885, 0, -0.865];
+export const OUT = 11, PARK = [-1.60, 0, 2.95], SEAT = [-0.35, 1.14, 0.13], HINGE = [-0.885, 0, -0.865];
 const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, D = Math.PI / 180;
 // creep at walking pace, then brake to a stop at 3.0 s. z: metres still to go
 const V0 = 1.45, B0 = 1.75, B1 = 3.0;
@@ -14,31 +14,38 @@ const ring = (t, f, k, p = 0) => THUDS.reduce((s, [t0, a]) => { const q = t - t0
 // nose down while braking, one rebound when it stops, a shiver at each thud
 export const ourCar = (t) => { const d = drive(t), s = t - B1, dive = -0.75 * ease(B0, B0 + 0.5, t) * (s < 0 ? 1 : Math.exp(-s * 4.2) * Math.cos(s * 9)), hum = 0.02 * Math.sin(t * 31) * (1 - ease(2.6, 3, t)); return { pos: [PARK[0] + d.x, 0.010 * ring(t, 34, 5), PARK[2] + d.z], quat: new THREE.Quaternion().setFromEuler(new THREE.Euler((dive + hum + 0.35 * ring(t, 26, 5)) * D, -d.yaw * D, 0, 'YXZ')) }; };
 export const place = (car, p) => new THREE.Vector3(...(Array.isArray(p) ? p : p.toArray())).applyQuaternion(car.quat).add(new THREE.Vector3(...car.pos));
-export const doorAngle = (t) => { const s = t - 6.95; return t < 5.82 ? 0 : 3 * ease(5.82, 5.92, t) + 45 * ease(5.95, 6.62, t) + 11 * ease(6.35, 6.95, t) + (s > 0 ? 1.8 * Math.exp(-s * 3.5) * Math.sin(s * 11) : 0) + 1.2 * ring(t, 19, 3); };
+export const doorAngle = (t) => { const s = t - 6.40; return t < 5.40 ? 0 : 3 * ease(5.40, 5.50, t) + 40 * ease(5.54, 6.14, t) + 7 * ease(5.95, 6.40, t) - 24 * ease(6.62, 7.45, t) + (s > 0 ? 1.8 * Math.exp(-s * 3.5) * Math.sin(s * 11) : 0) + 1.2 * ring(t, 19, 3); };
 export const doorQuat = (t) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -doorAngle(t) * D);
 export const onDoor = (t, p) => new THREE.Vector3(p[0] - HINGE[0], p[1], p[2] - HINGE[2]).applyQuaternion(doorQuat(t)).add(new THREE.Vector3(...HINGE));
 
 // ---- the eye. World keys once the car has stopped: [s, [x, y, z, yaw (right +), pitch (up +), roll]]
 const E = [PARK[0] + SEAT[0], SEAT[1], PARK[2] + SEAT[2]];
 const KEYS = [
-  [0, [...E, 3, -7.5, 0]], [4.62, [...E, 3, -7, 0], 1], [5.10, [E[0] + 0.03, 1.10, E[2] - 0.24, 5, 19, 0]], [5.32, [E[0] + 0.03, 1.10, E[2] - 0.24, 3, 20, 0]],      // lean forward, look up
-  [5.76, [E[0] + 0.02, 1.14, E[2] - 0.04, -45, -24, 0]], [6.1, [E[0] + 0.01, 1.13, E[2], -55, -20, -1]], [6.5, [E[0] - 0.05, 1.10, E[2] - 0.02, -57, -13, -3]],      // the latch, the door
-  [6.82, [E[0] - 0.38, 1.02, E[2] - 0.24, -50, -13, -7]], [7.08, [E[0] - 0.86, 1.07, E[2] - 0.14, -36, -13, -4]], [7.34, [E[0] - 1.50, 1.36, E[2] + 0.04, -10, -11, 0]],  // under the frame, up on our feet
-  [7.62, [-4.06, 1.57, 5.08, 22, -10, 1]], [7.98, [-3.84, 1.62, 4.02, 50, -12, 1]], [8.32, [-3.26, 1.63, 2.98, 82, -16, 1]], [8.62, [-2.44, 1.63, 2.32, 96, -17, 0]], [8.94, [-1.40, 1.60, 2.12, 70, -12, -1]], [9.20, [-0.50, 1.57, 2.05, 34, -9, 0]],
+  [0, [...E, 3, -7.5, 0]], [4.54, [...E, 3, -7, 0], 1], [4.88, [E[0] + 0.03, 1.11, E[2] - 0.18, 4, 17, 0]],      // lean forward, look up
+  [5.29, [E[0] + 0.02, 1.13, E[2] - 0.04, -47, -25, 0]], [5.54, [E[0] + 0.01, 1.13, E[2], -52, -22, -1]], [5.77, [E[0] - 0.09, 1.09, E[2] - 0.04, -54, -14, -3]],      // the latch, the door
+  [5.99, [E[0] - 0.36, 1.02, E[2] - 0.08, -46, -13, -6]], [6.21, [E[0] - 0.70, 1.08, E[2] + 0.10, -30, -12, -4]],      // under the frame, up on our feet
+  [6.46, [0, 1.34, 0, -12, -10, -1]], [7.02, [0, 1.60, 0, 8, -9, 0]], [7.60, [0, 1.655, 0, 27, -12, 0]], [8.45, [0, 1.665, 0, 51, -19, 0]], [9.0, [0, 1.67, 0, 50, -14, 0]], [9.70, [0, 1.68, 0, 25, -7, 0]], [10.35, [0, 1.69, 0, -4, -3, 0]],
 ];
+// the walk: round the open door, past the headlight, across the front of the car to the yellow lines. Placed by distance, so the pace is a plain curve
+export const WALK = [6.46, OUT], ROUTE = [[E[0] - 1.00, E[2] + 0.30], [-3.31, 3.25], [-3.45, 2.72], [-3.06, 1.15], [-2.49, 0.21], [-1.35, 0.04], [0, 0]];
+const pace = (t) => (0.72 + 0.28 * ease(WALK[0], WALK[0] + 0.5, t)) * (1 - ease(10.4, OUT, t));
+const TRACK = (() => { const P = ROUTE.map(([x, z]) => new THREE.Vector3(x, 0, z)), c = new THREE.CatmullRomCurve3(P, false, 'centripetal'); c.arcLengthDivisions = 800; const L = c.getLength(), n = 2000, h = (WALK[1] - WALK[0]) / n, S = [0]; for (let i = 0; i < n; i++) S.push(S[i] + pace(WALK[0] + (i + 0.5) * h) * h); return { c, L, S, h, n, V: L / S[n] }; })();
+export const topSpeed = TRACK.V;
+export const walked = (t) => { const u = Math.min(TRACK.n, Math.max(0, (t - WALK[0]) / TRACK.h)), i = Math.min(TRACK.n - 1, Math.floor(u)); return (TRACK.S[i] + (TRACK.S[i + 1] - TRACK.S[i]) * (u - i)) * TRACK.V; };
+const at = (s) => TRACK.c.getPointAt(Math.min(1, Math.max(0, s / TRACK.L))), setOff = (() => { const d = at(0.01).sub(at(0)).multiplyScalar(100 * pace(WALK[0]) * TRACK.V); return { 0: d.x, 2: d.z }; })();
 // Hermite through the keys, arriving at the approved view with its own place and speed (end = [value, change per second])
 export function eyePath(t, end) {
-  const K = [...KEYS, [OUT, end[0]]], n = K.length - 1; if (t <= K[0][0]) return K[0][1]; let i = 0; while (i < n - 1 && t > K[i + 1][0]) i++;
-  const tan = (j, k) => { if (j === 0 || K[j][2]) return 0; if (j === n) return end[1][k]; const [a, p] = K[j - 1], [b, q] = K[j], [c, r] = K[j + 1], s0 = (q[k] - p[k]) / (b - a), s1 = (r[k] - q[k]) / (c - b), m = (s0 * (c - b) + s1 * (b - a)) / (c - a), lim = 3 * Math.min(Math.abs(s0), Math.abs(s1)); return s0 * s1 <= 0 ? 0 : Math.sign(m) * Math.min(Math.abs(m), lim); };
-  const [t0, a] = K[i], [t1, b] = K[i + 1], h = t1 - t0, u = (t - t0) / h, u2 = u * u, u3 = u2 * u; return a.map((v, k) => (2 * u3 - 3 * u2 + 1) * v + (u3 - 2 * u2 + u) * h * tan(i, k) + (3 * u2 - 2 * u3) * b[k] + (u3 - u2) * h * tan(i + 1, k));
+  const go = at(0), K = [...KEYS.map((k) => (k[0] === WALK[0] ? [k[0], [go.x, k[1][1], go.z, ...k[1].slice(3)], setOff] : k)), [OUT, end[0]]], n = K.length - 1; if (t <= K[0][0]) return K[0][1]; let i = 0; while (i < n - 1 && t > K[i + 1][0]) i++;
+  const tan = (j, k) => { if (j === 0 || K[j][2] === 1) return 0; if (K[j][2]?.[k] !== undefined) return K[j][2][k]; if (j === n) return end[1][k]; const [a, p] = K[j - 1], [b, q] = K[j], [c, r] = K[j + 1], s0 = (q[k] - p[k]) / (b - a), s1 = (r[k] - q[k]) / (c - b), m = (s0 * (c - b) + s1 * (b - a)) / (c - a), lim = 3 * Math.min(Math.abs(s0), Math.abs(s1)); return s0 * s1 <= 0 ? 0 : Math.sign(m) * Math.min(Math.abs(m), lim); };
+  const [t0, a] = K[i], [t1, b] = K[i + 1], h = t1 - t0, u = (t - t0) / h, u2 = u * u, u3 = u2 * u, o = a.map((v, k) => (2 * u3 - 3 * u2 + 1) * v + (u3 - 2 * u2 + u) * h * tan(i, k) + (3 * u2 - 2 * u3) * b[k] + (u3 - u2) * h * tan(i + 1, k));
+  if (t > WALK[0]) { const p = at(walked(t)); o[0] = p.x; o[2] = p.z; } return o;
 }
-// steps: quick at first, easing into the pace the approved shot walks at (11 radians a second from 8.7 s)
-const phase = (t) => 11 * (t - 8.7) - 1.5 * Math.max(0, OUT - t) ** 2;
-export const steps = (t) => { const w = ease(7.25, 7.6, t); return { y: 0.035 * w * Math.sin(phase(t)), roll: 0.8 * w * Math.sin(phase(t) / 2) }; };
-export const footfalls = () => { const o = []; for (let t = 7.2; t < 10.3; t += 0.002) if (Math.sin(phase(t)) > Math.sin(phase(t - 0.002)) !== Math.sin(phase(t + 0.002)) > Math.sin(phase(t)) && Math.sin(phase(t)) < 0) o.push(+t.toFixed(3)); return o; };
+// a soft bob, lowest as each heel lands, that grows and dies with the pace: one step every 0.74 m
+export const STRIDE = 0.74, footfalls = () => { const o = [6.12, 6.5]; for (let t = WALK[0], k = Math.ceil(walked(t) / STRIDE + 0.25); t < OUT; t += 0.002) if (walked(t) / STRIDE >= k) { o.push(+t.toFixed(3)); k++; } return o; };
+export const steps = (t) => { const w = ease(WALK[0], WALK[0] + 0.6, t) * pace(t), p = (walked(t) / STRIDE) * Math.PI * 2; return { y: -0.017 * w * Math.cos(p), side: 0.012 * w * Math.sin(p / 2), roll: 0.35 * w * Math.sin(p / 2) }; };
 export function carEye(t, end) {
-  const [x, y, z, yaw, pitch, roll] = eyePath(t, end), car = ourCar(t), sit = 1 - ease(6.5, 7.1, t), p = place(car, [x - PARK[0], y, z - PARK[2]]), k = sit, br = t - B1, w = steps(t), n = (f, q) => Math.sin(t * f + q) * 0.6 + Math.sin(t * f * 1.73 + q * 2.1) * 0.4;
-  const lurch = ease(B0, B0 + 0.55, t) * (br < 0 ? 1 : Math.exp(-br * 5) * Math.cos(br * 8)), eye = [x * (1 - k) + p.x * k, y * (1 - k) + p.y * k + w.y, z * (1 - k) + p.z * k - 0.035 * lurch * k]; eye[1] += 0.006 * ring(t, 24, 4) + 0.002 * n(2.1, 0) * k; if (t < 3) eye[1] += 0.0012 * n(17, 1);
+  const [x, y, z, yaw, pitch, roll] = eyePath(t, end), car = ourCar(t), sit = 1 - ease(5.7, 6.4, t), p = place(car, [x - PARK[0], y, z - PARK[2]]), k = sit, br = t - B1, w = steps(t), n = (f, q) => Math.sin(t * f + q) * 0.6 + Math.sin(t * f * 1.73 + q * 2.1) * 0.4;
+  const lurch = ease(B0, B0 + 0.55, t) * (br < 0 ? 1 : Math.exp(-br * 5) * Math.cos(br * 8)), side = [Math.cos(yaw * D) * w.side, Math.sin(yaw * D) * w.side], eye = [x * (1 - k) + p.x * k + side[0], y * (1 - k) + p.y * k + w.y, z * (1 - k) + p.z * k - 0.035 * lurch * k + side[1]]; eye[1] += 0.006 * ring(t, 24, 4) + 0.002 * n(2.1, 0) * k; if (t < 3) eye[1] += 0.0012 * n(17, 1);
   const d = drive(t), still = 1 - ease(8.9, OUT, t); return { eye, yaw: yaw + d.yaw + 0.5 * n(0.7, 2) * k + 0.4 * ring(t, 17, 3.4) * still, pitch: pitch - 1.6 * lurch * k + 0.25 * n(0.9, 1) * k + 1.3 * ring(t, 21, 3.6) * still, roll: roll + w.roll + 0.3 * n(0.6, 4) * k + 0.6 * ring(t, 13, 3) * still, fov: 60 - 2 * ease(7.3, 9.2, t) };
 }
 
@@ -59,15 +66,15 @@ function onRim(t, side, deg) {
   return { p: rad.multiplyScalar(RIM).applyQuaternion(q).add(V(...WHEEL)), q: q.clone().multiply(h) };
 }
 export const wheelTurn = (t) => (0.05 * Math.cos(t * 0.95 - 0.4) + 0.025 * Math.sin(t * 2.3)) * (1 - ease(2.2, 3.1, t)) + 0.012 * ring(t, 40, 5);
-const DOWN = quatOf(V(0.12, 0.10, -1).normalize(), V(-1, 0.10, -0.11).normalize(), V(0, -1, 0))[0], LATCH = [-0.632, 0.822, -0.452], PULL = [-0.630, 0.744, -0.335];
+const DOWN = quatOf(V(0.12, 0.10, -1).normalize(), V(-1, 0.10, -0.11).normalize(), V(0, -1, 0))[0], LATCH = [-0.632, 0.822, -0.452], PUSH = [-0.602, 0.775, -0.235], FLAT = quatOf(V(-0.10, -0.55, -0.83).normalize(), V(-0.12, 0.83, -0.54).normalize(), V(-1, -0.06, 0.05).normalize())[0];
 const tap = (t, a, b, f, o) => { if (t < a || t > b) return 0; const u = ((t - a) * f + o) % 1; return Math.sin(Math.PI * Math.min(1, u / 0.62)) ** 1.4 * ease(a, a + 0.15, t) * (1 - ease(b - 0.2, b, t)); };
 // -> [{p, q, flip, lift: [index, middle, open], elbow}] in car space
 export function hands(t, eye) {
-  const L = onRim(t, -1, 146), R = onRim(t, 1, 37), dq = doorQuat(t), latch = { p: onDoor(t, LATCH), q: dq.clone().multiply(DOWN) }, pull = { p: onDoor(t, PULL), q: dq.clone().multiply(DOWN) }, a = ease(5.38, 5.76, t), b = ease(5.90, 6.10, t), c = ease(6.62, 6.95, t), mix = (A, B, k, up = 0) => ({ p: A.p.clone().lerp(B.p, k).add(V(0.05 * up * Math.sin(k * Math.PI), up * Math.sin(k * Math.PI) * 0.06, 0)), q: A.q.clone().slerp(B.q, k) });
-  let l = mix(mix(L, latch, a, 1), pull, b); l = mix(l, { p: V(eye[0] - 0.42, eye[1] - 0.50, eye[2] - 0.12), q: l.q }, c); const r = mix(R, { p: V(-0.12, 0.62, -0.12), q: R.q }, ease(6.35, 6.8, t), 0), still = 1 - ease(4.4, 4.6, t);
+  const L = onRim(t, -1, 146), R = onRim(t, 1, 37), dq = doorQuat(t), tug = ease(5.29, 5.45, t) * (1 - ease(5.52, 5.60, t)), latch = { p: onDoor(t, [LATCH[0] + 0.022 * tug, LATCH[1], LATCH[2] + 0.004 * tug]), q: dq.clone().multiply(DOWN) }, push = { p: onDoor(t, PUSH), q: dq.clone().multiply(FLAT) }, a = ease(4.90, 5.24, t), b = ease(5.47, 5.62, t), c = ease(6.12, 6.42, t), mix = (A, B, k, up = 0) => ({ p: A.p.clone().lerp(B.p, k).add(V(0.05 * up * Math.sin(k * Math.PI), up * Math.sin(k * Math.PI) * 0.06, 0)), q: A.q.clone().slerp(B.q, k) });
+  let l = mix(mix(L, latch, a, 1), push, b); l = mix(l, { p: V(eye[0] - 0.42, eye[1] - 0.50, eye[2] - 0.12), q: l.q }, c); const r = mix(R, { p: V(-0.12, 0.62, -0.12), q: R.q }, ease(5.62, 6.0, t), 0), still = 1 - ease(4.4, 4.6, t);
   const body = V(eye[0], eye[1], eye[2]), sh = [body.clone().add(V(-0.19, -0.25, 0.10)), body.clone().add(V(0.19, -0.25, 0.10))];
-  const open = Math.sin(Math.PI * a) ** 1.2 * 0.9 + Math.sin(Math.PI * b) * 0.55 + c * 0.7;
-  return [{ ...l, flip: -1, lift: [0.55 * tap(t, 0.5, 2.0, 1.7, 0.5) * still, 0, Math.min(1, open)], shoulder: sh[0] }, { ...r, flip: 1, lift: [tap(t, 0.35, 2.75, 2.35, 0) * still + 0.8 * tap(t, 3.45, 4.5, 2.35, 0), tap(t, 0.35, 2.75, 2.35, 0.22) * still * 0.9 + 0.7 * tap(t, 3.45, 4.5, 2.35, 0.22), ease(6.35, 6.6, t) * 0.8], shoulder: sh[1] }];
+  const open = Math.sin(Math.PI * a) ** 1.2 * 0.9 + b;
+  return [{ ...l, flip: -1, lift: [0.55 * tap(t, 0.5, 2.0, 1.7, 0.5) * still, 0, Math.min(1, open)], shoulder: sh[0] }, { ...r, flip: 1, lift: [tap(t, 0.35, 2.75, 2.35, 0) * still + 0.8 * tap(t, 3.45, 4.5, 2.35, 0), tap(t, 0.35, 2.75, 2.35, 0.22) * still * 0.9 + 0.7 * tap(t, 3.45, 4.5, 2.35, 0.22), ease(5.62, 5.85, t) * 0.8], shoulder: sh[1] }];
 }
 // the wrist and elbow as modelled, in hand space
 export const WRIST = [-0.0138, -0.0926, -0.0200], FORE = [-0.0566 + 0.0138, -0.3084 + 0.0926, 0.0330 + 0.0200], LF = Math.hypot(...FORE), LU = 0.29;

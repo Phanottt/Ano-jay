@@ -1,14 +1,18 @@
 // Writes cues.json: every moment the sound has to hit, in seconds, read from the same clock and bake as the picture.
 import fs from 'node:fs';
-import { FPS, SECONDS, CONTACT, STEPS, camera, drive } from '../src/film/timeline.js';
+import { FPS, SECONDS, CONTACT, STEPS, camera } from '../src/film/timeline.js';
+import { THUDS, WIPE, footfalls } from '../src/film/car.js';
 import { SNAP, hop } from '../src/shared/deck.js';
 import { traffic } from '../src/scene/traffic.js';
 const ROOT = new URL('../', import.meta.url), J = JSON.parse(fs.readFileSync(new URL('public/sim/bridge.json', ROOT))), r = (v) => +v.toFixed(3), cues = [];
 const add = (t, type, extra = {}) => cues.push({ t: r(t), type, ...extra });
-add(0, 'fade-in', { until: 0.9 }); add(0, 'in-car', { until: 8.6, layers: ['muffled engines', 'wipers', 'distant horns'] });
-for (let t = 0.8; t < 8.6; t += 1.6) add(t, 'wiper-turn');
-let moving = false; for (let t = 0; t <= 7.3; t += 1 / FPS) { const m = (drive(t).z - drive(t + 1 / FPS).z) * FPS > 0.25; if (m !== moving) add(t, m ? 'car-pulls-away' : 'car-brakes'); moving = m; }
-add(7.3, 'hands-leave-wheel'); add(8.4, 'door-frame', { note: 'muffled to open air' }); add(8.6, 'outside', { layers: ['wind', 'clearer traffic'] }); add(8.95, 'shoes-on-road'); add(9.4, 'shoes-on-road');
+add(0, 'fade-in', { until: 0.9 }); add(0, 'in-car', { until: 5.4, layers: ['muffled engine', 'rain on the roof', 'wipers', 'distant horns'] }); add(0, 'radio', { until: 4.5, note: 'quiet' });
+for (let t = 0; t < 6.4; t += WIPE / 2) add(t, 'wiper-turn', { side: Math.round(t / (WIPE / 2)) % 2 ? 'up' : 'down' });
+add(1.75, 'car-brakes'); add(3.0, 'car-stops'); THUDS.forEach(([t, a], i) => add(t, 'distant-thud', { level: a, rattle: t < 5.4, note: i < 2 ? 'felt through the car' : 'outside, small' }));
+add(4.5, 'radio-static', { until: 6.4 }); add(5.0, 'hand-leaves-wheel'); add(5.24, 'hand-on-latch'); add(5.36, 'latch-pulled'); add(5.40, 'door-opens', { until: 6.4, note: 'outside sound gets loud and wide' }); add(5.62, 'hand-pushes-door'); add(5.9, 'outside', { layers: ['wind', 'rain on asphalt', 'clearer traffic'] }); add(6.62, 'door-swings-back', { until: 7.45 });
+footfalls().forEach((t) => add(t, 'shoes-on-road'));
+traffic().filter((c) => c.alarm).forEach((c) => add(c.alarm, 'car-alarm', { x: c.x, z: c.b, flashes: 1.45 }));
+[[10.0, 0.2], [11.6, 0.3], ...STEPS.filter(([t]) => t < CONTACT)].forEach(([t, a]) => add(t + 0.3, 'steel-creaks', { level: a }));
 STEPS.filter(([t]) => t < CONTACT).forEach(([t, a]) => add(t, 'titan-footstep', { level: a }));
 add(20, 'foot-lifts'); add(22, 'near-silence', { until: CONTACT }); add(22.0, 'foot-falls'); add(CONTACT, 'impact', { frame: Math.round(CONTACT * FPS) });
 for (const s of [-1, 1]) add(SNAP[s], 'main-cable-snaps', { side: s < 0 ? 'left' : 'right' });

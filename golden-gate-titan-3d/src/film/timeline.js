@@ -8,7 +8,7 @@ import { drive, carEye, steps, OUT } from './car.js';
 export { drive };
 const CAM = [
   [0, [-1.6, 1.25, 4.4, 0, 2.2, 0]], [3, [-1.6, 1.25, 4.4, 0, 2.2, 0]], [7.3, [-1.6, 1.25, 4.4, 0, 2.2, 0], { stop: 1 }],
-  // before 9.4 s these keys only shape the way in; the eye there comes from car.js
+  // before 11 s these keys only shape the way in; the eye there comes from car.js
   [7.85, [-1.55, 1.23, 4.4, 40, -7, 0]], [8.3, [-0.98, 1.20, 4.38, 80, -5, 4]], [8.6, [-0.50, 1.07, 4.30, 72, -15, 9]], [8.95, [-0.06, 1.14, 3.85, 44, -13, 6]], [9.4, [0.04, 1.55, 1.7, 12, -7, 1]], [10.1, [0, 1.7, 0, 0, -3, 0]],
   [11.2, [0, 1.7, 0, -36, -1, 0], { stop: 1 }], [11.7, [0, 1.7, 0, -36, -1, 0], { stop: 1 }], [12.9, [0, 1.7, 0, -1, 0, 0]], [13.5, [0, 1.7, 0, -2, 0, 0]], [15.5, [0, 1.7, 0, 0, 0, 0]],
   [18, [0, 1.7, 0, 22, 12, -1]], [19, [0, 1.7, 0, 20.5, 12.5, -1]], [20, [0, 1.7, 0, 17, 14.5, -0.8]], [20.8, [0, 1.7, 0, 13, 20, -0.4]], [21.5, [0, 1.7, 0, 9.5, 24, 0]], [21.75, [0, 1.7, 0, 8.2, 24, 0]], [22.4, [0, 1.7, 0, 0.6, 8, 0]], [22.8, [0, 1.7, 0, 0, 6, 0]], [23.5, [0, 1.7, 0, 0, 6, 0]], [24.8, [0, 1.7, 0, 0, 3.5, 0]], [25.9, [0, 1.7, 0, 0.5, 2.5, 0]],
@@ -30,11 +30,11 @@ function body(t) {
     p += 2.9 * hard * Math.sin(s * 34) - 3.4 * ease(0.04, 0.30, s) * (1 - ease(0.4, 1.7, s)) + 1.0 * slow * Math.sin(s * 4.6 + 0.6); w += 2.0 * hard * Math.sin(s * 27 + 0.5) + 1.7 * slow * Math.sin(s * 3.4); r += 2.6 * hard * Math.sin(s * 23) + 2.9 * slow * Math.sin(s * 2.9 + 0.3); }
   return [y, p, w, r];
 }
-// from 9.4 s on: approved, do not touch
+// from 11 s on: approved, do not touch
 function approved(t) { let [x, y, z, yaw, pitch, roll] = keyed(CAM, t); const b = body(t); y += b[0]; pitch += b[1]; yaw += b[2]; roll += b[3]; return { eye: [x, y, z], yaw, pitch, roll, fov: FOV, near: inCar(t) ? 0.08 : 0.2, focus: 9, aperture: 0.010 - 0.007 * (1 - ease(8.4, 9.2, t)) }; }
 const flat = (c) => [...c.eye, c.yaw, c.pitch, c.roll]; let join;
 export function camera(t) {
   if (t >= OUT) return approved(t);
   if (!join) { const e = 1e-4, a = flat(approved(OUT)), b = flat(approved(OUT + e)), s0 = steps(OUT), s1 = steps(OUT + e), bob = (v, s) => { const o = [...v]; o[1] -= s.y; o[5] -= s.roll; return o; }, A = bob(a, s0), B = bob(b, s1); join = [A, A.map((v, i) => (B[i] - v) / e)]; }
-  return { ...carEye(t, join), near: 0.045 + 0.155 * ease(9.0, 9.35, t), focus: 1.6 + 7.4 * ease(7.4, 9.0, t), aperture: 0.0016 + 0.0084 * ease(8.4, 9.35, t) };
+  return { ...carEye(t, join), near: 0.045 + 0.155 * ease(9.6, 10.6, t), focus: 1.6 + 7.4 * ease(6.6, 8.0, t), aperture: 0.0016 + 0.0084 * ease(9.2, 10.8, t) };
 }

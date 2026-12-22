@@ -19,7 +19,9 @@ nx = np.cross(T[:, 1, :3] - T[:, 0, :3], T[:, 2, :3] - T[:, 0, :3]); nx /= np.li
 print('gone', gone.sum(), 'screen', screen.sum(), 'box', T[screen][:, :, :3].min((0, 1)), T[screen][:, :, :3].max((0, 1)))
 np.save(os.path.dirname(os.path.abspath(__file__)) + '/cache/screen.npy', T[screen])
 def split(tri, a, b, sgn):      # cut by the line a-b in (z, y): (kept side, other side)
-    d = lambda p: sgn * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[2] - a[0])); s = [d(p) for p in tri]; I, O = [], []
+    return split_d(tri, lambda p: sgn * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[2] - a[0])))
+def split_d(tri, d):
+    s = [d(p) for p in tri]; I, O = [], []
     for i in range(3):
         p, r, x, y = tri[i], tri[(i + 1) % 3], s[i], s[(i + 1) % 3]; (I if x >= 0 else O).append(p)
         if (x >= 0) != (y >= 0): m = p + (r - p) * (x / (x - y)); m[8:10] = p[8:10]; I.append(m); O.append(m)
@@ -31,15 +33,16 @@ def cut(tris, poly):
         for tr in IN: i, o = split(tr, a, b, sg); nxt += i; OUTS += o
         IN = nxt
     return IN, OUTS
-xl = lambda y: -.640 if y < .905 else -.600 + (y - .905) / .398 * .13
 whole_in = (size < .3) & (hi[:, 0] < -.63) & (lo[:, 2] > -.9) & (hi[:, 2] < .22) & (lo[:, 1] > .3)       # handles, armrest, mirror: go with the door whole
 keep = ~gone & ~screen; near = keep & ~whole_in & (T[:, :, 0].min(1) < -.45) & (T[:, :, 2].min(1) < .27) & (T[:, :, 2].max(1) > -.9) & (T[:, :, 1].max(1) > .29)
 near &= ~(inside & (c[:, 0] > -.62))
 door, body = [], [x for x in T[keep & ~near & ~whole_in]]
 for tr in T[near]:
     i1, o1 = cut([tr], LOW); i2, o2 = cut(o1, UP)
-    for x in i1 + i2:
-        m = x[:, :3].mean(0); (door if m[0] < xl(m[1]) else body).append(x)
+    for P, x0, k in ((i1, -.640, 0.), (i2, -.600 - .905 * .13 / .398, .13 / .398)):      # a straight cut from the cabin side: whole triangles would leave a saw edge
+        for x in P:
+            n = np.cross(x[1, :3] - x[0, :3], x[2, :3] - x[0, :3]); cowl = abs(n[1]) > .5 * np.linalg.norm(n) and x[:, 2].max() < -.66 and x[:, 1].min() > .80      # the panel between bonnet and windscreen stays on the car
+            i, o = split_d(x, lambda p: (-.785 if cowl else x0 + k * p[1]) - p[0]); door += i; body += o
     body += o2
 old_card = [x for x in door if x[0, 9] == 6]; door = [x for x in door if x[0, 9] != 6] + [x for x in T[whole_in & keep] if x[0, 9] != 6]
 D = np.array(door); B = np.array(body); print('door', len(D), D[:, :, :3].min((0, 1)).round(3), D[:, :, :3].max((0, 1)).round(3), 'old card', len(old_card), 'body', len(B))
@@ -50,14 +53,16 @@ for (z0, y0), (z1, y1) in zip(OUTLINE, OUTLINE[1:] + OUTLINE[:1]):
 P = np.array(P); allp = np.concatenate([D.reshape(-1, 10), B.reshape(-1, 10)]); allp = allp[(allp[:, 0] < -.5) & (allp[:, 9] != 6) & (allp[:, 8] != 1)]
 xo = np.array([allp[np.hypot(allp[:, 2] - z, allp[:, 1] - y) < .05][:, 0].min() if (np.hypot(allp[:, 2] - z, allp[:, 1] - y) < .05).any() else np.nan for z, y in P]); xo[xo < -.93] = np.nan; i = np.arange(len(P)); ok = ~np.isnan(xo); xo = np.interp(i, i[ok], xo[ok], period=len(P)); xo = (np.roll(xo, 1) + xo + np.roll(xo, -1)) / 3 + .004
 cen = np.array([-.33, .80])
-def ribbon(P, x0, x1, kind, lay=0):
+def ribbon(P, x0, x1, kind, lay=0, skip=None):
     o = []; m = len(P)
     for i in range(m):
-        j = (i + 1) % m; d = P[j] - P[i]; nn = np.array([0, d[0], -d[1]]) / (np.hypot(*d) + 1e-9); Q = [(x0[i], *P[i]), (x0[j], *P[j]), (x1[j], *P[j]), (x1[i], *P[i])]; C = [np.array([q[0], q[2], q[1], *nn, 0, 0, kind, lay]) for q in Q]; o += [np.array([C[0], C[1], C[2]]), np.array([C[0], C[2], C[3]])]
+        j = (i + 1) % m
+        if skip is not None and skip[i] and skip[j]: continue
+        d = P[j] - P[i]; nn = np.array([0, d[0], -d[1]]) / (np.hypot(*d) + 1e-9); Q = [(x0[i], *P[i]), (x0[j], *P[j]), (x1[j], *P[j]), (x1[i], *P[i])]; C = [np.array([q[0], q[2], q[1], *nn, 0, 0, kind, lay]) for q in Q]; o += [np.array([C[0], C[1], C[2]]), np.array([C[0], C[2], C[3]])]
     return o
 shrink = lambda P, e: P + (cen - P) / np.linalg.norm(cen - P, axis=1, keepdims=True) * e
 xi = np.array([-.672 if y < .90 else -.672 + (y - .90) / .40 * .13 for z, y in P])
-door += ribbon(shrink(P, .006), xo, np.minimum(xi - .0, xo + .16), 0); body += ribbon(P, xo, np.maximum(xi + .02, xo + .05), 0) + ribbon(shrink(P, .012), xi - .012, xi + .012, 6) + ribbon(P, xi + .012, xi + .012 + 1e-4, 6)
+door += ribbon(shrink(P, .006), xo, np.minimum(xi - .0, xo + .16), 0); cw = (P[:, 1] > .89) & (P[:, 0] < -.70); body += ribbon(P, xo, np.where(cw, -.785, np.maximum(xi + .02, xo + .05)), 0) + ribbon(shrink(P, .012), xi - .012, xi + .012, 6, 0, cw) + ribbon(P, xi + .012, xi + .012 + 1e-4, 6, 0, cw)
 # upper frame of the door, inner face; and the inner lining of the opening
 def face(A, B2, xa, xb, kind):
     o = []; m = len(A)

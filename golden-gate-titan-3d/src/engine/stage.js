@@ -44,12 +44,13 @@ export class Stage {
   group() { const s = new THREE.Scene(); s.matrixWorldAutoUpdate = false; return s; }
   mesh(geometry, vert, frag, uni, defines = {}, o = {}) { const head = G.HEAD + Object.entries(defines).map(([k, v]) => `#define ${k} ${v}\n`).join(''); const m = new THREE.Mesh(geometry, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: head + G.VERT_COMMON + vert, fragmentShader: head + G.LIGHTING + frag, uniforms: { ...this.U, ...uni }, side: THREE.DoubleSide, ...o })); m.frustumCulled = false; m.matrixAutoUpdate = false; return m; }
 
+  // fade: solid, but see-through against what is already drawn (its own depth first, after the sky).
   // xf: Transforms. shadow: true | false | 'only'. mirror: seen in the wet road. glass: blended after everything solid.
-  add({ geometry, frag, xf = null, instances = 0, uniforms = {}, shadow = true, mirror = true, glass = false, defines = {}, vert = null, order = 0, depthFrag = G.FRAG_PRE }) {
+  add({ geometry, frag, xf = null, instances = 0, uniforms = {}, shadow = true, mirror = true, glass = false, defines = {}, vert = null, order = 0, depthFrag = G.FRAG_PRE, fade = false }) {
     const uni = { ...uniforms }, item = { xf }; if (xf) uni.uXf = { value: xf.texture }; if (instances) defines = { ...defines, INSTANCED: 1 }; vert ??= xf ? G.VERT_RIGID : G.VERT_WORLD;
     if (instances) { const g = new THREE.InstancedBufferGeometry(); g.index = geometry.index; for (const k in geometry.attributes) g.setAttribute(k, geometry.attributes[k]); g.instanceCount = instances; geometry = g; }
-    if (shadow !== 'only') { item.mesh = this.mesh(geometry, vert, frag, uni, defines, glass ? { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor } : {}); item.mesh.renderOrder = glass ? 5 + order : order; this.scene.add(item.mesh); if (!mirror) this.mirrorHidden.push(item.mesh);
-      if (!glass) { item.pre = this.mesh(geometry, vert, frag, uni, defines, { colorWrite: false }); item.pre.material.fragmentShader = G.HEAD + depthFrag; item.pre.renderOrder = -20 + order; this.scene.add(item.pre); item.mesh.material.depthWrite = false; if (!mirror) this.mirrorHidden.push(item.pre); } }   // depth first, so every pixel is shaded once
+    if (shadow !== 'only') { item.mesh = this.mesh(geometry, vert, frag, uni, defines, glass || fade ? { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor } : {}); item.mesh.renderOrder = fade ? 4.6 : glass ? 5 + order : order; this.scene.add(item.mesh); if (!mirror) this.mirrorHidden.push(item.mesh);
+      if (!glass) { item.pre = this.mesh(geometry, vert, frag, uni, defines, { colorWrite: false }); item.pre.material.fragmentShader = G.HEAD + Object.keys(defines).map((k) => `#define ${k} 1\n`).join('') + depthFrag; item.pre.renderOrder = fade ? 4.5 : -20 + order; this.scene.add(item.pre); item.mesh.material.depthWrite = false; if (!mirror) this.mirrorHidden.push(item.pre); } }   // depth first, so every pixel is shaded once
     if (shadow) { const head = G.HEAD + Object.keys(defines).map((k) => `#define ${k} 1\n`).join(''); item.shadow = new THREE.Mesh(geometry, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: head + G.VERT_COMMON + vert, fragmentShader: head + G.FRAG_DEPTH, uniforms: { ...this.S, ...uni }, side: THREE.DoubleSide, colorWrite: false })); item.shadow.frustumCulled = false; item.shadow.matrixAutoUpdate = false; this.shadowScene.add(item.shadow); }
     item.uniforms = uni; item.on = true; item.show = (on) => { item.on = on; if (item.mesh) item.mesh.visible = on; if (item.pre) item.pre.visible = on; if (item.shadow) item.shadow.visible = on; }; this.items.push(item); return item;
   }
@@ -91,7 +92,7 @@ export class Stage {
     const r = this.renderer; this.setLook(look ?? {}); const L = this.look; r.setRenderTarget(this.rtAcc); r.setClearColor(0x000000, 0); r.clear(true, false, false);
     for (let j = 0; j < samples; j++) {
       const s = ((j * 7 + 3) % samples + 0.5) / samples, t = time + (s - 0.5) * shutter, fx = update(t, j); for (const it of this.items) it.xf?.upload();
-      const U = this.U; U.uTime.value = t; const ls = fx.lamps ?? []; U.uLn.value = Math.min(12, ls.length); ls.slice(0, 12).forEach((l, i) => { U.uLp.value[i].set(...l.p, 0); U.uLc.value[i].set(...l.c, 0); });
+      const U = this.U; U.uTime.value = t; const ls = fx.lamps ?? []; U.uLn.value = Math.min(12, ls.length); ls.slice(0, 12).forEach((l, i) => { U.uLp.value[i].set(...l.p, l.soft ?? 0); U.uLc.value[i].set(...l.c, 0); });
       this.setLight(j, samples); this.setCamera(camera(t), j); this.drawScene();
       const C = this.mCopy.uniforms; C.uDustOn.value = 0;
       if (fx.dust) { const q = this.mDust.uniforms; q.uAt.value.set(...fx.dust.at, fx.dust.amount); q.uAge.value = fx.dust.age; r.setRenderTarget(this.rtDust); this.blit(this.mDust, this.rtDust); C.uDustOn.value = 1; }
