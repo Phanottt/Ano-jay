@@ -39,12 +39,22 @@ void main() {
     p += normal * cloth * (0.0065 + 0.0035 * sin(p.y * 210.0 + sin(p.x * 70.0) * 2.0 + p.z * 60.0) * smoothstep(-0.13, -0.17, p.y));
     vec3 m = vec3(vParam.x < 0.0 ? -1.0 : 1.0, 1.0, 1.0); put(qrot(q, p * m) + a.xyz, qrot(q, normal * m)); return;
   #endif
+  #ifdef CAR
+    if (fract(aInfo.x) < 0.1) { p.y += vParam.y - vParam.z * p.z + vParam.w * p.x; p.x -= vParam.w * (p.y - 0.45); p.z += vParam.z * (p.y - 0.45); }   // the body rides on its springs, the wheels do not
+  #endif
   put(qrot(q, p * a.w) + a.xyz, qrot(q, normal));
 }`;
 // Things that ride on a piece of deck: modelled in place, moved by what the piece has done since. uXf spare = the piece's rest centre
 export const VERT_DECK = /* glsl */ `
 uniform sampler2D uXf; in float aId;
-void main() { int id = int(aId + 0.5); vec4 a = texelFetch(uXf, ivec2(0, id), 0), q = texelFetch(uXf, ivec2(1, id), 0); vec3 c = texelFetch(uXf, ivec2(3, id), 0).xyz; vTint = vec4(1.0); vParam = vec4(0.0); put(qrot(q, position - c) + a.xyz, qrot(q, normal)); }`;
+#ifdef LAMP
+uniform float uHit;
+#endif
+void main() { int id = int(aId + 0.5); vec4 a = texelFetch(uXf, ivec2(0, id), 0), q = texelFetch(uXf, ivec2(1, id), 0); vec3 c = texelFetch(uXf, ivec2(3, id), 0).xyz; vTint = vec4(1.0); vParam = vec4(0.0); vec3 l = vec3(0.0);
+  #ifdef LAMP
+    float s = uHit - max(length(c.xz - vec2(2.8, -47.0)) - 6.0, 0.0) / 110.0, b = max(position.y - 0.2, 0.0) / 8.0; if (s > 0.0) { float e = min(s * 9.0, 1.0) * exp(-s * 0.75) * b * b, k = c.z * 0.7; l = vec3(0.42 * sin(s * 7.6 + 0.3 * sin(k)) + 0.08 * sin(s * 21.0), 0.0, 0.50 * sin(s * 6.7)) * e; l.y = -dot(l, l) * 0.06; }   // posts whip and swing
+  #endif
+  put(qrot(q, position - c + l) + a.xyz, qrot(q, normal)); }`;
 // Cables: rings on a smooth curve through simulated points. position = ring offset and place on the chain
 export const VERT_ROPE = /* glsl */ `
 uniform sampler2D uXf; uniform float uFray; in vec2 aRope;
@@ -207,7 +217,8 @@ void main() {
 export const FRAG_ROAD = /* glsl */ `
 uniform sampler2D uAsph, uAsphN, uConc, uConcN, uMirror; uniform mat4 uVPm; 
 #ifdef DECK
-uniform sampler2D uDeb, uDebN; uniform sampler2D uRust;
+uniform sampler2D uDeb, uDebN; uniform float uHit;
+float footDist(vec2 p) { vec2 f = vec2(-0.03, -54.75), d = vec2(-0.17365, 0.98481), q = p - f; return length(q - d * clamp(dot(q, d), -2.1, 18.8)) - 6.6; }
 #endif
 float line(float x, float c, float w) { float f = fwidth(x); return smoothstep(w + f, w - f, abs(x - c)); }
 void main() {
@@ -235,6 +246,11 @@ void main() {
     vec3 n = texN(ng, vP, uv, q.rg, 1.1 * smoothstep(60.0, 6.0, D) * (1.0 - pud)); float rough = mix(mix(0.46, 0.24, film), 0.035, pud);
     float nv = max(dot(ng, V), 0.01), F = 0.02 + 0.98 * pow(1.0 - nv, 5.0); F *= mix(mix(0.30, 0.62, film), 1.0, pud);
     vec3 E = skyLight(vP, n, ng) + uFill; vec3 c = a * E / PI * (1.0 - F);
+    #ifdef DECK
+      float cf = (uHit - 0.05) * 22.0 + 1.0 - footDist(vR.xz), cw = smoothstep(0.0, 5.0, cf) * step(vUv.y, 0.68 + 0.17 * smoothstep(15.0, 35.0, -z)), jag = vnoise(vec3(vR.xz * 3.0, 3.0)), fine = abs(vnoise(vec3(vR.xz * 0.8, 70.0)) - 0.5) + 0.3 * abs(vnoise(vec3(vR.xz * 3.5, 60.0)) - 0.5);
+      float wd = cw * (0.035 + 0.10 * jag), cr = cw > 0.0 ? smoothstep(wd + fwidth(vUv.x), wd, vUv.x) : 0.0, br = smoothstep(0.030, 0.012, fine) * smoothstep(1.0, 9.0, cf) * smoothstep(1.7, 0.2, vUv.x) * 0.8, lip = cw * smoothstep(wd + 0.22, wd, vUv.x) * 0.5;
+      cr = max(cr, br); c = mix(c, vec3(0.16, 0.145, 0.125) * E / PI, lip * (1.0 - cr)); c = mix(c, vec3(0.004), cr); F *= 1.0 - max(cr, lip * 0.8);
+    #endif
     // the mirrored scene, smeared by roughness: a new direction in every sub-frame
     vec4 h = uVPm * vec4(vP, 1.0); vec2 m = h.xy / h.w * 0.5 + 0.5; float r1 = fract(rnd(gl_FragCoord.xy) + uJit * 0.7548777), r2 = fract(rnd(gl_FragCoord.yx + 57.0) + uJit * 0.5698403), g = sqrt(-2.0 * log(max(r1, 1e-3)));
     float rip = (vnoise(vec3(vR.xz * 9.0, uTime * 1.5)) - 0.5) * 0.010; m += vec2(cos(6.2831853 * r2) * 0.14, sin(6.2831853 * r2) * 0.55) * g * rough * mix(0.25, 1.0, nv * 4.0) * 0.5 + n.xz * vec2(0.06, -0.10) * (1.0 - pud) + rip;
@@ -261,27 +277,41 @@ export const FRAG_TITAN = /* glsl */ `
 uniform float uVeil, uScale; uniform vec2 uCloud; float gPx;
 float ridge(vec3 p) { return 1.0 - abs(vnoise(p) * 2.0 - 1.0); }
 float keep(float freq) { return smoothstep(1.1, 0.35, freq * gPx); }          // drop detail finer than a pixel
-struct Hide { float h, strand, fold, crack, vein; };
+struct Hide { float h, strand, fold, crack, vein, gap, nail; };
+float seg(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0)); }
+// toes on the scan: nail centre and half size, the root of the toe, the slit to the next toe
+const vec4 NAIL[5] = vec4[5](vec4(0.2229, 0.1234, 0.0092, 0.0088), vec4(0.2450, 0.1159, 0.0043, 0.0042), vec4(0.2575, 0.1036, 0.0038, 0.0038), vec4(0.2646, 0.0886, 0.0029, 0.0028), vec4(0.2684, 0.0722, 0.0021, 0.0020));
+const vec3 ROOT[5] = vec3[5](vec3(0.2075, 0.0963, 0.0155), vec3(0.2338, 0.0875, 0.0085), vec3(0.2488, 0.0788, 0.0075), vec3(0.2581, 0.0700, 0.0065), vec3(0.2656, 0.0620, 0.0050));
+const vec4 SLIT[4] = vec4[4](vec4(0.2240, 0.0900, 0.2355, 0.1160), vec4(0.2425, 0.0860, 0.2475, 0.1010), vec4(0.2541, 0.0735, 0.2605, 0.0860), vec4(0.2625, 0.0620, 0.2660, 0.0740));
 Hide hide(vec3 p) {
   Hide q; vec3 w = p + 0.012 * (vec3(vnoise(p * 28.0), vnoise(p * 28.0 + 19.0), vnoise(p * 28.0 + 41.0)) - 0.5);
-  float knee = exp(-pow((p.y - 0.46) / 0.055, 2.0)), ank = exp(-pow((p.y - 0.095) / 0.035, 2.0)), foot = smoothstep(0.10, 0.05, p.y), toe = smoothstep(0.06, 0.10, p.z) * foot;
-  q.strand = ridge(vec3(w.x * 44.0, w.y * 5.0, w.z * 44.0)) * 0.65 + ridge(vec3(w.x * 100.0, w.y * 11.0, w.z * 100.0)) * 0.35 * keep(100.0);
-  q.fold = pow(ridge(vec3(w.x * 38.0, w.y * 74.0 + 5.0 * vnoise(p * 24.0), w.z * 38.0)), 2.0) * (knee + ank) * keep(80.0) + pow(ridge(vec3(w.x * 22.0, w.y * 60.0, w.z * 120.0)), 2.0) * toe * keep(120.0);
-  q.crack = pow(ridge(w * vec3(70.0, 48.0, 70.0)), 3.0) * 0.6 * keep(70.0) + pow(ridge(w * vec3(150.0, 110.0, 150.0)), 3.0) * 0.4 * keep(150.0);
-  q.vein = smoothstep(0.62, 0.99, ridge(vec3(w.x * 15.0, w.y * 7.0, w.z * 15.0) + 1.1 * vnoise(p * 22.0))) * smoothstep(0.02, 0.10, p.y);
-  q.h = q.strand * 0.0062 * (1.0 - foot) - q.fold * 0.0050 - q.crack * 0.0026 + q.vein * 0.0050 + vnoise(p * 380.0) * 0.0005 * keep(380.0) + vnoise(p * 30.0) * 0.004; return q;
+  float knee = exp(-pow((p.y - 0.46) / 0.055, 2.0)), ank = exp(-pow((p.y - 0.095) / 0.030, 2.0)), foot = smoothstep(0.10, 0.05, p.y), toes = smoothstep(0.055, 0.075, p.z) * foot;
+  q.strand = smoothstep(0.15, 0.85, vnoise(vec3(w.x * 40.0, w.y * 5.0, w.z * 40.0)) * 0.65 + vnoise(vec3(w.x * 95.0, w.y * 13.0, w.z * 95.0)) * 0.35);
+  q.fold = pow(ridge(vec3(w.x * 30.0, w.y * 74.0 + 4.0 * vnoise(p * 24.0), w.z * 30.0)), 3.0) * (knee + ank) * 0.8 * keep(80.0); q.gap = 0.0; q.nail = 0.0;
+  if (toes > 0.0) {
+    for (int i = 0; i < 4; i++) q.gap = max(q.gap, smoothstep(0.0042, 0.0008, seg(p.xz, SLIT[i].xy, SLIT[i].zw)) * smoothstep(0.050, 0.036, p.y));
+    for (int i = 0; i < 5; i++) { vec2 a = ROOT[i].xy, d = NAIL[i].xy - a, r = p.xz - a; float l = length(d), t = dot(r, d) / (l * l), s = (r.x * d.y - r.y * d.x) / l, W = ROOT[i].z;                    // knuckle creases bow across each toe
+      float u = t + 0.9 * s * s / (W * l), c = 0.0; for (int k = 0; k < 4; k++) c = max(c, smoothstep(0.034, 0.008, abs(u - 0.30 - 0.075 * float(k) - 0.02 * (vnoise(p * 300.0) - 0.5)))); q.fold = max(q.fold, c * smoothstep(W, W * 0.7, abs(s)) * 0.75 * keep(110.0));
+      vec2 e = (p.xz - NAIL[i].xy) / NAIL[i].zw; float n = pow(pow(abs(e.x), 3.0) + pow(abs(e.y), 3.0), 0.3333); q.nail = max(q.nail, smoothstep(1.02, 0.90, n)); q.gap = max(q.gap, smoothstep(0.86, 0.98, n) * smoothstep(1.22, 1.04, n) * 0.6); }
+  }
+  q.nail *= toes; q.gap *= toes; q.fold *= 1.0 - q.nail;
+  q.crack = (pow(ridge(w * vec3(75.0, 55.0, 75.0)), 4.0) * 0.6 * keep(75.0) + pow(ridge(w * vec3(160.0, 120.0, 160.0)), 4.0) * 0.4 * keep(160.0)) * (1.0 - q.nail);
+  q.vein = smoothstep(0.55, 1.0, ridge(vec3(w.x * 15.0, w.y * 7.0, w.z * 15.0) + 1.1 * vnoise(p * 22.0))) * smoothstep(0.02, 0.10, p.y);
+  q.h = q.strand * 0.0032 * (1.0 - foot) - q.fold * 0.0016 - q.crack * 0.0011 + q.vein * 0.0016 + (vnoise(p * 380.0) * 0.0004 * keep(380.0) + vnoise(p * 30.0) * 0.002 * (1.0 - toes)) * (1.0 - q.nail); return q;
 }
 void main() {
   clipMirror(); vec3 ng = faceN(), p = vR; float D = length(uEye - vP); gPx = length(fwidth(p)) * 0.7; Hide q = hide(p);
   // gradient in the body's own space, then carried to the world through the screen: smooth, no 2x2 blocks
   float e = max(gPx * 0.8, 0.0006); vec3 g = vec3(hide(p + vec3(e, 0.0, 0.0)).h, hide(p + vec3(0.0, e, 0.0)).h, hide(p + vec3(0.0, 0.0, e)).h) - q.h; g /= e;
-  vec3 px = dFdx(p), py = dFdy(p), wx = dFdx(vP), wy = dFdy(vP), a = cross(wy, ng), b = cross(ng, wx); float det = dot(wx, a); vec3 n = normalize(ng - clamp(sign(det) * (dot(g, px) * a + dot(g, py) * b) / max(abs(det), 1e-9) * uScale, -1.5, 1.5));
+  vec3 px = dFdx(p), py = dFdy(p), wx = dFdx(vP), wy = dFdy(vP), a = cross(wy, ng), b = cross(ng, wx); float det = dot(wx, a); vec3 n = normalize(ng - clamp(sign(det) * (dot(g, px) * a + dot(g, py) * b) / max(abs(det), 1e-9) * uScale, -0.75, 0.75));
   float m = fbm(p * 13.0), m2 = fbm(p * vec3(50.0, 12.0, 50.0));
-  vec3 alb = mix(vec3(0.150, 0.085, 0.062), vec3(0.290, 0.180, 0.135), m); alb = mix(alb, vec3(0.120, 0.038, 0.028), smoothstep(0.45, 0.72, m2) * 0.7); alb = mix(alb, vec3(0.075, 0.045, 0.052), q.vein * 0.75);
-  alb *= mix(1.0, 0.22, clamp(q.crack * 0.6 + q.fold * 0.8, 0.0, 1.0)) * (0.35 + 0.95 * q.strand); float nail = smoothstep(0.112, 0.118, p.z) * smoothstep(0.012, 0.018, p.y) * step(0.6, vN.y); alb = mix(alb, vec3(0.20, 0.17, 0.12), nail * 0.7);
-  float run = smoothstep(0.42, 0.66, vnoise(vec3(p.x * 80.0, p.y * 4.0 + uTime * 0.02, p.z * 80.0)));                        // water running down
-  Surf s = surf(alb * mix(1.0, 0.7, run), mix(0.62, 0.30, run), n); s.f0 = vec3(mix(0.036, 0.052, run)); s.ao = (1.0 - 0.5 * clamp(q.crack + q.fold * 0.5, 0.0, 1.0)) * mix(0.72, 1.0, smoothstep(-0.6, 0.6, ng.y)) * mix(1.0, 0.55, smoothstep(0.78, 1.0, p.y));   // the body above shades the hip
-  float cloud = smoothstep(uCloud.x, uCloud.y, vP.y + 9.0 * (fbm(vec3(vP.xz * 0.05, vP.y * 0.05 + uTime * 0.03)) - 0.5)), T = exp(-fogDepth(uEye, vP) * uVeil - 4.0 * cloud * cloud); vec3 d = normalize(vP - uEye); d.y = abs(d.y); o = vec4(shade(vP, n, s) * T + sky(d, 0.0) * (1.0 - T) + halo(uEye, vP), 1.0);
+  vec3 alb = mix(vec3(0.265, 0.182, 0.124), vec3(0.470, 0.338, 0.238), smoothstep(0.25, 0.75, m)); alb = mix(alb, vec3(0.205, 0.120, 0.080), smoothstep(0.48, 0.74, m2) * 0.45); alb = mix(alb, vec3(0.165, 0.132, 0.120), q.vein * 0.5);
+  alb *= mix(1.0, 0.30, clamp(q.crack * 0.55 + q.fold * 0.75, 0.0, 1.0)) * (0.72 + 0.42 * q.strand); alb = mix(alb, vec3(0.50, 0.42, 0.30) * (0.8 + 0.4 * vnoise(vec3(p.x * 500.0, 1.0, p.z * 40.0))), q.nail * 0.85); alb *= 1.0 - 0.85 * q.gap;
+  float wet = smoothstep(0.30, 0.62, fbm(vec3(p.x * 9.0, p.y * 3.0 + uTime * 0.01, p.z * 9.0)));                             // broad wet patches
+  Surf s = surf(alb * mix(1.0, 0.80, wet), mix(0.72, 0.58, wet), n); s.f0 = vec3(0.028); s.ao = (1.0 - 0.45 * clamp(q.crack + q.fold * 0.6, 0.0, 1.0)) * (1.0 - 0.7 * q.gap) * mix(0.72, 1.0, smoothstep(-0.6, 0.6, ng.y)) * mix(1.0, 0.55, smoothstep(0.78, 1.0, p.y));   // the body above shades the hip
+  // the film of water: one soft sheen that follows the big forms, not every wrinkle
+  vec3 V = normalize(uEye - vP), nb = normalize(mix(ng, n, 0.22)); float nv = clamp(dot(nb, V), 0.0, 1.0), Fw = (0.030 + 0.30 * pow(1.0 - nv, 3.0)) * mix(0.35, 1.0, wet) * mix(1.0, 1.5, q.nail); vec3 sheen = env(vP, reflect(-V, nb), 0.75) * Fw * s.ao * smoothstep(-0.7, 0.5, nb.y);
+  float cloud = smoothstep(uCloud.x, uCloud.y, vP.y + 9.0 * (fbm(vec3(vP.xz * 0.05, vP.y * 0.05 + uTime * 0.03)) - 0.5)), T = exp(-fogDepth(uEye, vP) * uVeil - 4.0 * cloud * cloud); vec3 d = normalize(vP - uEye); d.y = abs(d.y); o = vec4((shade(vP, n, s) * (1.0 - Fw) + s.alb * s.ao * uFogCol * uSkyGain * 0.055 + sheen) * T + sky(d, 0.0) * (1.0 - T) + halo(uEye, vP), 1.0);
 }`;
 
 // ---- the car's cabin
@@ -345,19 +375,32 @@ export const FRAG_DUST = /* glsl */ `
 in vec2 vUv; out vec4 o; uniform sampler2D uDepth; uniform sampler3D uN3; uniform mat4 uInv; uniform vec3 uEye; uniform vec3 uFogCol; uniform float uSkyGain, uJit, uAge, uSeed; uniform vec4 uAt; uniform vec4 uFogD;
 float N(vec3 x) { return texture(uN3, x / 64.0).r; }
 float dens(vec3 p) {
-  vec3 q = p - uAt.xyz; float a = uAge, r = length(q.xz), g = 1.0 - exp(-a * 1.5);
+  vec3 q = p - uAt.xyz; float a = uAge, r = length(q.xz), g = 1.0 - exp(-a * 1.5 - 0.45 * (1.0 - exp(-a * 16.0)));
   vec3 w = q * 0.21 + vec3(0.0, -a * 0.9, 0.0) - normalize(vec3(q.x, 0.3, q.z)) * a * 0.35; float n = N(w) * 0.5 + N(w * 2.1 + 5.0) * 0.27 + N(w * 4.7 + 9.0) * 0.15 + N(w * 10.1 + 2.0) * 0.08;
   float R = 11.0 + 12.0 * g, ring = exp(-pow((r - R * 0.72) / (2.0 + 5.0 * g), 2.0)) * exp(-max(q.y, 0.0) / (1.0 + 5.5 * g)), col = exp(-pow(r / (4.5 + 5.0 * g), 2.0)) * smoothstep(4.0 + 26.0 * g, 0.0, q.y), wisp = exp(-pow(r / (R * 1.15), 2.0)) * exp(-abs(q.y - 7.0 * g) / (3.0 + 7.0 * g)) * 0.45;
-  float fl = exp(-a * 7.0); ring *= 1.0 + 1.6 * fl; ring *= 1.0 - 0.90 * smoothstep(15.0, 8.0, abs(q.x + 1.0)) * smoothstep(-9.0, 2.0, q.z) * smoothstep(0.15, 0.7, a); float shin = smoothstep(8.0, 17.0, length(vec2(q.x - 5.0, (q.z + 6.0) * 0.7))); n = smoothstep(0.30, 0.68, n); float e = (ring * 1.1 + col * 0.20 * shin + wisp * (0.10 + 0.90 * shin)) * smoothstep(-6.0, 0.0, q.y); return max(e * 1.35 - (1.0 - n) * 0.95, 0.0) * 1.3 * smoothstep(0.0, 0.035, a) * uAt.w;
+  float fl = exp(-a * 7.0); ring *= 1.0 + 1.6 * fl; ring *= 1.0 - 0.90 * smoothstep(15.0, 8.0, abs(q.x + 1.0)) * smoothstep(-9.0, 2.0, q.z) * smoothstep(0.15, 0.7, a); float shin = smoothstep(8.0, 17.0, length(vec2(q.x - 5.0, (q.z + 6.0) * 0.7))); n = smoothstep(0.30, 0.68, n); float e = (ring * 1.1 + col * 0.20 * shin + wisp * (0.10 + 0.90 * shin)) * smoothstep(-6.0, 0.0, q.y); return max(e * 1.35 - (1.0 - n) * 0.95, 0.0) * 1.3 * smoothstep(-0.012, 0.010, a) * uAt.w;
+}
+// the pressure wave along the road: a low, fast ring that runs out past us and thins
+float ringR(float a) { return 9.0 + 78.0 * (1.0 - exp(-a * 1.35)) / 1.35; }
+float ringD(vec3 p) {
+  vec3 q = p - uAt.xyz; float a = uAge, r = length(q.xz), W = 1.6 + 6.0 * a, H = 1.5 + 3.4 * a, u = (r - ringR(a)) / W; if (u > 1.6 || u < -4.0) return 0.0; vec3 w = vec3(q.x, q.y * 1.4 - a * 3.0, q.z) * 0.42 - vec3(q.x, 0.0, q.z) / max(r, 1.0) * a * 9.0;
+  float n = N(w) * 0.5 + N(w * 2.3 + 5.0) * 0.3 + N(w * 5.1 + 9.0) * 0.2, lump = 0.55 + 0.9 * N(vec3(atan(q.x, q.z) * 9.0, a * 2.0, 4.0)); float e = exp(-u * u * (u > 0.0 ? 2.5 : 0.35)) * exp(-pow(max(q.y, 0.0) / (H * lump), 2.0)) * smoothstep(-2.0, 0.0, q.y) * smoothstep(17.5, 14.5, abs(p.x));
+  return max(e * 1.25 - (1.0 - smoothstep(0.28, 0.66, n)) * 0.6, 0.0) * exp(-a * 1.9) * 1.5 * uAt.w;
 }
 void main() {
   vec4 a = uInv * vec4(vUv * 2.0 - 1.0, 0.5, 1.0); vec3 d = normalize(a.xyz / a.w - uEye); float z = texture(uDepth, vUv).r; vec4 h = uInv * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); float L = z >= 0.9999 ? 400.0 : length(h.xyz / h.w - uEye);
-  vec3 c = uAt.xyz + vec3(0.0, 9.0, 0.0) - uEye; float R = 36.0, b = dot(c, d), e = b * b - dot(c, c) + R * R; o = vec4(0.0); if (e < 0.0) return; e = sqrt(e); float t0 = max(b - e, 0.5), t1 = min(b + e, L); if (t1 <= t0) return;
-  const int S = 14; float dt = (t1 - t0) / float(S), T = 1.0; vec3 C = vec3(0.0); float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uJit * 0.61803399);
+  vec3 c = uAt.xyz + vec3(0.0, 9.0, 0.0) - uEye; float R = 36.0, b = dot(c, d), e = b * b - dot(c, c) + R * R; o = vec4(0.0);
+  // the flash: pale light off the first dust, gone in four frames
+  vec3 fc = uAt.xyz + vec3(0.0, 2.5, 0.0) - uEye; float ft = dot(fc, d), fd = length((fc - d * ft) * vec3(0.62, 1.0, 0.62)), fl = exp(-uAge * 15.0) * smoothstep(-0.012, 0.004, uAge); vec3 flash = vec3(1.0, 0.95, 0.86) * uSkyGain * fl * (1.25 * exp(-fd * fd / 26.0) + 0.42 * exp(-fd / 11.0)) * mix(0.30, 1.0, smoothstep(ft - 26.0, ft - 14.0, L));
+  float T = 1.0; vec3 C = vec3(0.0); float jr = fract(52.9829189 * fract(dot(gl_FragCoord.yx, vec2(0.06711056, 0.00583715))) + uJit * 0.61803399);
+  if (uAge < 1.8) { vec2 h2 = uEye.xz - uAt.xz; float ro = ringR(uAge) + (1.6 + 6.0 * uAge) * 1.6, A2 = max(dot(d.xz, d.xz), 1e-5), B2 = dot(h2, d.xz), D2 = B2 * B2 - A2 * (dot(h2, h2) - ro * ro);
+    if (D2 > 0.0) { float s0 = max((-B2 - sqrt(D2)) / A2, 0.6), s1 = min(min((-B2 + sqrt(D2)) / A2, s0 + 10.0 + 24.0 * uAge), L), ds = (s1 - s0) / 9.0; if (s1 > s0) for (int i = 0; i < 9; i++) { vec3 p = uEye + d * (s0 + (float(i) + jr) * ds); float s = ringD(p); if (s > 0.002) { float k = (1.0 - exp(-s * ds * 0.55)) * smoothstep(1.0, 9.0, length(p - uEye)); C += T * k * mix(vec3(0.42, 0.37, 0.31), vec3(0.98, 0.90, 0.79), smoothstep(-0.2, 2.6, p.y)) * uSkyGain * dot(uFogCol, vec3(0.333)) * 0.95; T *= 1.0 - k; } } } }
+  o = vec4(C + flash, 1.0 - T); if (e < 0.0) return; e = sqrt(e); float t0 = max(b - e, 0.5), t1 = min(b + e, L); if (t1 <= t0) return;
+  const int S = 14; float dt = (t1 - t0) / float(S); float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uJit * 0.61803399);
   for (int i = 0; i < S; i++) {
     vec3 p = uEye + d * (t0 + (float(i) + j) * dt); float s = dens(p); if (s > 0.002) { float up = dens(p + vec3(-0.8, 2.6, 0.6)) + dens(p + vec3(-1.6, 6.0, 1.0)); float k = 1.0 - exp(-s * dt * 0.36); vec3 l = mix(vec3(0.24, 0.195, 0.155), vec3(1.02, 0.92, 0.80), exp(-up * 1.5)) * uSkyGain * dot(uFogCol, vec3(0.333)) * 0.98; C += T * k * l; T *= 1.0 - k; if (T < 0.02) break; }
   }
-  float f = 1.0 - exp(-uFogD.x * max(t0, 20.0)); float A = 1.0 - T; o = vec4(mix(C, uFogCol * uSkyGain * A, f), A);
+  float f = 1.0 - exp(-uFogD.x * max(t0, 20.0)); float A = 1.0 - T; o = vec4(mix(C, uFogCol * uSkyGain * A, f) + flash, A);
 }`;
 // scene and dust together, clamped, added to the running average
 export const FRAG_COPY = /* glsl */ `

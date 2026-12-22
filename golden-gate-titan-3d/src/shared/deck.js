@@ -10,10 +10,22 @@ const rand = (seed) => { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5)
 // when a piece loses its floor beams and hangers. Until then it is part of the bridge that still stands
 export function releaseAt(x, z, r = 0.5) {
   const d = footDist(x, z); if (d < 3.5) return CONTACT - 0.004; if (d < 10 && z < -22) return CONTACT + 0.01 + d * 0.012 + 0.10 * r;
-  if (z < footMid[1]) return 24.15 + Math.max(0, -64 - z) * 0.040 + 0.3 * r;                      // far side, running away from us
-  if (z < -8.5) return 24.45 + (z + 34) * 0.050 + 0.22 * r;                                      // near side, coming towards us
+  if (z < footMid[1]) return 24.45 + Math.max(0, -64 - z) * 0.040 + 0.3 * r;                      // far side, running away from us
+  if (z < -8.5) return 24.60 + (z + 34) * 0.050 + 0.22 * r;                                      // near side, coming towards us
   return 26.0 + (z + 8.5) * 0.012 + 0.05 * r;                                                    // our own section
 }
+// ---- how the deck moves while it still hangs together: the ripple from the blow, then a sag and a twist towards the hole
+export const WAVE_V = 110; const ez = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, h1 = (x, z) => { const q = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return q - Math.floor(q); };
+export const arrive = (x, z) => CONTACT + Math.max(0, Math.hypot(x - footMid[0], z - footMid[1]) - 6) / WAVE_V;
+export function ripple(x, z, t) { const s = t - arrive(x, z); if (s <= 0) return 0; const d = (arrive(x, z) - CONTACT) * WAVE_V; return 0.36 * Math.exp(-d / 32) * Math.sin(s * 20) * (1 - Math.exp(-s * 18)) * Math.exp(-s * 2.8) * Math.min(1, Math.max(0, (z - Z1) / 20), Math.max(0, (Z0 - z) / 12)); }
+export function sag(x, z, t) { if (t < 22.7) return 0; const S = 0.3 * ez(22.7, 23.05, t) + 0.8 * ez(23.05, 23.8, t) + 3.4 * ez(23.6, 24.5, t) + 1.4 * ez(24.5, 26, t), u = z > footMid[1] ? Math.max(0, (1 - z) / 22) : Math.max(0, (z + 104) / 32); return -S * Math.min(u * u, 1.6) * (z > footMid[1] ? 1 : 1.6) * (1 + (0.75 * x) / 11); }
+export const CRACK_V = 22, crackAt = (x, z) => CONTACT + 0.05 + Math.max(0, footDist(x, z) - 1) / CRACK_V;
+export function deckPose(c, t) { // where a piece that has not let go yet is: [position, quaternion], or null at rest
+  const [x, y, z] = c.c; if (t < CONTACT || (t < arrive(x, z) && t < 22.7)) return null; const H = (a, b) => ripple(a, b, t) + sag(a, b, t), e = 1.2, k = ez(0, 0.12, t - crackAt(x, z)), j = (n) => (h1(x + n, z - n) - 0.5) * k, gx = (H(x + e, z) - H(x - e, z)) / (2 * e) + j(1) * 0.022, gz = (H(x, z + e) - H(x, z - e)) / (2 * e) + j(2) * 0.022, q = [-gz / 2, 0, gx / 2, 1], L = Math.hypot(...q);
+  return [[x, y + H(x, z) + j(3) * 0.07, z], q.map((v) => v / L)];
+}
+// the main cables still held near us, set swinging by the blow: sideways and up-and-down
+export function swing(s, z, t) { const e = t - CONTACT - 0.2; if (e <= 0) return [0, 0]; const k = (Math.max(0, 70 - z) / 83) ** 1.5, a = Math.min(1, e * 3); return [s * 0.55 * k * a * Math.sin(3.3 * e) * Math.exp(-0.32 * e), 0.30 * k * a * Math.sin(7 * e) * Math.exp(-0.7 * e)]; }
 function clip(P, nx, nz, d, tag) { // keep nx*x + nz*z <= d. P: [[x, z, tag of the edge that starts here]]
   const o = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], da = nx * a[0] + nz * a[1] - d, db = nx * b[0] + nz * b[1] - d; if (da <= 0) { o.push(a); if (db > 0) { const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, tag]); } } else if (db <= 0) { const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2]]); } } return o;
 }

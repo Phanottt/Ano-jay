@@ -4,6 +4,14 @@ import { rng } from './bridge.js';
 export const CARS = ['sedan', 'sport', 'limo', 'wagon', 'suv', 'pickup', 'saloon'];
 export const HALFLEN = { sedan: 2.49, sport: 2.16, limo: 2.45, wagon: 2.51, suv: 2.3, pickup: 2.64, saloon: 2.47 };
 const C = { blue: [0.002, 0.046, 0.18], red: [0.36, 0.010, 0.010], yellow: [0.80, 0.41, 0.012], white: [0.70, 0.71, 0.70], grey: [0.20, 0.215, 0.23], silver: [0.42, 0.44, 0.46], dark: [0.012, 0.014, 0.017], green: [0.03, 0.09, 0.07] };
+// marks the wheels in a car's mesh (kind + 0.25), so that the body can move on its springs above them
+export function markWheels(g) {
+  const S = g.meta.stride, v = g.raw, n = g.meta.verts, I = g.index.array, key = new Map(), id = new Uint32Array(n); for (let i = 0; i < n; i++) { const k = `${Math.round(v[i * S] * 2000)},${Math.round(v[i * S + 1] * 2000)},${Math.round(v[i * S + 2] * 2000)}`; if (!key.has(k)) key.set(k, key.size); id[i] = key.get(k); }
+  const P = Uint32Array.from({ length: key.size }, (_, i) => i), f = (x) => { while (P[x] !== x) x = P[x] = P[P[x]]; return x; }; for (let i = 0; i < I.length; i += 3) { P[f(id[I[i]])] = f(id[I[i + 1]]); P[f(id[I[i]])] = f(id[I[i + 2]]); }
+  const B = new Map(); for (let i = 0; i < n; i++) { const r = f(id[i]); let e = B.get(r); if (!e) B.set(r, (e = [9, 9, 9, -9, -9, -9])); for (let q = 0; q < 3; q++) { e[q] = Math.min(e[q], v[i * S + q]); e[q + 3] = Math.max(e[q + 3], v[i * S + q]); } }
+  const W = [...B.values()].filter((e) => e[1] < 0.02 && e[4] > 0.45 && e[4] < 0.95 && e[5] - e[2] > 0.4 && e[5] - e[2] < 0.85 && e[3] - e[0] < 0.55), on = new Set(); for (const [r, e] of B) if (W.some((u) => [0, 1, 2].every((q) => e[q] > u[q] - 0.03 && e[q + 3] < u[q + 3] + 0.03))) on.add(r);
+  for (let i = 0; i < n; i++) if (on.has(f(id[i]))) v[i * S + 8] += 0.25; return W.length;
+}
 export const Q = (y, p = 0, r = 0) => { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(p, y, r, 'YXZ')); return [q.x, q.y, q.z, q.w]; };
 // hero cars: lane x, z while we sit in the car, z once we stand on the road, heading, brake lights
 const HERO = [
