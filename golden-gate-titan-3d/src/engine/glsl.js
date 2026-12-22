@@ -24,6 +24,9 @@ void put(vec3 w, vec3 n) { vP = w; vN = n; vR = position; vUv = aUv; vInfo = aIn
 // Rigid things: transforms in a 4xN float texture (position + scale, quaternion, tint + brake lights, spare).
 export const VERT_RIGID = /* glsl */ `
 uniform sampler2D uXf;
+#ifdef HANDS
+in vec3 aP1, aN1, aP2, aN2, aP3, aN3;
+#endif
 void main() {
   #ifdef INSTANCED
     int id = gl_InstanceID;
@@ -34,10 +37,9 @@ void main() {
   #endif
   vec4 a = texelFetch(uXf, ivec2(0, id), 0), q = texelFetch(uXf, ivec2(1, id), 0); vTint = texelFetch(uXf, ivec2(2, id), 0); vParam = texelFetch(uXf, ivec2(3, id), 0);
   vec3 p = position;
-  #ifdef HANDS
-    float cloth = smoothstep(-0.118, -0.128, p.y);                         // the sleeve starts just behind the wrist
-    p += normal * cloth * (0.0065 + 0.0035 * sin(p.y * 210.0 + sin(p.x * 70.0) * 2.0 + p.z * 60.0) * smoothstep(-0.13, -0.17, p.y));
-    vec3 m = vec3(vParam.x < 0.0 ? -1.0 : 1.0, 1.0, 1.0); put(qrot(q, p * m) + a.xyz, qrot(q, normal * m)); return;
+  #ifdef HANDS                                                             // blend the poses, then turn the forearm at the wrist
+    vec3 nn = normal + (aN1 - normal) * vParam.y + (aN2 - normal) * vParam.z + (aN3 - normal) * vParam.w; p += aP1 * vParam.y + aP2 * vParam.z + aP3 * vParam.w; const vec3 J = vec3(-0.0138, -0.0926, -0.0200);
+    vec4 fq = normalize(mix(vec4(0.0, 0.0, 0.0, 1.0), vTint, aInfo.x > 0.5 ? 1.0 : aInfo.y)); p = J + qrot(fq, p - J); nn = normalize(qrot(fq, nn)); vec3 m = vec3(vParam.x < 0.0 ? -1.0 : 1.0, 1.0, 1.0); put(qrot(q, p * m) + a.xyz, qrot(q, nn * m)); return;
   #endif
   #ifdef CAR
     if (fract(aInfo.x) < 0.1) { p.y += vParam.y - vParam.z * p.z + vParam.w * p.x; p.x -= vParam.w * (p.y - 0.45); p.z += vParam.z * (p.y - 0.45); }   // the body rides on its springs, the wheels do not
@@ -159,8 +161,10 @@ vec3 faceN() { vec3 n = normalize(vN), g = cross(dFdx(vP), dFdy(vP)); g *= dot(g
 // bump from a height in metres, by screen derivatives
 vec3 bump(vec3 n, vec3 p, float h) { vec3 x = dFdx(p), y = dFdy(p), a = cross(y, n), b = cross(n, x); float d = dot(x, a); vec3 g = sign(d) * (dFdx(h) * a + dFdy(h) * b); return normalize(abs(d) * n - g + 1e-12); }
 vec3 texN(vec3 n, vec3 p, vec2 uv, vec2 m, float k) { m = (m * 2.0 - 1.0) * k; vec3 dx = dFdx(p), dy = dFdy(p); vec2 ux = dFdx(uv), uy = dFdy(uv); vec3 px = cross(dy, n), py = cross(n, dx), T = px * ux.x + py * uy.x, B = px * ux.y + py * uy.y; float q = inversesqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); return normalize(T * q * m.x + B * q * m.y + n); }
-uniform vec3 uWin;
-vec3 window(vec3 p, vec3 n) { vec3 E = vec3(0.0); for (int i = 0; i < 3; i++) { vec3 d = uWin + vec3(float(i - 1) * 0.62, 0.06, 0.0) - p; float d2 = dot(d, d); E += uFogCol * uSkyGain * max(dot(n, d) / sqrt(d2) * 0.8 + 0.2, 0.0) * max(d.z * -1.0 / sqrt(d2) + 0.25, 0.0) * 0.30 / (0.25 + d2); } return E; }
+uniform vec3 uWin, uWinL, uCab;
+// daylight inside our car: the windscreen as three patches, the driver's window as one, and a little from everywhere
+vec3 window(vec3 p, vec3 n) { vec3 E = vec3(0.0); for (int i = 0; i < 3; i++) { vec3 d = uWin + vec3(float(i - 1) * 0.42, 0.0, 0.0) - p; float d2 = dot(d, d); E += max(dot(n, d) / sqrt(d2) * 0.8 + 0.2, 0.0) * max(d.z * -1.0 / sqrt(d2) * 0.8 + 0.35, 0.0) * 0.21 / (0.16 + d2); }
+  vec3 d = uWinL - p; float d2 = dot(d, d); E += max(dot(n, d) / sqrt(d2) * 0.85 + 0.15, 0.0) * max(-d.x / sqrt(d2) + 0.2, 0.0) * 0.30 / (0.14 + d2); d.x = 1.55 - d.x * 0.0 + (uWinL.x - p.x); d2 = dot(d, d); E += max(dot(n, d) / sqrt(d2), 0.0) * 0.20 / (0.2 + d2); return uFogCol * uSkyGain * E * 2.3 + uCab * 0.9; }
 vec3 lin(vec3 c) { return c * c * (0.305306011 * c + 0.682171111) + 0.012522878 * c; }
 vec3 tri(sampler2D t, vec3 p, vec3 n) { vec3 w = pow(abs(n), vec3(4.0)); w /= w.x + w.y + w.z; return texture(t, p.zy).rgb * w.x + texture(t, p.xz).rgb * w.y + texture(t, p.xy).rgb * w.z; }
 void clipMirror() { if (uFlip < 0.0 && vP.y < 0.0) discard; }
@@ -169,6 +173,9 @@ void clipMirror() { if (uFlip < 0.0 && vP.y < 0.0) discard; }
 // ---- cars. kinds: paint, glass, chrome, textured, lamp, plate, dark
 export const FRAG_CAR = /* glsl */ `
 uniform sampler2DArray uCarB, uCarN, uCarA;
+#ifdef OURS
+uniform sampler2D uLeaN;
+#endif
 void main() {
   clipMirror(); vec3 ng = faceN(), V = normalize(uEye - vP); int k = int(vInfo.x + 0.5); vec3 uvw = vec3(vUv, vInfo.y); Surf s; float D = length(uEye - vP);
   float wet = vnoise(vR * 170.0) * vnoise(vR * 95.0 + 5.0), near = smoothstep(14.0, 3.0, D), dirt = smoothstep(0.62, 0.12, vR.y) * (0.35 + 0.65 * fbm(vR * 6.0));
@@ -190,8 +197,17 @@ void main() {
     s.alb = mix(s.alb, vec3(0.055, 0.050, 0.044), dirt * 0.45); s.alb *= 0.85;
   } else if (k == 5) s = surf(vec3(0.42), 0.4, ng);
   else s = surf(vec3(0.012), 0.6, ng);
-  o = vec4(air(shade(vP, ng, s), vP), 1.0);
+  vec3 c = shade(vP, ng, s);
+  #ifdef OURS
+    if ((k == 3 && int(vInfo.y + 0.5) == 6) || k == 6) { vec3 w = abs(normalize(vN)); vec2 uv = (w.y > max(w.x, w.z) ? vR.xz : w.z > w.x ? vR.xy : vR.zy) * 6.0, q = texture(uLeaN, uv).rg; s.alb = s.alb * 0.8 + vec3(0.012, 0.0115, 0.011); s.rough = 0.7; s.n = texN(ng, vP, uv, q, 0.7); s.metal = 0.0; s.f0 = vec3(0.03); c = shade(vP, ng, s) + s.alb * window(vP, s.n); }
+  #endif
+  o = vec4(air(c, vP), 1.0);
 }`;
+
+// the shade a car keeps under itself, stronger towards the middle and the wheels
+export const FRAG_UNDER = /* glsl */ `
+uniform float uPatch;
+void main() { vec2 q = abs(vUv); float a = smoothstep(1.0, 0.70, q.x) * smoothstep(1.0, 0.82, q.y); if (uFlip < 0.0 || a * uPatch < 0.003) discard; a *= uPatch * exp(-fogDepth(uEye, vP)); o = vec4(vec3(0.004), a); }`;
 
 // ---- painted steel: international orange, plate seams, rivets, rust. uv in metres, vInfo.x = half width of the plate, y = style
 export const FRAG_STEEL = /* glsl */ `
@@ -318,48 +334,77 @@ void main() {
 
 // ---- the car's cabin
 export const FRAG_CABIN = /* glsl */ `
-uniform sampler2D uLeaN, uDen, uDenN, uDial, uScreen; uniform vec3 uGlow; uniform vec4 uNeedle;
+uniform sampler2D uLeaN, uDen, uDenN, uDial, uScreen; uniform vec3 uGlow; uniform vec4 uNeedle, uRip; uniform float uWipe, uStatic;
+float ringAt(float r, float age, float w) { return w * exp(-age * 2.2) * min(age * 14.0, 1.0) * sin(r * 620.0 - age * 34.0) * (0.4 + 0.6 * smoothstep(0.040, 0.0, abs(r - 0.02))); }
 void main() {
   vec3 ng = faceN(), V = normalize(uEye - vP); int k = int(vInfo.x + 0.5); Surf s; float dust = fbm(vR * 9.0);
-  if (k == 0) { vec3 w = abs(normalize(vN)); vec2 uv = (w.y > max(w.x, w.z) ? vR.xz : w.z > w.x ? vR.xy : vR.zy) * 5.5; vec3 q = texture(uLeaN, uv).rgb; s = surf(vec3(0.030, 0.030, 0.032) * (0.8 + 0.4 * dust), 0.50 + 0.25 * q.b, texN(ng, vP, uv, q.rg, 0.9)); if (vInfo.y > 0.5) { s.alb = vec3(0.017); s.rough = 0.42; } }
-  else if (k == 1) { s = surf(vec3(0.016), 0.34 + 0.2 * dust, ng); if (vInfo.y > 0.5) s.emit = vec3(0.10, 0.35, 0.5) * 0.05 * smoothstep(0.45, 0.55, vnoise(vR * 420.0)); }
-  else if (k == 2) { s = surf(vec3(0.62, 0.62, 0.64), 0.24, ng); s.metal = 1.0; }
-  else if (k == 3) { vec3 t = lin(texture(uScreen, vUv).rgb); s = surf(vec3(0.01), 0.10, ng); s.emit = t * 1.15; }
+  if (k == 0) {   // padded vinyl: grain, a film of dust on top, hairline sun cracks, shine where hands have been
+    vec3 w = abs(normalize(vN)); float id = vInfo.y; vec2 uv = (w.y > max(w.x, w.z) ? vR.xz : w.z > w.x ? vR.xy : vR.zy) * (id > 0.5 && id < 1.5 ? 9.0 : 6.5); vec3 q = texture(uLeaN, uv).rgb; float up = smoothstep(0.55, 0.95, normalize(vN).y), blot = fbm(vR * 17.0 + 3.0);
+    s = surf(vec3(0.046, 0.043, 0.041) * (0.75 + 0.5 * dust), 0.50 + 0.25 * q.b, texN(ng, vP, uv, q.rg, 1.0));
+    if (id > 0.5 && id < 1.5) { float rub = smoothstep(0.42, 0.62, fbm(vec3(normalize(vR.xy) * 3.0, 2.0))); s.alb = mix(vec3(0.030, 0.027, 0.025), vec3(0.060, 0.050, 0.042), rub * 0.8); s.rough = mix(0.52, 0.34, rub); }
+    else { float cr = abs(vnoise(vec3(vR.xz * 34.0, 5.0)) - 0.5) + 0.4 * abs(vnoise(vec3(vR.xz * 90.0, 9.0)) - 0.5); cr = smoothstep(0.030, 0.010, cr) * smoothstep(0.50, 0.62, fbm(vR * 6.0 + 11.0)) * up; float dst = up * smoothstep(0.30, 0.75, blot) * 0.55; s.alb = mix(s.alb, vec3(0.150, 0.142, 0.128), dst * 0.55); s.alb = mix(s.alb, vec3(0.10, 0.085, 0.065), cr * 0.8); s.rough = mix(s.rough, 0.85, dst);
+      float scuff = smoothstep(0.70, 0.80, vnoise(vec3(vR.x * 30.0, vR.y * 210.0, vR.z * 30.0))) * smoothstep(0.50, 0.65, fbm(vR * 5.0 + 20.0)); s.alb += vec3(0.055) * scuff; }
+  }
+  else if (k == 1) { s = surf(vec3(0.026, 0.025, 0.025) * (0.7 + 0.6 * dust), 0.40 + 0.2 * dust, ng); s.alb += vec3(0.05) * smoothstep(0.60, 0.78, vnoise(vR * 60.0)) * smoothstep(0.5, 0.65, fbm(vR * 14.0)); if (vInfo.y > 2.5) s.emit = vec3(0.45, 0.60, 0.42) * 0.12 * smoothstep(0.55, 0.62, vnoise(vR * 420.0)); }
+  else if (k == 2) { float pit = smoothstep(0.62, 0.74, fbm(vR * 60.0)); s = surf(mix(vec3(0.60, 0.60, 0.61), vec3(0.16, 0.13, 0.10), pit * 0.7), 0.22 + 0.35 * pit, ng); s.metal = 1.0 - 0.6 * pit; }
+  else if (k == 3) { float fl = uStatic * step(0.45, rnd(vec2(floor(uTime * 24.0), 3.0))); vec3 t = lin(texture(uScreen, vUv + vec2(fl * 0.02 * sin(vUv.y * 60.0 + uTime * 90.0), 0.0)).rgb); s = surf(vec3(0.01), 0.10, ng); s.emit = t * (1.1 - 0.7 * fl); }
   else if (k == 4) {
-    vec2 uv = vUv; float id = vInfo.y; vec3 t = lin(texture(uDial, vec2((uv.x + id) / 3.0, uv.y)).rgb); s = surf(vec3(0.008), 0.30, ng); s.emit = t * 1.5;
-    if (id < 1.5) { vec2 q = uv * 2.0 - 1.0; float a = id < 0.5 ? uNeedle.x : uNeedle.y; vec2 d = vec2(cos(a), sin(a)); float al = dot(q, d), ac = abs(dot(q, vec2(-d.y, d.x))), nd = smoothstep(0.030, 0.012, ac + 0.012 * al) * step(-0.12, al) * step(al, 0.76); s.emit = mix(s.emit, vec3(1.0, 0.16, 0.03) * 2.6, nd); s.emit *= smoothstep(0.13, 0.15, length(q)); }
+    vec2 uv = vUv; float id = vInfo.y; vec3 t = lin(texture(uDial, vec2((uv.x + id) / 3.0, uv.y)).rgb); s = surf(t * 0.55 + 0.006, 0.30, ng); s.emit = t * 0.55;
+    if (id < 1.5) { vec2 q = uv * 2.0 - 1.0; float a = id < 0.5 ? uNeedle.x : uNeedle.y; vec2 d = vec2(cos(a), sin(a)); float al = dot(q, d), ac = abs(dot(q, vec2(-d.y, d.x))), nd = smoothstep(0.030, 0.012, ac + 0.012 * al) * step(-0.12, al) * step(al, 0.76); s.emit = mix(s.emit, vec3(1.0, 0.16, 0.03) * 1.6, nd); s.emit *= smoothstep(0.13, 0.15, length(q)); }
   }
   else if (k == 6) { vec2 q = vUv * 2.0 - 1.0; s = surf(vec3(0.0), 0.05, ng); float hz = q.y * 0.9 + 0.06, sk = smoothstep(-0.03, 0.03, hz); vec3 c = mix(vec3(0.13, 0.135, 0.145) * (0.7 + 0.3 * smoothstep(0.0, -0.8, hz)), uFogCol * uSkyGain * (0.92 + 0.2 * hz), sk);
     for (int i = 0; i < 3; i++) { float sc = i == 0 ? 0.24 : 0.13, cx = i == 0 ? 0.10 : i == 1 ? -0.36 : 0.52; vec2 p = (q - vec2(cx, i == 0 ? -0.16 : -0.08)) * vec2(2.86, 1.0) / sc / 2.0; float body = smoothstep(0.52, 0.46, max(abs(p.x) * 0.55, abs(p.y + 0.05) * 1.25)), cab = smoothstep(0.52, 0.46, max(abs(p.x) * 0.75 + (p.y - 0.4) * 0.2, abs(p.y - 0.55) * 1.4)); c = mix(c, vec3(0.045, 0.055, 0.065), cab); c = mix(c, i == 0 ? vec3(0.16, 0.17, 0.18) : vec3(0.10, 0.03, 0.03), body); c += vec3(1.0, 0.95, 0.85) * 0.8 * smoothstep(0.16, 0.06, length((abs(p) - vec2(0.66, 0.05)) * vec2(0.8, 1.0))); }
     float fr = 0.0; c = mix(c, vec3(0.012, 0.012, 0.013), smoothstep(0.93, 1.0, pow(pow(abs((q.x + 0.06) / 0.80), 5.0) + pow(abs((q.y - 0.02) / 0.80), 5.0), 0.2))); for (int i = 0; i < 2; i++) c = mix(c, vec3(0.016), smoothstep(1.05, 0.95, length((q - vec2(i == 0 ? -0.50 : 0.44, -0.72)) * vec2(5.2, 2.0))));
     s.emit = c * 0.62; o = vec4(mix(s.emit, vec3(0.03), fr), 1.0); return; }
   else if (k == 7) {
-    // rain on the windscreen: beads outside the arcs the wipers clear
-    vec2 g = vR.xy; float cl = 0.0; for (int i = 0; i < 2; i++) { vec2 c = i == 0 ? vec2(-0.62, -0.33) : vec2(0.06, -0.34); float r = length(g - c); cl = max(cl, smoothstep(0.09, 0.11, r) * smoothstep(0.62, 0.60, r) * step(c.y - 0.02, g.y)); }
-    float bead = 0.0; vec2 sl = vec2(0.0); for (int i = 0; i < 2; i++) { float sc = i == 0 ? 62.0 : 125.0; vec2 q = g * sc + float(i) * 7.3, id = floor(q), f = fract(q) - 0.5; vec3 r = fract(sin(vec3(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(419.2, 371.9)))) * 43758.5453); vec2 e = f - (r.xy - 0.5) * 0.6; float R = 0.40 * smoothstep(mix(0.72, 0.965, cl), 1.0, r.z) * (i == 0 ? 1.0 : 0.9); float b = R > 0.02 ? 1.0 - smoothstep(R * 0.72, R, length(e)) : 0.0; if (b > bead) { bead = b; sl = e / max(R, 0.05); } }
-    float nv = max(abs(dot(ng, V)), 0.05), F = 0.03 + 0.9 * pow(1.0 - nv, 5.0); vec3 refl = vec3(0.020, 0.021, 0.023); float film = 0.02 * smoothstep(0.4, 0.8, fbm(vec3(g * 5.0, 2.0)));
-    vec3 drop = mix(uFogCol * uSkyGain * 0.35, uFogCol * uSkyGain * 1.05, smoothstep(0.7, -0.7, sl.y)); float a = clamp(bead * 0.55 * smoothstep(0.2, 1.0, length(sl) + 0.2) + film + F * 0.25, 0.0, 1.0); o = vec4(mix(refl * 3.0 + uFogCol * film, drop, bead), a); return;
+    // the windscreen: rain that builds up behind each wiper stroke, runs, and the dashboard's own faint reflection
+    vec2 g = vec2(vR.x, (vR.y - 0.911) * 1.565); float since = 1.0, arc = 0.0, edge = 0.0;
+    for (int i = 0; i < 2; i++) { vec2 e = g - vec2(i == 0 ? -0.42 : 0.13, -0.01); float r = length(e), a = (atan(e.y, e.x) - 0.06) / 1.72, in_ = smoothstep(0.05, 0.07, r) * smoothstep(0.500, 0.492, r) * step(-0.01, a) * step(a, 1.01); if (in_ > 0.0) { float p = acos(clamp(1.0 - 2.0 * a, -1.0, 1.0)) / 6.2831853, q = min(fract(uWipe - p), fract(uWipe + p)); since = min(since, q); arc = max(arc, in_); } edge = max(edge, smoothstep(0.012, 0.0, abs(r - 0.502)) * step(0.0, a) * step(a, 1.0)); }
+    float grow = arc > 0.0 ? smoothstep(0.02, 0.95, since) * 0.55 : 1.0, bead = 0.0; vec2 sl = vec2(0.0);
+    for (int i = 0; i < 3; i++) {
+      float sc = i == 0 ? 46.0 : i == 1 ? 88.0 : 170.0; vec2 q = g * sc + float(i) * 7.3; if (i == 0 && arc < 0.5) q.y += uTime * (0.4 + 2.2 * step(0.8, fract(sin(floor(q.x) * 91.7) * 4375.5))); vec2 id = floor(q), f = fract(q) - 0.5; vec3 r = fract(sin(vec3(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(419.2, 371.9)))) * 43758.5453);
+      float th = i == 0 ? 0.93 : i == 1 ? 0.84 : 0.70, on = smoothstep(mix(1.0, th, grow), 1.0, r.z), R = (i == 0 ? 0.34 : 0.40) * sqrt(on); vec2 e = (f - (r.xy - 0.5) * 0.5) * vec2(1.0, 0.82); e += 0.05 * sin(e.yx * 14.0 + r.xy * 6.0); float b = R > 0.04 ? 1.0 - smoothstep(R * 0.80, R, length(e)) : 0.0; if (b > bead) { bead = b; sl = e / max(R, 0.05); }
+    }
+    float nv = max(abs(dot(ng, V)), 0.05), F = 0.03 + 0.9 * pow(1.0 - nv, 5.0), film = (0.020 + 0.05 * (1.0 - grow) * arc * smoothstep(0.25, 0.0, since)) * (0.5 + smoothstep(0.35, 0.8, fbm(vec3(g * vec2(5.0, 9.0), 2.0)))) + 0.10 * edge;
+    // each drop is a tiny lens: sky below, road above
+    float lens = smoothstep(-0.75, 0.55, sl.y); vec3 drop = mix(uFogCol * uSkyGain * 1.10, uFogCol * uSkyGain * 0.30, lens) + uFogCol * uSkyGain * 0.8 * smoothstep(0.30, 0.0, length(sl - vec2(-0.3, 0.45))); float rim = smoothstep(0.55, 1.0, length(sl));
+    float dashy = smoothstep(0.42, 0.02, g.y), paper = smoothstep(0.012, 0.0, abs(g.x - 0.33) - 0.10) * smoothstep(0.010, 0.0, abs(g.y - 0.13) - 0.022); vec3 refl = uFogCol * uSkyGain * (0.030 * dashy * (0.7 + 0.6 * fbm(vec3(g * 12.0, 7.0))) + 0.055 * paper);
+    float a = clamp(bead * (0.22 + 0.42 * rim) + film + F * 0.22 + 0.06 * dashy + 0.05 * paper, 0.0, 1.0); o = vec4(mix((refl + uFogCol * uSkyGain * film * 0.9 + uFogCol * 0.02) / max(film + F * 0.22 + 0.06 * dashy + 0.05 * paper, 0.02), drop, bead), a); return;
   }
   else if (k == 8) s = surf(vec3(0.010), 0.65, ng);
   else if (k == 9) s = surf(vec3(0.16, 0.15, 0.14), 0.7, ng);
+  else if (k == 11) {   // paper: cup, map, receipt
+    float id = vInfo.y; vec3 c = vec3(0.56, 0.54, 0.50); if (id < 0.5) { float y = vR.y + 0.035; c = mix(vec3(0.60, 0.585, 0.555), vec3(0.055, 0.115, 0.095), smoothstep(0.0855, 0.0862, y) * smoothstep(0.1005, 0.0998, y) + smoothstep(0.0185, 0.0178, y)); float drip = smoothstep(0.0016, 0.0006, abs(vR.x - 0.012 + 0.0010 * sin(vR.y * 300.0))) * step(0.02, vR.y + 0.0) * step(0.0, vR.z); c = mix(c, vec3(0.22, 0.12, 0.06), drip * 0.7); }
+    else if (id < 1.5 && length(vR.xz) < 0.06) { c = vec3(0.40, 0.255, 0.135) * (0.8 + 0.4 * fbm(vR * 90.0)); }
+    else if (id < 1.5) { vec2 m = vR.xz; float ln = smoothstep(0.0010, 0.0004, abs(fract(m.x * 26.0 + 0.6 * sin(m.y * 40.0)) - 0.5) / 26.0) + smoothstep(0.0010, 0.0004, abs(fract(m.y * 22.0 + 0.8 * sin(m.x * 31.0)) - 0.5) / 22.0); c = mix(vec3(0.52, 0.53, 0.46), vec3(0.30, 0.42, 0.50), smoothstep(0.52, 0.56, fbm(vec3(m * 14.0, 1.0)))); c = mix(c, vec3(0.55, 0.20, 0.08), clamp(ln, 0.0, 1.0) * 0.6); }
+    else { float tx = step(0.45, vnoise(vec3(vUv.x * 40.0, floor(vUv.y * 22.0) * 7.0, 1.0))) * step(0.25, fract(vUv.y * 22.0)) * step(0.12, vUv.x) * step(vUv.x, 0.88); c = mix(vec3(0.62, 0.61, 0.58), vec3(0.16, 0.15, 0.18), tx * 0.75); }
+    s = surf(c * (0.88 + 0.2 * dust), 0.62, ng); }
+  else if (k == 12) { float r = length(vR.xz), h = ringAt(r, uRip.x, uRip.y) + ringAt(r, uRip.z, uRip.w), h2 = ringAt(r + 0.0006, uRip.x, uRip.y) + ringAt(r + 0.0006, uRip.z, uRip.w); vec3 rd = vec3(vR.x, 0.0, vR.z) / max(r, 1e-4); float ed = smoothstep(0.030, 0.0365, r), foam = smoothstep(0.60, 0.76, fbm(vec3(vR.xz * 130.0, 1.0)) + 0.35 * ed); s = surf(mix(vec3(0.050, 0.020, 0.008), vec3(0.32, 0.19, 0.095), foam * 0.75), mix(0.05, 0.45, foam), normalize(vec3(0.0, 1.0, 0.0) - rd * (h2 - h) * 5.0)); s.f0 = vec3(0.03); vec3 R = reflect(-V, s.n); s.emit = uFogCol * uSkyGain * (0.008 + 0.12 * smoothstep(0.25, 0.6, -R.z) * smoothstep(0.10, 0.45, R.y)) * (1.0 - 0.8 * foam); }
+  else if (k == 13) { s = surf(vec3(0.62, 0.40, 0.13) * (0.6 + 0.5 * dust), 0.28, ng); s.metal = 0.9; }
+  else if (k == 14) { float gr = vnoise(vec3(vR.x * 300.0, vR.y * 1400.0, vR.z * 300.0)); s = surf(mix(vec3(0.24, 0.105, 0.040), vec3(0.38, 0.19, 0.085), gr), 0.42, ng); if (vInfo.y > 0.5) s.alb = vec3(0.34, 0.030, 0.022); }
+  else if (k == 15) { s = surf(vec3(0.34, 0.022, 0.020) * (0.7 + 0.6 * vnoise(vR * 900.0)), 0.8, ng); }
+  else if (k == 16) { vec2 uv = vUv * vec2(3.0, 7.0); vec3 q = texture(uDenN, uv).rgb, c = lin(texture(uDen, uv).rgb); s = surf(mix(c, vec3(dot(c, vec3(0.33))), 0.45) * vec3(0.40, 0.42, 0.50) * (0.8 + 0.4 * dust), 0.95, texN(ng, vP, uv, q.rg, 0.8)); }
+  else if (k == 17) { float w = vInfo.y > 0.5 ? 0.0 : 1.0; vec2 uv = (abs(vN.y) > 0.6 ? vR.xz : vR.zy) * 7.0; vec3 q = texture(uDenN, uv).rgb; float st = smoothstep(0.52, 0.70, fbm(vR * 4.0 + 9.0)); s = surf(mix(vec3(0.150, 0.142, 0.130), vec3(0.105, 0.092, 0.075), st) * (0.85 + 0.3 * dust), 0.92, texN(ng, vP, uv, q.rg, 0.35 + 0.25 * w)); s.f0 = vec3(0.02); }
   else { vec2 uv = (abs(vN.y) > 0.6 ? vR.xz : vR.zy) * 7.0; vec3 q = texture(uDenN, uv).rgb; s = surf(vec3(0.075, 0.076, 0.080) * (0.7 + 0.5 * dust), 0.95, texN(ng, vP, uv, q.rg, 0.5)); s.f0 = vec3(0.02); }
   vec3 c = shade(vP, ng, s) + s.alb * (1.0 - s.metal) * window(vP, s.n);
   // glow of the instruments on whatever is near them
-  vec3 L = vec3(0.0); { vec3 d = uGlow - vP; float d2 = dot(d, d) + 0.012; L += vec3(0.20, 0.42, 0.55) * max(dot(s.n, d) / sqrt(d2), 0.0) / d2 * 0.0035; }
-  o = vec4(c + s.alb * L * 6.0, 1.0);
+  vec3 L = vec3(0.0); { vec3 d = uGlow - vP; float d2 = dot(d, d) + 0.012; L += vec3(0.20, 0.42, 0.55) * max(dot(s.n, d) / sqrt(d2), 0.0) / d2 * 0.0010; }
+  o = vec4(air(c + s.alb * L * 6.0, vP), 1.0);
 }`;
 export const FRAG_HANDS = /* glsl */ `
 uniform sampler2D uSkin, uSkinN, uDen, uDenN;
 void main() {
-  vec3 ng = faceN(); Surf s; float cloth = smoothstep(-0.1175, -0.1185, vR.y);
-  if (cloth > 0.5) { vec2 uv = vec2(atan(vR.z, vR.x) * 0.045, vR.y) * 9.0; vec3 q = texture(uDenN, uv).rgb, c = lin(texture(uDen, uv).rgb); float hem = smoothstep(0.0012, 0.0004, abs(vR.y + 0.127)); float f = fbm(vec3(vR.x * 40.0, vR.y * 28.0, vR.z * 40.0)); s = surf(mix(vec3(dot(c, vec3(0.33))), c, 0.5) * vec3(0.30, 0.42, 0.75) * (0.8 + 0.4 * f) * (1.0 - 0.4 * hem), 0.92, bump(texN(ng, vP, uv, q.rg, 0.8), vP, (f - 0.5) * 0.006 - hem * 0.0006)); s.f0 = vec3(0.025); }
-  else {
+  vec3 ng = faceN(); Surf s;
+  if (vInfo.x > 0.5) {   // a worn canvas jacket: olive, paler on the folds and round the cuff
+    vec2 uv = vUv * 9.0; vec3 q = texture(uDenN, uv).rgb, c = lin(texture(uDen, uv).rgb); float y = vUv.y - 0.022, hem = smoothstep(0.0011, 0.0004, abs(y - 0.0045)) + smoothstep(0.0011, 0.0004, abs(y - 0.0400)), st = step(0.35, fract(vUv.x * 380.0)), f = fbm(vec3(vR * 34.0)), wear = smoothstep(0.004, 0.0, y) + 0.5 * smoothstep(0.55, 0.75, fbm(vR * 60.0));
+    vec3 a = vec3(dot(c, vec3(0.33))) * vec3(0.62, 0.60, 0.42) * (0.75 + 0.5 * f); a = mix(a, vec3(0.20, 0.19, 0.145), clamp(wear, 0.0, 1.0) * 0.45); a = mix(a, vec3(0.24, 0.215, 0.15), clamp(hem, 0.0, 1.0) * st * 0.8); a *= 1.0 - 0.35 * clamp(hem, 0.0, 1.0) * (1.0 - st); s = surf(a, 0.92, bump(texN(ng, vP, uv, q.rg, 0.9), vP, (f - 0.5) * 0.003)); s.f0 = vec3(0.025);
+  } else {
     vec2 uv = vec2((vUv.x - 0.56) / 0.21, (vUv.y - 0.12) / 0.88);
-    vec3 c = lin(texture(uSkin, uv).rgb), q = texture(uSkinN, uv).rgb; float mott = fbm(vR * 70.0), pore = vnoise(vR * 1500.0), cre = pow(1.0 - abs(vnoise(vec3(vR.x * 260.0, vR.y * 700.0, vR.z * 260.0)) * 2.0 - 1.0), 3.0);
-    c *= vec3(1.0, 0.94, 0.90) * (0.86 + 0.28 * mott); s = surf(c, 0.46 + 0.12 * pore, bump(texN(ng, vP, uv, q.rg, 0.9), vP, pore * 0.00005 - cre * 0.00009)); s.f0 = vec3(0.028);
+    vec3 c = lin(texture(uSkin, uv).rgb), q = texture(uSkinN, uv).rgb; float mott = fbm(vR * 70.0), pore = vnoise(vR * 1500.0), cre = pow(1.0 - abs(vnoise(vec3(vR.x * 260.0, vR.y * 700.0, vR.z * 260.0)) * 2.0 - 1.0), 3.0), knuck = smoothstep(0.42, 0.66, fbm(vR * 38.0 + 4.0));
+    c *= vec3(1.0, 0.94, 0.90) * (0.84 + 0.30 * mott); c = mix(c, c * vec3(1.10, 0.74, 0.68), 0.55 * knuck); s = surf(c, 0.44 + 0.14 * pore, bump(texN(ng, vP, uv, q.rg, 1.0), vP, pore * 0.00005 - cre * 0.00010)); s.f0 = vec3(0.028);
   }
-  vec3 c = shade(vP, ng, s) + s.alb * window(vP, s.n) * 1.25; if (cloth < 0.5) c += s.alb * vec3(0.9, 0.25, 0.12) * skyLight(vP, -ng, ng) * 0.05;   // a little light through the skin
-  o = vec4(c, 1.0);
+  vec3 c = shade(vP, ng, s) + s.alb * window(vP, s.n) * (vInfo.x < 0.5 ? 0.62 : 0.80); if (vInfo.x < 0.5) c += s.alb * vec3(0.9, 0.25, 0.12) * window(vP, -ng) * 0.10;   // a little light through the skin
+  o = vec4(air(c, vP), 1.0);
 }`;
 
 // ---- everything behind everything

@@ -29,7 +29,7 @@ export class Stage {
     this.U = {
       uView: u(new M4()), uProj: u(new M4()), uEye: u(new V3()), uFlip: u(1), uTime: u(0), uJit: u(0), uRes: u(new THREE.Vector2(width, height)), uInv: u(new M4()), uVPm: u(new M4()),
       uDirA: u(new V3()), uDirB: u(new V3()), uEA: u(new V3()), uEB: u(new V3()), uMA: u(new M4()), uMB: u(new M4()), uMapA: u(this.rtA.depthTexture), uMapB: u(this.rtBs.depthTexture), uTexel: u(new THREE.Vector2(2.2 / this.resA, 1.8 / this.resB)), uBias: u(new THREE.Vector2()),
-      uFog: u(new THREE.Vector4()), uFog2: u(new THREE.Vector4()), uFogCol: u(new V3()), uSun: u(new V3()), uWin: u(new V3()), uSkyGain: u(1), uSpecGain: u(1), uFill: u(new V3()), uLp: u(v4s()), uLc: u(v4s()), uLn: u(0), uN3: u(noise3()), uMirror: u(this.rtMirror.texture),
+      uFog: u(new THREE.Vector4()), uFog2: u(new THREE.Vector4()), uFogCol: u(new V3()), uSun: u(new V3()), uWin: u(new V3()), uWinL: u(new V3()), uCab: u(new V3()), uSkyGain: u(1), uSpecGain: u(1), uFill: u(new V3()), uLp: u(v4s()), uLc: u(v4s()), uLn: u(0), uN3: u(noise3()), uMirror: u(this.rtMirror.texture),
     };
     this.S = { uView: u(new M4()), uProj: u(new M4()) };
     this.scene = this.group(); this.shadowScene = this.group(); this.mirrorHidden = []; this.items = []; this.cam = new THREE.Camera(); this.lamps = [];

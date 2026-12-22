@@ -1,6 +1,6 @@
 # HANDOFF: titan_reference.mp4 remade as a realistic 28 s 3D film with sound (ammo.js, three.js, Remotion, FFmpeg)
 Work in the repo folder `golden-gate-titan-3d/`, branch `claude/admiring-bohr-b1e1l6`. Not in the repo, so I attach them again: `titan_reference.mp4` (controls shots, camera, layout, timing; not its blocky models or flat look), `QUALITY.md` (still checklist in section 9) and `vase-drop-source.zip` (unzip to `vase-drop/`, never edit; needed for the Stage 4 sound).
-Stages 1 and 2 are approved, and from Stage 3A the stomp, collapse and fall. Keep the approved look, models, fog, materials and dust. The 0-9.4 s car scene is being rebuilt.
+Stages 1 and 2 are approved, and from Stage 3A the stomp, collapse and fall. Keep the approved look, models, fog, materials and dust. The 0-9.4 s car scene is rebuilt; its stills wait for my OK.
 ## Communication rules (mine)
 - Work silently: no plans, progress updates or explanations between steps. Message me only when a stage is done or you're blocked.
 - At the end of each stage send only the result, the render time if there is one, and any problems, in 5 lines or fewer. Never hide a failure or a skipped item to keep it short.
@@ -29,7 +29,8 @@ Stages 1 and 2 are approved, and from Stage 3A the stomp, collapse and fall. Kee
 - `src/film/timeline.js`: fps, length, `CONTACT` 22.4, camera keys `[s, [x, y, z, yaw, pitch, roll]]`, fov 58, shutter 0.5. `src/film/film.js`: draws one frame, fades.
 - `src/engine/stage.js`: renderer and `DEFAULT_LOOK` (exposure 0.42, fog 0.0072 at the road with height scale 55 m, contrast 0.30, halo 0.006), two sky shadow maps, half-size mirror pass for the wet road, dust pass. `src/engine/glsl.js`: every material.
 - `src/scene/index.js`: builds the set and plays the bake. `traffic.js`: every car. `bridge.js`: towers, ropes, rails, road, cut deck, truss, rubble. `titan.js`: `SCALE` 130, hip, ankle and foot keys, leg solver, `veil` (fog on each leg), `roughen` (muscle). `src/shared/deck.js`: deck cuts, release times, cable breaks.
-- World: the standing eye is at x 0, z 0, looking to -z. Lanes at x = +/-1.8, 5.4, 9; cables at +/-13.7; tower z -172; the ankle lands at x 4.2, z -54, foot turned 10 degrees left. Our car's eye is at (-1.6, 1.25, 4.4).
+- World: the standing eye is at x 0, z 0, looking to -z. Lanes at x = +/-1.8, 5.4, 9; cables at +/-13.7; tower z -172; the ankle lands at x 4.2, z -54, foot turned 10 degrees left. Our car is parked at (-1.8, 0, 5.6); the driver's eye is at (-0.35, 1.14, 0.13) in car space.
+- `src/film/car.js`: all of 0-9.4 s: car drive, eye keys, steps, `THUDS`, door angle, hands, charm, mirror, coffee, wipers. `assets/ourcar.py` cuts the driver's door out of the saloon model; `assets/interior.py` (dash, door card, cup, charm); `assets/hands.py` (4 blended poses + sleeve; needs the MPFB files in `CREDITS.md`).
 - `assets/*.py`: build the packed models and textures already in `public/`. Only needed to rebuild them: Python 3.13 with `bpy==5.1.2 numpy pillow`, and the raw downloads (sources in `CREDITS.md`), which are not in the zip.
 ## Commands (Node 22, FFmpeg; run in golden-gate-titan-3d/)
 - `npm install`, then stills: `node scripts/render.mjs stills --at=22.4,23.5 --quality=4 --width=640 --dir=out/draft`
@@ -43,15 +44,19 @@ Stomp, collapse and fall approved. Don't change the camera, physics or timing af
 3. TITAN'S UPPER LEG. Remove the ragged smoky cut-off in every shot. Use a smooth, gradual fade into the fog with height. The thigh stays faintly visible and connected to the knee. Hips stay hidden.
 4. ROUGH SOUND. Update cues.json, then adapt the vase sound pipeline. Real recordings except sub-bass and rumble. No music. In the car: muffled engine, rain, wipers, quiet radio that breaks into static at the second thud. Door opens: outside sound becomes loud and wide. Footsteps get deeper and louder, with rattles, alarms and creaking steel. 22.0-22.4 s: near silence. Then a massive impact, concrete, tearing metal, snapping cables, sliding cars, rushing wind. Cut dead at black. List missing sounds instead of faking them.
 OUTPUT: first send quality 16 stills at 2 s, 6.5 s and 8.5 s. Stop for my OK. Then re-render only the changed frames at 640x360, quality 4, join them with the old ones, add the sound, and send one video. Stop. No final render yet. Work silently. At most 4 images per round and 3 rounds. Reply in 5 lines or fewer, plus any problems. Commit and push.
-## Notes for that work (from the last session)
-- Camera: `camera(t)` at 9.4 s is mid-walk, so match speed as well as place. Moving a `CAM` key before 9.4 bends the curve after it, and `body()`, `drive()` and fov (60 to 58) also reach past it. Dump `camera()` for frames 226-671 before and after; they must be equal. So the new small thuds at 9.4-15 s must not shake the camera.
-- The cabin is centred on the eye (wheel at x -0.205), not a left seat. Our car has no outside: the seven car models are single meshes, so an opening door must be cut out or built. The old exit went right. Today's stand point is x 0, z 0; our car's lane is x -1.8, the blue car's rear is near z -6.2.
-- `node sim/check-exit.mjs`: distance from the eye to the cabin over 0-10 s; update it for the new car and door.
+## Where that work stands
+- Part 1 is built. Quality 16 stills at 2, 6.5 and 8.5 s are in `stills/stage3b/`. WAITING FOR MY OK on them; nothing else is rendered.
+- `camera(t)` from 9.4 s on is the old code, checked equal at frames 226-671. Never touch `approved()` or the `CAM` keys. The small thuds at 10.0 and 11.6 s are in `THUDS` (car.js) and must not shake the camera.
+- The approved view already moves at 3.2 m/s at 9.4 s, so the walk round the car is a hurried 3 m/s.
+- `node sim/check-exit.mjs`: eye to body, door and cabin. Closest now 0.12 m seated, 0.13 m to the open door.
+- Done early for part 2: alarm flashes (`ALARM` in traffic.js, `fl` in index.js). Still to do: puddle ripples, trembling cables.
+- Parts 3 and 4 are not started. `vase-drop-source.zip` is missing: ask me for it before the sound.
 - Upper leg: `gone` in `FRAG_TITAN` (noise makes the ragged edge) and the hard discard above 0.70 in `FRAG_PRE_TITAN`. This changes every frame with a leg in it, about 13-28 s.
 - `out/` is not in the repo. The old frames are in `stills/stage3a/preview-28s-q4.mp4`. Preview: `node scripts/render.mjs film --width=640 --quality=4 --dir=out/preview` (26 min for all 28 s; `--from`, `--to` for a part; it joins the chunks). Cues: `node scripts/cues.mjs`.
 - Sound: `audio/` does not exist yet and `scripts/master.mjs` is an unadapted vase copy. It needs `vase-drop-source.zip`, which I attach.
 - Final render, only after my OK (about 3.5 h): `node scripts/render.mjs film --quality=16`; 60 fps: add `--fps=60` (about 9 h).
 ## Known problems
-- At 8.5 s the dark SUV reads as floating: its contact shadow on the wet road is too weak. Its tyres are at road height.
+- Cars got a soft dark patch under them (`FRAG_UNDER`), fading out from 9.4 to 12.6 s so the approved shots keep their look.
+- The front lower corner of the open door's window shows a slightly jagged edge of the bonnet.
 - Car bodies don't crumple; cars under the sole ignore the foot; cables snap and deck strips let go at set times.
 - The cars are CC-BY and need the credit in `CREDITS.md`.
