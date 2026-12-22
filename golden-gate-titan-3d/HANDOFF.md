@@ -3,8 +3,7 @@ Work in the repo folder `golden-gate-titan-3d/`, branch `claude/admiring-bohr-b1
 Stages 1 and 2 are approved, and from Stage 3A the stomp, collapse and fall. Keep the approved look, models, fog, materials and dust. The 0-9.4 s car scene is rebuilt; its stills wait for my OK.
 ## Communication rules (mine)
 - Work silently: no plans, progress updates or explanations between steps. Message me only when a stage is done or you're blocked.
-- At the end of each stage send only the result, the render time if there is one, and any problems, in 5 lines or fewer. Never hide a failure or a skipped item to keep it short.
-- Work in 4 stages. Stop after each one and wait for my OK.
+- At the end of each stage send only the result, the render time if there is one, and any problems, in 5 lines or fewer. Never hide a failure or a skipped item to keep it short. Work in 4 stages. Stop after each one and wait for my OK.
 ## Token rules (mine)
 - No subagents. At most 12 small reference frames, on one sheet. At most 4 images per round and 3 rounds per stage before asking me.
 - Test at quality 4 and small size. Keep logs quiet. Don't redo anything I've approved. Read only the source files you need.
@@ -36,18 +35,20 @@ Stages 1 and 2 are approved, and from Stage 3A the stomp, collapse and fall. Kee
 - Bake: `node sim/bridge-break.mjs`, then `node sim/check.mjs`
 ## DO THIS NEXT (my words)
 Stomp, collapse and fall approved. Don't change the camera, physics or timing after 9.4 s, except fix 3.
-1. REBUILD THE CAR SCENE, 0-9.4 s. Camera at the driver's real eye position: left seat, about 60 cm behind the wheel, 60 degrees vertical fov. Wheel and hands are life-size, large in the lower frame and partly cropped. Natural fingers, sleeves and skin. Lived-in interior: worn dashboard, takeaway coffee in a cup holder, a small hanging ornament, reflections and rain on the glass.
-   - 0-3 s: creep forward, then brake as the blue car stops. Fingers tap. 3 s: first faint thud. Coffee ripples, ornament swings. 4.5 s: stronger thud. Mirror shakes, a car alarm light starts flashing, brake lights come on ahead. The driver leans forward to look up.
-   - 5.5-7.3 s: left hand opens the driver's door on the LEFT. The door visibly swings open, and the view ducks under the frame. 7.3-9.4 s: step out, walk around the front of the car to the double yellow line, and match the existing view at 9.4 s exactly. Our car stays visible when passing it. Natural steps, never through solid parts.
+1. REBUILD THE CAR SCENE, 0-9.4 s: DONE except the changes below. Keep its creep and brake (0-3 s), first thud at 3 s, stronger thud with alarm and lean forward at 4.5 s.
 2. TENSION, 9.4-15 s. Small thuds continue about every 1.6 s, growing into the existing big ones. Puddles ripple, cables tremble, alarm lights flash.
 3. TITAN'S UPPER LEG. Remove the ragged smoky cut-off in every shot. Use a smooth, gradual fade into the fog with height. The thigh stays faintly visible and connected to the knee. Hips stay hidden.
 4. ROUGH SOUND. Update cues.json, then adapt the vase sound pipeline. Real recordings except sub-bass and rumble. No music. In the car: muffled engine, rain, wipers, quiet radio that breaks into static at the second thud. Door opens: outside sound becomes loud and wide. Footsteps get deeper and louder, with rattles, alarms and creaking steel. 22.0-22.4 s: near silence. Then a massive impact, concrete, tearing metal, snapping cables, sliding cars, rushing wind. Cut dead at black. List missing sounds instead of faking them.
-OUTPUT: first send quality 16 stills at 2 s, 6.5 s and 8.5 s. Stop for my OK. Then re-render only the changed frames at 640x360, quality 4, join them with the old ones, add the sound, and send one video. Stop. No final render yet. Work silently. At most 4 images per round and 3 rounds. Reply in 5 lines or fewer, plus any problems. Commit and push.
+CHANGES (my words, newest; they win over the text above). Stills approved. Continue with parts 2 to 4.
+- Walk: you may now change the camera up to 11 s, but nothing after that and no physics. Start opening the door at 5 s. Walk at a natural 1.5 m/s or less with soft footstep bob, then ease into the existing view by 11 s.
+- 8.5 s: keep more of our car in frame, with its open door or headlights, and the traffic and bridge ahead. Don't look straight at the SUV. 6.5 s: the hand should clearly pull the handle, then push the door. Fix the jagged bonnet edge behind the door window.
+- Keep the new car shadows for the whole film if they don't cause flicker, instead of fading them out. Make sure no downloaded packages are committed to the repo.
+- Before adding sound, check 0-11 s in motion for jumps, sliding and passing through solid parts. Then send the one full preview (640x360, quality 4) with rough sound, and stop. No final render yet. Work silently, 5 lines or fewer plus problems, commit and push.
 ## Where that work stands
-- Part 1 is built. Quality 16 stills at 2, 6.5 and 8.5 s are in `stills/stage3b/`. WAITING FOR MY OK on them; nothing else is rendered.
-- `camera(t)` from 9.4 s on is the old code, checked equal at frames 226-671. Never touch `approved()` or the `CAM` keys. The small thuds at 10.0 and 11.6 s are in `THUDS` (car.js) and must not shake the camera. The approved view already moves at 3.2 m/s at 9.4 s, so the walk round the car is a hurried 3 m/s.
+- Part 1 is built. Quality 16 stills at 2, 6.5 and 8.5 s are in `stills/stage3b/`. Approved, with the changes above; not yet seen in motion.
+- `camera(t)` from 9.4 s on is the old code, checked equal at frames 226-671. The join `OUT` (car.js) now moves from 9.4 to 11 s: end `eyePath` on `approved(11)` and its speed, and leave `approved()` and `CAM` alone, so frames 264-671 stay equal. `phase()`, near, focus, aperture, fov and the near shadow map also key on 9.4. The small thuds at 10.0 and 11.6 s are in `THUDS` (car.js) and must not shake the camera.
 - `node sim/check-exit.mjs`: eye to body, door and cabin. Closest now 0.12 m seated, 0.13 m to the open door.
-- Done early for part 2: alarm flashes (`ALARM` in traffic.js, `fl` in index.js). Still to do: puddle ripples, trembling cables. Parts 3 and 4 are not started. `vase-drop-source.zip` is missing: ask me for it before the sound.
+- Done early for part 2: alarm flashes (`ALARM` in traffic.js, `fl` in index.js). Still to do: puddle ripples, trembling cables. Parts 3 and 4 are not started. `vase-drop-source.zip` is missing: I attach it in the chat; if it isn't there, do all the rest first and then ask. No .whl or other package was ever committed (`*.whl` is now ignored).
 - Upper leg: `gone` in `FRAG_TITAN` (noise makes the ragged edge) and the hard discard above 0.70 in `FRAG_PRE_TITAN`. This changes every frame with a leg in it, about 13-28 s.
 - `out/` is not in the repo. The old frames are in `stills/stage3a/preview-28s-q4.mp4`. Preview: `node scripts/render.mjs film --width=640 --quality=4 --dir=out/preview` (26 min for all 28 s; `--from`, `--to` for a part; it joins the chunks). Cues: `node scripts/cues.mjs`.
 - Sound: `audio/` does not exist yet and `scripts/master.mjs` is an unadapted vase copy. It needs `vase-drop-source.zip`, which I attach.
