@@ -88,7 +88,7 @@ for j, c in enumerate(at('jets-pass')):
     t = c['t']; g = [-16, -9, -14][j]; k, peak = [('jet', 4.4), ('jet', 4.4), ('jet2', 18.9)][j]; r = [.86, 1.0, .92][j]; x = clip(k, max(0, peak - 1.7 * r), 4.6, rate=r, fin=1.1, fout=1.9, hi=[1800, None, 6000][j]); n = len(x); pan = [np.linspace(-.7, .7, n), np.linspace(.15, -.5, n), np.linspace(.8, -.3, n)][j]; put(OUT, t - 1.7, x * np.stack([np.minimum(1, 1 - pan), np.minimum(1, 1 + pan)], 1), g)
     if j == 1: put(BODY, t - .25, clip('jet2', 17.6, 2.2, rate=.6, fin=.2, fout=1.4, hi=300), -11)
 for j, c in enumerate(at('missile-launch')):
-    d = c['until'] - c['t']; x = clip('jet2', 15.2 + .5 * j, d + .15, rate=1.7, fin=.02, fout=.12, lo=500); put(OUT, c['t'], x * np.linspace(1, .35, len(x))[:, None], -15 if j in (2, 3) else -18, p := (-.5 if c['x'] < 5 else .6)); put(OUT, c['t'], clip('blast', first('blast', .4), .5, rate=1.8, fout=.4, lo=300), -19, p)      # the motor lights: a crack, then the tearing burn
+    d = c['until'] - c['t']; x = clip('jet2', 15.2 + .5 * j, d + .15, rate=1.7, fin=.02, fout=.12, lo=500); put(OUT, c['t'], x * np.linspace(1, .35, len(x))[:, None], [-7, -7, -5, -5, 1, 1, 1, 1][j], p := (-.5 if c['x'] < 5 else .6)); put(OUT, c['t'], clip('blast', first('blast', .4), .5, rate=1.8, fout=.4, lo=300), -5 if j < 4 else 1, p)      # the motor lights: a crack, then the tearing burn
 for j, c in enumerate(at('missile-hit')):
     k = ['blast', 'tnt'][j % 2]; put(BODY, c['t'] + .06, clip(k, first(k, .4), 3.0, rate=.82 + .05 * (j % 3), fin=.001, fout=2, hi=3200), -9.5, .25); sub(BODY, c['t'] + .06, 58, 30, .9, -13); put(OUT, c['t'] + .12, clip('debris', first('debris', .3), 2, rate=1.1, fout=1.5, lo=200), -21, .3)
 # ---- the cry. Rises out of a growl, tears open, breaks and falls; the fog throws it back
@@ -103,7 +103,7 @@ def cry(d, seed, hurt):
     lion = fit('lion', a[0], d, .40, hi=2600); trunk = fit('elephant', a[1], d, .34, hi=5200); pig = fit('pig', a[2], d, .36); man = fit('scream', 0.1, d, .62)
     ring = pig * (.6 + .4 * np.sin(2 * np.pi * 71 * s)); x = 1.0 * throat(d, seed + 3) + 1.0 * lion * e((0, 1), (.4, .8), (1, 1)) + (1.3 * trunk + 1.2 * hurt * ring + .8 * hurt * man) * e((0, .05), (.14, .5), (.3, 1), (.7, .85), (1, .2))
     x += .7 * np.sin(2 * np.pi * np.cumsum(np.interp(u, [0, .35, 1], [34, 52, 27])) / SR); x = np.tanh(1.5 * x / (np.sqrt((x ** 2).mean()) * 1.8)); x = x + 1.5 * filt(x[:, None], 900, 5000)[:, 0]; x *= e((0, 0), (.04, .5), (.28, 1), (.80, .95), (1, 0)) ** 1.3
-    from scipy.signal import fftconvolve; r = np.random.default_rng(seed); m = int(2.8 * SR); ir = r.normal(0, 1, (m, 2)) * np.exp(-np.arange(m) / SR * 2.4)[:, None]; ir = filt(ir, 90, 2400); ir[:int(.05 * SR)] *= .2; ir /= np.sqrt((ir ** 2).sum(0)); wet = np.stack([fftconvolve(x[:, i], ir[:, i]) for i in (0, 1)], 1); y = wet * .42; y[:n] += x[:, None]
+    from scipy.signal import fftconvolve; r = np.random.default_rng(seed); m = int(2.8 * SR); ir = r.normal(0, 1, (m, 2)) * np.exp(-np.arange(m) / SR * 2.4)[:, None]; ir = filt(ir, 90, 2400); ir[:int(.05 * SR)] *= .2; ir /= np.sqrt((ir ** 2).sum(0)); wet = np.stack([fftconvolve(x, ir[:, i]) for i in (0, 1)], 1); y = wet * .42; y[:n] += x[:, None]
     for dl, g, p in ((.31, .30, -.6), (.58, .20, .6)): i = int(dl * SR); q = filt(x[:, None], None, 1500)[:, 0] * g; y[i:i + n, 0] += q * min(1, 1 - p); y[i:i + n, 1] += q * min(1, 1 + p)
     return y / np.abs(y).max()
 CRY = np.zeros((N, 2))
