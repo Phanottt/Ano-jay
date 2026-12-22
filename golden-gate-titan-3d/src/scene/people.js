@@ -1,4 +1,4 @@
-// The people test (off unless the film is rendered with --people=1): drivers who leave their cars and run towards us, between the lanes, from the first explosion on.
+// The runners (in the film; --people=0 leaves them out): drivers who leave their cars and run towards us, between the lanes, from the first explosion on.
 import * as THREE from 'three';
 import * as G from '../engine/glsl.js';
 import { Transforms } from '../engine/stage.js';

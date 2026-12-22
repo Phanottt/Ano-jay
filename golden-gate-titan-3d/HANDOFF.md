@@ -37,14 +37,15 @@ Stages 1 and 2 are approved, and from Stage 3A the stomp, collapse and fall. Kee
 - Bake: `node sim/bridge-break.mjs`, then `node sim/check.mjs`
 ## DO THIS NEXT (my words)
 "Final fixes can you make the firing of missle behave how an jet fires a missle. And also question is it hard for you to add running people when the explosions starts. Also i want the ending to be the pov drops on the bridge then gets smashed byta piece of the bridge or car then goes dark for a bit then make the video a loop. So first you wake up complaining about the traffic taking too long so you go out then continue with the scene plus the fixes."
-All of it is built. Wait for my answer on `stills/stage5/preview-32s-540p-q4-sound.mp4` and `stills/stage5/people-test.mp4`: OK for the 1080p 60 fps render, and people yes or no. No final render without my OK. After it: render, mux, measure sync in the encoded file, then MP4, WAV and source zip with a README.
+All of it is built and approved. My answer to the preview: "yes add the running people and start the final render do it in another chat".
+So: the runners are in the film (on by default in `render.mjs`), and the 1080p 60 fps final render is approved. Render, mux, measure sync in the encoded file, then give me the MP4, a WAV and a source zip with a README.
 ## The last round (stage 5)
 - Two clocks: the scene clock (every key in the code, `cues.json`, the times in this file) starts at -3. Film time = scene time + `LEAD` (3 s); `render.mjs --at/--from/--to` use film time. Film length 32 s; the clock still reaches zero at `CONTACT` 22.4.
 - Opening, -3 to 3 s, `src/film/car.js`: `lids` (eyelids, drawn in `FRAG_FINAL`), wake keys in `KEYS`, `SLAP` (hand on the wheel). The queue stands still now (`V0` 0).
 - Missiles, `src/film/strike.js`: `fly()` integrates each flight. Six are pushed off (8.5 m/s down, about 3.9 m below the jet when the motor lights), two leave a rail. Thrust is solved so each hits on its second: 103-116 m/s2 for six of them, 62 and 43 for two (a real one: about 110). They hang under the wings until fired. The third pair now comes from the right.
 - Ending: at 26.02 our section drops at its front end (`lurch` in deck.js), we are thrown on our back, and the car thrown up by the blow at 22.43 (`flung`, free fall) lands on us at `SMASH` 27.72. Black to 29, then on into the closed eyes of the start.
 - Sound loop: what starts before -3 s is written to the end of the film (`PRE` in mix.py); filters and limiter run across the join.
-- People test: `src/scene/people.js`, `assets/people.py`, only with `--people=1`. Off in the film.
+- Runners: `src/scene/people.js`, `assets/people.py`, in the film; `--people=0` leaves them out.
 ## The water, the jets, the words (stage 4)
 - `src/shared/water.js`: `WATER` -17 m. Both legs stand on the bed (`BED` in `titan.js`), so the hips are about 17 m lower than before. The stomp goes on through the deck: sole in the water at about 22.85, on the bed by 23.7. `wade(t)`: where each leg meets the surface. The bake brakes whatever falls below the surface.
 - `src/film/strike.js`: jets (three pairs), eight missiles (`SHOTS`), `HITS` (flinches), `CRIES`, `SPLASHES`; picture, bake and sound all read it. `src/scene/strike.js` draws them: jets, missiles, water, foam and one list of puffs (smoke, fire, spray). Shaders at the end of `glsl.js`.
@@ -60,7 +61,7 @@ All of it is built. Wait for my answer on `stills/stage5/preview-32s-540p-q4-sou
 - Upper leg: drawn as its own blended part (`UPPER`, stage.add `fade`) that thins out slowly from the knee (0.50 of the body height) into the fog, hips never drawn; ankle blend in `VERT_LEG`.
 - Car shadows (`FRAG_UNDER`, `lie()` in index.js) last the whole film and go only when a car lifts, tips or slides off its deck.
 - `out/` is not in the repo. The old frames are in `stills/stage3a/preview-28s-q4.mp4`. Preview: `node scripts/render.mjs film --width=640 --quality=4 --dir=out/preview` (26 min for all 28 s; `--from`, `--to` for a part; it joins the chunks). Cues: `node scripts/cues.mjs`.
-- Final render, only after my OK: `node scripts/render.mjs film --quality=Q` (1080p, 60 fps are the defaults; about 7 h at quality 8 for 32 s, scaled up from an estimate on a few frames). It picks up again where it stopped; push finished chunks, the container can be reclaimed.
+- Final render (approved): `node scripts/render.mjs film --quality=Q` (1080p, 60 fps are the defaults; about 7 h at quality 8 for 32 s, scaled up from an estimate on a few frames). It picks up again where it stopped; push finished chunks, the container can be reclaimed.
 ## Known problems
 - Car bodies don't crumple; cars under the sole ignore the foot; cables snap and deck strips let go at set times.
 - The cars are CC-BY and need the credit in `CREDITS.md`.
