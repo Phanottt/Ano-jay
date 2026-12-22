@@ -122,7 +122,7 @@ const hairline = (front: number, ear: number, back: number, burn: number) => (a:
 export type Prop = 'none' | 'briefcase' | 'passport' | 'stamp' | 'checks' | 'notebook' | 'finger' | 'shovel' | 'squeegee' | 'plug' | 'carrot' | 'stones' | 'panelP' | 'plastic' | 'pole';
 export type Arm = [number, number, number];    // shoulder pitch (- = forward/up), shoulder out (+ = away from body), elbow bend (+)
 export type Pose3 = {
-  walk: number; phase: number; bob: number; lean: number; twist: number; sit: number; shrug: number;
+  walk: number; phase: number; bob: number; lean: number; twist: number; sit: number; shrug: number; squat?: number;
   armL: Arm; armR: Arm; head: [number, number, number];   // yaw, pitch (+ = down), tilt
   expr: Expr; look: [number, number]; propL: Prop; propR: Prop; propOpen?: number;
 };
@@ -461,17 +461,19 @@ export class Person3D {
     this.shadow.mat.uniforms.uA.value = 0.3 * shadow;
     this.setZone(zone);
     // legs: walk cycle, or sitting
-    const ph = p.phase * Math.PI * 2, w = p.walk;
+    const ph = p.phase * Math.PI * 2, w = p.walk, sqT = (p.squat ?? 0) * 1.15;   // squat: thighs forward, shins stay vertical, feet stay planted
     for (let i = 0; i < 2; i++) {
       const q = ph + i * Math.PI;
       const hx = -w * 0.5 * Math.sin(q), kx = w * 0.85 * Math.max(0, Math.cos(q + 0.5)) ** 1.5;
-      this.hip[i].rotation.set(hx * (1 - p.sit) - p.sit * Math.PI * 0.5, 0, 0);
-      this.knee[i].rotation.set(kx * (1 - p.sit) + p.sit * Math.PI * 0.5, 0, 0);
+      this.hip[i].rotation.set(hx * (1 - p.sit) - p.sit * Math.PI * 0.5 - sqT, 0, 0);
+      this.knee[i].rotation.set(kx * (1 - p.sit) + p.sit * Math.PI * 0.5 + sqT, 0, 0);
     }
     const seatDrop = p.sit * (s.hipY - 0.47);
-    this.body.position.y = w * 0.018 * Math.abs(Math.cos(ph)) - w * 0.012 + p.bob - seatDrop;
-    this.body.position.z = -p.sit * 0.02;
+    this.body.position.y = w * 0.018 * Math.abs(Math.cos(ph)) - w * 0.012 + p.bob - seatDrop - s.thigh * (1 - Math.cos(sqT));
+    this.body.position.z = -p.sit * 0.02 - s.thigh * Math.sin(sqT);
     this.torso.rotation.set(0.04 * w + p.lean, p.twist, 0.02 * Math.sin(ph) * w);
+    // squatting poses lean from the hips (not from the feet), so the torso stays joined to the legs
+    if (p.squat !== undefined) { const a = 0.04 * w + p.lean; this.torso.position.set(0, s.hipY * (1 - Math.cos(a)), -s.hipY * Math.sin(a)); } else this.torso.position.set(0, 0, 0);
     // arms (natural swing added while walking)
     const sw = Math.sin(ph) * w;
     const arms = [p.armL, p.armR];

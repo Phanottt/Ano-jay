@@ -31,6 +31,7 @@ OUR STYLE (apply to every idea, script and package)
   - It works on mute.
   - Then an establishing sweep over the surroundings until the first step.
   - The film ends by swooping back to frame 0 so the last frame equals frame 0.
+- Camera transitions: if the next scene is near the previous one (same place and world state), use one moving camera with eased pans, no whip or whoosh. Use a whip-pan only when the place or world state changes. Prefer a pull back to show a character and what he built.
 - Every VO line is shown on screen. Nothing static for more than 1.8 s. Every noun appears in its second.
 - Titles: a small "BUT…" set-up with a big one-word payoff slam on the key word. Captions are word-synced, in the caption band. Characters stay out of the top 240 px.
 - No call to action, DM keyword or "comment X" unless the narration itself says it.

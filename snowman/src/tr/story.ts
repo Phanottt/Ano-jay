@@ -69,32 +69,33 @@ export const KEYS: Key[] = [
   // 2a descend and push in on the stack
   {t: 7.3, p: [0.1, -4.6, 1.8], at: [SN[0], -0.2, 0.7], mm: 32},
   {t: 8.2, p: [-0.3, -3.3, 1.0], at: [SN[0], -0.2, 0.7], mm: 36},
-  K_L2a,
-  ...whip(K_L2a, K_L2b, fr(8.9), 70),
-  K_L2b,
-  {t: 9.9, p: [4.5, -2.3, 1.1], at: [-1.9, 0.3, 1.0], mm: 34},
+  // one moving camera: from the stack, round the front of the lot to the truck (no cut)
+  {...K_L2a, t: 8.5, stop: false},
+  {t: 9.0, p: [3.4, -4.8, 1.3], at: [-0.4, 0.3, 1.0], mm: 36},
+  {...K_L2b, t: 9.7},
+  {t: 10.1, p: [4.5, -2.3, 1.1], at: [-1.9, 0.3, 1.0], mm: 34},
   {t: 10.8, p: [5.0, -4.0, 1.4], at: [-0.9, 0.2, 1.0], mm: 36},
-  K_L2bE,
-  // 3 knee height, straight on
-  ...whip(K_L2bE, K_L3, fr(11.62), 70),
-  K_L3, K_L3E,
+  // 3 knee height, straight on: eased round from the truck to the snowman
+  {...K_L2bE, t: 11.2, stop: false},
+  {...K_L3, t: 12.1}, K_L3E,
   // 4 whip onto H, slow dolly in
   ...whip(K_L3E, H(13.8), fr(13.7), 75),
-  H(13.8), H(15.65, {p: [0, -6.3, 3.1], mm: 32}),
-  // 5 ear to the wall, then back out to H
-  ...whip(H(15.65, {p: [0, -6.3, 3.1], mm: 32}), K_L5, fr(15.72), 60),
-  K_L5, {t: 16.9, p: [-2.2, -1.65, 1.72], at: [-0.62, -1.0, 1.7], mm: 52},
+  H(13.8),
+  // 5 the dolly-in ends beside the guy at the wall, then one pull back shows him and the box
+  {t: 15.5, p: [-0.9, -3.8, 1.9], at: [-0.5, -0.4, 1.5], mm: 38},
+  {t: 16.6, p: [-1.2, -5.0, 2.5], at: [-0.2, 0, 1.4], mm: 32},
   H(17.35, {mm: 30}),
-  // 6 glass wall: whip, then glide along the front
-  ...whip(H(17.35, {mm: 30}), K_L6, fr(17.45), 75),
-  K_L6, {t: 18.6, p: [-0.6, -3.6, 1.5], at: [0.1, -0.6, 1.4], mm: 36}, {t: 19.1, p: [0.4, -2.5, 1.5], at: [SN[0], 0, 1.45], mm: 44},
+  // 6 glass wall: the camera glides on from H along the front (no cut)
+  {t: 18.1, p: [-2.4, -4.0, 1.6], at: [-0.4, -0.9, 1.5], mm: 32},
+  {t: 18.6, p: [-0.6, -3.6, 1.5], at: [0.1, -0.6, 1.4], mm: 36}, {t: 19.1, p: [0.4, -2.5, 1.5], at: [SN[0], 0, 1.45], mm: 44},
   // 7 the sun pours in: close and slow, then tilt down to the plant
   {t: 21.0, p: [0.5, -1.95, 1.5], at: [SN[0], 0, 1.4], mm: 50},
   {t: 21.4, p: [0.3, -1.9, 1.2], at: [-0.1, 0, 0.95], mm: 45},
   {t: 22.3, p: [0.0, -1.8, 0.55], at: [-0.35, 0, 0.4], mm: 40, stop: true},
   // 8 mirror film: behind the shoulder on the ladder, then follow the reflected beam up
-  ...whip({t: 22.3, p: [0.0, -1.8, 0.55], at: [-0.35, 0, 0.4], mm: 40, stop: true}, K_L8, fr(23.28), 70),
-  K_L8, {t: 25.5, p: [-1.45, -3.3, 2.65], at: [-0.65, -0.9, 1.75], mm: 35},
+  {t: 23.1, p: [0.0, -1.8, 0.55], at: [-0.35, 0, 0.4], mm: 40},
+  {...K_L8, t: 24.2},
+  {t: 25.5, p: [-1.45, -3.3, 2.65], at: [-0.65, -0.9, 1.75], mm: 35},
   {t: 26.1, p: [0.2, -4.8, 1.8], at: [2.2, -2.2, 3.4], mm: 32},
   {t: 26.8, p: [0.3, -6.2, 2.9], at: [0.6, 0, 1.6], mm: 28},
   H(27.15, {stop: true}),
@@ -129,26 +130,25 @@ export const KEYS: Key[] = [
   // 14 curve the roof
   ...whip({t: 48.95, p: [0, -7.0, 2.2], at: [0, 0.1, 1.6], mm: 24}, H(49.08, {p: [-0.3, -6.6, 2.9]}), fr(49.02), 70),
   H(49.08, {p: [-0.3, -6.6, 2.9]}), {t: 50.7, p: [0.2, -7.5, 3.4], at: [0, 0.25, 1.4], mm: 30},
-  {t: 51.3, p: [1.1, -6.3, 3.7], at: [0, 0.25, 2.9], mm: 36}, H(52.3, {stop: true}),
-  // 15 extreme close-up on the blank face (held on purpose)
-  ...whip(H(52.3, {stop: true}), K_L15, fr(52.58), 60),
-  K_L15, {t: 53.4, p: [0.74, -1.4, 1.6], at: [SN[0], 0, 1.52], mm: 52}, {t: 53.9, p: [0.74, -1.38, 1.6], at: [SN[0], 0, 1.52], mm: 52, stop: true},
+  {t: 51.3, p: [1.1, -6.3, 3.7], at: [0, 0.25, 2.9], mm: 36}, H(52.1),
+  // 15 extreme close-up on the blank face (held on purpose): a quick eased push in from H
+  {...K_L15, t: 52.95}, {t: 53.4, p: [0.74, -1.4, 1.6], at: [SN[0], 0, 1.52], mm: 52}, {t: 53.9, p: [0.74, -1.38, 1.6], at: [SN[0], 0, 1.52], mm: 52, stop: true},
   // 16 the face: push in on the eyes, glide down to the nose, pull back to the scarf
   ...whip({t: 53.9, p: [0.74, -1.38, 1.6], at: [SN[0], 0, 1.52], mm: 52, stop: true}, K_L16, fr(53.92), 60),
   K_L16, {t: 55.4, p: [0.3, -1.5, 1.65], at: [SN[0], -0.2, 1.57], mm: 56}, {t: 56.0, p: [0.35, -1.5, 1.5], at: [SN[0], -0.25, 1.5], mm: 50},
-  {t: 56.8, p: [0.4, -2.0, 1.65], at: [SN[0], 0, 1.5], mm: 44}, {t: 57.9, p: [0.5, -2.3, 1.7], at: [SN[0], 0, 1.45], mm: 40, stop: true},
-  // 17 camel: over the shoulder, spin whip to the shocked face
-  ...whip({t: 57.9, p: [0.5, -2.3, 1.7], at: [SN[0], 0, 1.45], mm: 40, stop: true}, K_L17, fr(58.28), 70),
-  K_L17, {t: 59.7, p: [-1.2, -3.6, 2.0], at: [0.5, -0.7, 1.55], mm: 40, stop: true},
-  ...whip({t: 59.7, p: [-1.2, -3.6, 2.0], at: [0.5, -0.7, 1.55], mm: 40, stop: true}, K_L17b, fr(60.02), 100),
-  K_L17b, {t: 60.35, p: [0.52, -1.65, 1.62], at: [SN[0], -0.2, 1.56], mm: 50, stop: true},
-  // 18 swap the carrot, look back at the camel, pull back to H
-  ...whip({t: 60.35, p: [0.52, -1.65, 1.62], at: [SN[0], -0.2, 1.56], mm: 50, stop: true}, K_L18, fr(60.42), 70),
-  K_L18, {t: 61.3, p: [0.35, -1.45, 2.3], at: [SN[0], -0.3, 1.5], mm: 45, stop: true},
-  {t: 61.6, p: [-0.4, -1.4, 1.8], at: [0.7, -0.3, 1.5], mm: 40}, {t: 61.95, p: [-0.4, -1.4, 1.75], at: [0.85, -1.7, 1.5], mm: 40, stop: true},
+  {t: 56.8, p: [0.4, -2.0, 1.65], at: [SN[0], 0, 1.5], mm: 44}, {t: 57.7, p: [0.5, -2.3, 1.7], at: [SN[0], 0, 1.45], mm: 40},
+  // 17 camel: one eased glide round to over-the-shoulder, a quick pan to the shocked face (no cuts)
+  {...K_L17, t: 58.75},
+  {t: 59.6, p: [-1.2, -3.6, 2.0], at: [0.5, -0.7, 1.55], mm: 40},
+  {...K_L17b, t: 60.3},
+  {t: 60.55, p: [0.52, -1.65, 1.62], at: [SN[0], -0.2, 1.56], mm: 50},
+  // 18 swap the carrot, look back at the camel, glide on along the front
+  {...K_L18, t: 61.0},
+  {t: 61.45, p: [0.35, -1.45, 2.3], at: [SN[0], -0.3, 1.5], mm: 45},
+  {t: 61.75, p: [-0.4, -1.4, 1.8], at: [0.7, -0.3, 1.5], mm: 40}, {t: 62.1, p: [-0.4, -1.4, 1.75], at: [0.85, -1.7, 1.5], mm: 40},
   // 19 the checklist: truck along the front, rise over the roof, tilt down to the face
-  ...whip({t: 61.95, p: [-0.4, -1.4, 1.75], at: [0.85, -1.7, 1.5], mm: 40, stop: true}, K_L19, fr(62.38), 70),
-  K_L19, {t: 63.8, p: [-0.2, -1.42, 1.5], at: [0.2, 1.0, 1.4], mm: 35}, {t: 64.8, p: [0.6, -2.6, 3.5], at: [0, 0.25, 2.6], mm: 32},
+  {...K_L19, t: 62.9},
+  {t: 63.8, p: [-0.2, -1.42, 1.5], at: [0.2, 1.0, 1.4], mm: 35}, {t: 64.8, p: [0.6, -2.6, 3.5], at: [0, 0.25, 2.6], mm: 32},
   {t: 66.5, p: [0.9, -3.0, 3.9], at: [0, 0.25, 2.8], mm: 34}, {t: 67.4, p: [0.8, -1.9, 1.7], at: [SN[0], -0.2, 1.55], mm: 50},
   // 20 the portrait, the wink, then the lift and swoop back to frame 0
   {t: 68.4, p: [0.7, -1.7, 1.65], at: [SN[0], -0.2, 1.56], mm: 50, stop: true}, {t: 71.6, p: [0.72, -1.68, 1.65], at: [SN[0], -0.2, 1.56], mm: 50},
@@ -339,14 +339,16 @@ export function builderAt(t: number): Actor {
     const tgt: V = [active.p[0], active.p[1], active.p[2] + active.r * 0.9];
     const p0 = t < 6.95 ? lerp(0, 1, smooth(6.8, 6.95, t)) : 1;
     const x0 = lerp(1.5, pos[0], p0), y0 = lerp(-1.35, pos[1], p0);
-    return mk([x0, y0, 0], faceTo(x0, y0, active.p[0], active.p[1]), {sit: stack ? 0 : 0.7, bob: stack ? 0 : -0.1, lean: stack ? 0.15 : 0.55, expr: 'calm', head: [0, 0.25, 0]}, stack ? [SN[0] - 0.05, SN[1] - 0.45, 1.15 + 0.4 * Math.sin(Math.PI * smooth(8.2, 8.8, t))] : tgt, stack ? [SN[0] + 0.45, SN[1] - 0.45, 1.15 + 0.4 * Math.sin(Math.PI * smooth(8.2, 8.8, t))] : tgt);
+    return mk([x0, y0, 0], faceTo(x0, y0, active.p[0], active.p[1]), {squat: stack ? 0 : 0.5, lean: stack ? 0.0 : 0.62, expr: 'calm', head: [0, 0.25, 0]}, stack ? [SN[0] - 0.05, SN[1] - 0.45, 1.15 + 0.4 * Math.sin(Math.PI * smooth(8.2, 8.8, t))] : tgt, stack ? [SN[0] + 0.45, SN[1] - 0.45, 1.15 + 0.4 * Math.sin(Math.PI * smooth(8.2, 8.8, t))] : tgt);
   }
   // 3. waves the truck in, wipes his brow
   if (t < 11.62) {
     const wave = bump(t, 8.95, 9.2, 9.9, 10.2), brow = bump(t, 10.9, 11.15, 11.5, 11.62);
     return mk([1.9, -1.6, 0], faceTo(1.9, -1.6, -1, 0.5), {armR: arm([0, 0.1, 0.15], [-2.3 + 0.4 * Math.sin(t * 9), 0.5, 0.3], wave), expr: brow > 0.3 ? 'uneasy' : 'calm', head: [0, 0.05, 0]}, undefined, brow > 0.01 ? [1.9, -1.6, 1.95] : undefined);
   }
-  if (t < 13.7) { const u = smooth(13.2, 13.7, t); return t < 13.2 ? HIDE : mk([lerp(3.2, 1.6, u), -2.0, 0], 180, {walk: 0.7 * Math.sin(Math.PI * u), phase: u * 1.5}); }
+  if (t < 13.7) {
+    if (t < 12.9) { const w = walker([[11.62, 1.9, -1.6], [12.9, 8.5, -3.2]], t); return mk([w.x, w.y, 0], heading(1.9, -1.6, 8.5, -3.2), {walk: w.walk, phase: w.phase, expr: 'calm'}); }
+    const u = smooth(13.2, 13.7, t); return t < 13.2 ? HIDE : mk([lerp(3.2, 1.6, u), -2.0, 0], 180, {walk: 0.7 * Math.sin(Math.PI * u), phase: u * 1.5}); }
   // 4. watches the freezer go up, then walks to the wall
   if (t < 15.72) { const w = walker([[13.7, -2.4, -2.0], [14.95, -2.4, -2.0], [15.65, -0.55, -1.12]], t);
     return mk([w.x, w.y, 0], w.walk > 0.05 ? w.head : (t < 15 ? 40 : 90), {walk: w.walk, phase: w.phase, armL: AK, armR: AK, expr: 'calm'}); }
@@ -363,14 +365,14 @@ export function builderAt(t: number): Actor {
     return mk([-0.1, -1.5, 0], 90, {expr: 'calm', head: [0, -0.1, 0]}, [-1.0, -0.98, 1.0 + 0.55 + Math.min(gz, 1.2) * 0.4], [0.9, -0.98, 1.0 + 0.55 + Math.min(gz, 1.2) * 0.4]);
   }
   // 7. waits and worries
-  if (t < 23.28) return mk([-2.3, -2.3, 0], 40, {armL: [0.05, 0.1, 0.2], armR: [0.05, 0.1, 0.2], expr: 'uneasy', head: [0, 0.0, 0]});
+  if (t < 23.28) return mk([-1.05, -1.78, 0], 90, {armL: [0.05, 0.1, 0.2], armR: [0.05, 0.1, 0.2], expr: 'uneasy', head: [0, 0.0, 0]});
   // 8. mirror film from the ladder
   if (t < 27.3) {
     const cov = freezerAt(t).filmCover, sx = -0.85 + 0.5 * Math.sin(t * 2.2) * (cov > 0 && cov < 1 ? 1 : 0), sz = lerp(2.2, 1.3, cov);
     const down = smooth(26.0, 26.6, t);
     const slap = bump(t, 25.55, 25.7, 25.8, 25.95);
-    const z = lerp(1.05, 0, down);
-    const ay = lerp(-1.52, -1.7, down);
+    const up = smooth(23.3, 23.9, t), z = 1.05 * up * (1 - down);
+    const ay = down > 0 ? lerp(-1.52, -1.7, down) : lerp(-1.78, -1.52, up);
     return mk([-1.05, ay, z], 90, {propR: t < 26.8 ? 'squeegee' : 'none', expr: t < 25.5 ? 'calm' : 'smile', head: [0, -0.15, 0], lean: 0.1}, slap > 0.4 ? [-1.0, -1.38, 1.05 + 1.5] : [-1.3, -1.12, 1.05 + 1.5], t < 25.5 ? [sx, -1.1, 1.05 + sz - 0.2] : (t < 26.8 ? [-0.75, -1.4, 1.05 + 1.4] : undefined));
   }
   // 9. the plug (L9a), then scratches his head under the hard hat (L9b)
