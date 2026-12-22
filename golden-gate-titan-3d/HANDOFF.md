@@ -14,7 +14,7 @@ Stages 1 and 2 are approved, and from Stage 3A the stomp, collapse and fall. Kee
 - 15.5-20 s: look up. The leg gets clearer and closer behind the right cable: thigh, knee, calf. The second leg separates from it.
 - 20-22 s: one knee bends and the foot rises high over the deck.
 - 22.0-22.4 s: the foot comes down fast onto the road ahead. First contact at exactly 22.4 s, with a short pale dust flash.
-- 22.4-24.5 s: the foot punches through. Dust, chunks of road and steel fly, the main cables snap and hang.
+- 22.4-24.5 s: the foot punches through and goes down into the water. Dust, chunks of road and steel fly, the main cables snap and hang.
 - 24.5-26 s: the deck ahead drops away, far cars slide in, then the yellow car tips nose-down into the gap.
 - 26-27.6 s: our section goes. The camera rolls and falls, seeing the broken deck edge and the titan's bent leg above. Fade to black, hold to 28 s.
 ## Physics and look rules
@@ -35,7 +35,14 @@ Stages 1 and 2 are approved, and from Stage 3A the stomp, collapse and fall. Kee
 - `npm install`, then stills: `node scripts/render.mjs stills --at=22.4,23.5 --quality=4 --width=640 --dir=out/draft`
 - Bake: `node sim/bridge-break.mjs`, then `node sim/check.mjs`
 ## DO THIS NEXT (my words)
-"Very close. Keep everything else as it is. No physics changes." My five fixes (slower exit, no checkered road, long thigh fade, no ankle line, rough sound) are in. Wait for my answer on `stills/stage3c/preview-28s-q4-sound.mp4`. No final render without my OK. Work silently, 5 lines or fewer plus problems, commit and push. Never commit downloaded packages or recordings. Don't change the camera after 11 s, physics or timing after that.
+"make the other feet submerged in water rather than floating. And also make the feet go all the way down to the water when it stumped. Also add fightee jets firing missles at the distance as the titan approaches. Also add a text POV: Titan destroys bridge on your way home. Then a countdown until it destroys the bridge just invent the sfx the sound of the titan being hurt i want it to be terrifying. Also make it 1080p and 60fps"
+All of it is built; wait for my answer on `stills/stage4/preview-28s-540p-q4-sound.mp4`. The 1080p 60 fps render has not been started: no final render without my OK. Work silently, 5 lines or fewer plus problems, commit and push. Never commit downloaded packages or recordings.
+## The water, the jets, the words (stage 4)
+- `src/shared/water.js`: `WATER` -17 m. Both legs stand on the bed (`BED` in `titan.js`), so the hips are about 17 m lower than before. The stomp goes on through the deck: sole in the water at about 22.85, on the bed by 23.7. `wade(t)`: where each leg meets the surface. The bake brakes whatever falls below the surface.
+- `src/film/strike.js`: jets (three pairs), eight missiles (`SHOTS`), `HITS` (flinches), `CRIES`, `SPLASHES`; picture, bake and sound all read it. `src/scene/strike.js` draws them: jets, missiles, water, foam and one list of puffs (smoke, fire, spray). Shaders at the end of `glsl.js`.
+- `src/remotion/Words.jsx`: caption 0.7-5.5 s; clock from 6.4 s, zero at `CONTACT`. Uses the Inter font installed on the machine.
+- `timeline.js` is now 60 fps, 1920x1080. Quick test: `--fps=24 --width=640 --quality=4`.
+- Sound: `cry()` in `audio/mix.py` is the titan; the other new sounds are recordings.
 ## Where that work stands
 - Timing: look up 3.98-4.58, hold to 4.88, turn to the latch to 5.48, lean, duck and rise 5.66-7.15, walk 6.55-11.
 - Sound: made by `audio/mix.py` because the vase zip never arrived; `scripts/master.mjs` is still an unadapted vase copy. -17.5 LUFS, 3 dB under the vase master, so the blow keeps its punch; limiter ceiling -1.6 dB. No sound was checked by ear, only by measurement. Missing: a real steel cable snapping (stand-in: a metal hit and a forced metal door).
@@ -45,7 +52,7 @@ Stages 1 and 2 are approved, and from Stage 3A the stomp, collapse and fall. Kee
 - Upper leg: drawn as its own blended part (`UPPER`, stage.add `fade`) that thins out slowly from the knee (0.50 of the body height) into the fog, hips never drawn; ankle blend in `VERT_LEG`.
 - Car shadows (`FRAG_UNDER`, `lie()` in index.js) last the whole film and go only when a car lifts, tips or slides off its deck.
 - `out/` is not in the repo. The old frames are in `stills/stage3a/preview-28s-q4.mp4`. Preview: `node scripts/render.mjs film --width=640 --quality=4 --dir=out/preview` (26 min for all 28 s; `--from`, `--to` for a part; it joins the chunks). Cues: `node scripts/cues.mjs`.
-- Final render, only after my OK (about 3.5 h): `node scripts/render.mjs film --quality=16`; 60 fps: add `--fps=60` (about 9 h).
+- Final render, only after my OK: `node scripts/render.mjs film --quality=Q` (1080p, 60 fps are the defaults; time not measured yet with the new elements). It picks up again where it stopped; push finished chunks, the container can be reclaimed.
 ## Known problems
 - Car bodies don't crumple; cars under the sole ignore the foot; cables snap and deck strips let go at set times.
 - The cars are CC-BY and need the credit in `CREDITS.md`.

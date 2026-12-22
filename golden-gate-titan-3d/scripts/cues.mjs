@@ -4,6 +4,7 @@ import { FPS, SECONDS, CONTACT, STEPS, camera } from '../src/film/timeline.js';
 import { THUDS, WIPE, footfalls } from '../src/film/car.js';
 import { SNAP, hop } from '../src/shared/deck.js';
 import { traffic } from '../src/scene/traffic.js';
+import { JETS, MISSILES, CRIES, SPLASHES, jetAt } from '../src/film/strike.js';
 const ROOT = new URL('../', import.meta.url), J = JSON.parse(fs.readFileSync(new URL('public/sim/bridge.json', ROOT))), r = (v) => +v.toFixed(3), cues = [];
 const add = (t, type, extra = {}) => cues.push({ t: r(t), type, ...extra });
 add(0, 'fade-in', { until: 0.9 }); add(0, 'in-car', { until: 5.7, layers: ['muffled engine', 'rain on the roof', 'wipers', 'distant horns'] }); add(0, 'radio', { until: 3.95, note: 'quiet' });
@@ -19,6 +20,9 @@ for (const s of [-1, 1]) add(SNAP[s], 'main-cable-snaps', { side: s < 0 ? 'left'
 traffic().filter((c) => !c.behind).forEach((c, i) => { let up = 0; for (let t = CONTACT; t < CONTACT + 0.9; t += 0.004) { const y = hop(i, c.x, c.b, t).y; if (up && y < 1e-4) { const e = camera(t).eye, d = Math.hypot(c.x - e[0], c.b - e[2]); if (d < 30) add(t, 'car-lands', { x: c.x, z: c.b }); break; } if (y > 0.01) up = 1; } });
 const hits = [...J.hits].filter((h) => Array.isArray(h) || h.t !== undefined);
 add(24.2, 'far-cars-slide'); add(24.5, 'deck-ahead-drops'); add(25.2, 'yellow-car-tips'); add(25.9, 'yellow-car-falls'); add(26.0, 'our-deck-goes', { layers: ['rushing wind'] }); add(27.2, 'fade-out', { until: 27.6 }); add(27.6, 'cut-to-black');
+for (const i of [0, 2, 4]) { let best = 1e9, bt = 0; for (let t = JETS[i].from; t < JETS[i].to; t += 0.02) { const p = jetAt(i, t).p, e = camera(t).eye, d = Math.hypot(...p.map((v, k) => v - e[k])); if (d < best) { best = d; bt = t; } } add(bt, 'jets-pass', { from: JETS[i].from, until: JETS[i + 1].to, distance: Math.round(best) }); }
+MISSILES.forEach((m) => { add(m.t0, 'missile-launch', { until: m.t1 }); add(m.t1, 'missile-hit'); }); CRIES.forEach(([t, d, a]) => add(t, 'titan-cry', { until: t + d, level: a })); SPLASHES.forEach((e) => add(e.t, 'splash', { level: e.big ? 1 : +(e.H / 44).toFixed(2) }));
+for (let i = 16; i > 0; i--) add(CONTACT - i, 'clock-tick', { left: i });
 cues.sort((a, b) => a.t - b.t);
 fs.writeFileSync(new URL('cues.json', ROOT), JSON.stringify({ fps: FPS, seconds: SECONDS, cues, hits }, null, 0).replace(/\},\{/g, '},\n{'));
 console.log(cues.length, 'cues,', hits.length, 'hits', JSON.stringify(hits.slice(0, 2)));

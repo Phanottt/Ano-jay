@@ -4,8 +4,8 @@
 - Titan's legs: "Realistic male" from Blender Studio's Human Base Meshes, CC0.
 - Hands: MakeHuman / MPFB base mesh and default rig, CC0. Skin: "Aksel" by Mindfront, CC0.
 - Asphalt, concrete, debris, leather, rust and denim textures: Poly Haven, CC0.
-- Sound: recordings from freesound.org, all CC0, numbers 17804, 51097, 54086, 76804, 117611, 119464, 132929, 149966, 154753, 165808, 177556, 179341, 185474, 222517, 222521, 237375, 238289, 244310, 245660, 262538, 262912, 321482, 329516, 335102, 336023, 349188, 380651, 459981, 496836, 522223, 543675, 575262, 587443, 587928, 592388, 608957, 648786, 655368, 658646, 835102, 845932, 876698, 878048, 879260 (freesound.org/s/<number>). Only the sub-bass is synthesized.
-- Bridge, car interior, rubble and dust: made for this film, in code.
+- Sound: recordings from freesound.org, all CC0, numbers 17804, 51097, 54086, 76804, 117611, 119464, 132929, 149966, 154753, 165808, 177556, 179341, 185474, 222517, 222521, 237375, 238289, 244310, 245660, 262538, 262912, 321482, 329516, 335102, 336023, 349188, 380651, 459981, 496836, 522223, 543675, 575262, 587443, 587928, 592388, 608957, 648786, 655368, 658646, 835102, 845932, 876698, 878048, 879260 and, for the jets, the water and the titan's cry, 69572, 189446, 210428, 260640, 275990, 437973, 442773, 442879 (freesound.org/s/<number>). The sub-bass and the clock's heartbeat are synthesized. The titan's cry is invented: a synthetic throat over slowed-down and distorted lion, elephant, pig and human recordings.
+- Bridge, car interior, rubble, dust, jets, missiles, smoke and water: made for this film, in code.
 - ammo.js: zlib licence. three.js: MIT. Remotion: free for individuals and companies of up to three people; larger companies need a licence.
 
 ## Where the raw files came from (only needed to rebuild the packed models; put them in `assets/cache/`)
