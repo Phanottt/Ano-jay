@@ -1,8 +1,8 @@
 # HANDOFF: titan_reference.mp4 remade as a realistic 28 s 3D film with sound (ammo.js, three.js, Remotion, FFmpeg)
-Layout: `golden-gate-titan-3d/` (the project), `titan_reference.mp4` (controls shots, camera, layout, timing; not its blocky models or flat look), `QUALITY.md` (vase settings, mistakes, still checklist in section 9), `vase-drop/` (the vase files still needed; read only, never edit, copy code into the project).
+Work in the repo folder `golden-gate-titan-3d/`, branch `claude/admiring-bohr-b1e1l6`. Not in the repo, so I attach them again: `titan_reference.mp4` (controls shots, camera, layout, timing; not its blocky models or flat look), `QUALITY.md` (still checklist in section 9) and `vase-drop-source.zip` (unzip to `vase-drop/`, never edit; needed for the Stage 4 sound).
 
 ## Status
-- Stage 1 is **approved**. Stage 2: physics is baked (`public/sim/`), and 2 stills and a quality 4 preview of 20-25 s are in `stills/stage2/`, waiting for my OK. Don't start the quality 16 render of 20-25 s before that.
+- Stage 1 is **approved**. Stage 2: physics is baked (`public/sim/`); stills and a quality 4 preview of 20-25 s are in `stills/stage2/`. I saw the preview and found the leg passing through the cables. Don't start the full-size render before I say OK.
 - Approved, do not change or redo: the look, framing, models, lighting, fog, materials, hands, cabin and dust of the stills at 3, 18, 21.5 and 23.5 s, except the fixes under "Known problems".
 - My corrections: the communication rules below; at 21.5 s a darker, clearer thigh and a higher knee; at 18 s one dominant leg; orange-red near cables, only the far tower grey; less haze and more contrast near the camera; rougher, wetter titan skin; foot and ankle readable through the dust at 23.5 s.
 
@@ -47,6 +47,11 @@ Layout: `golden-gate-titan-3d/` (the project), `titan_reference.mp4` (controls s
 - Bake: `node sim/bridge-break.mjs`, then `node sim/check.mjs`
 - Test shot: `node scripts/render.mjs film --from=20 --to=25 --quality=16` writes resumable 24-frame chunks to `out/chunks-24/`. It keeps chunks that exist, so use a new `--dir` or delete them after a change. Joining chunks is not written yet. `npm run sound` and `npm run master` don't work yet.
 ## Known problems
+- **Do this next.** The titan's leg passes through the cables: under the right main cable and through its hangers at 20.8-22.1 s, and the toes through the left hangers from 22.2 s (`node sim/check-leg.mjs`). Fix:
+  1. Lift the foot over the right cable and hangers with at least 2 m clear, keeping the slow rise, short hang and fast drop. Shift or turn the landing so the toes miss the left hangers. First contact stays at exactly 22.4 s.
+  2. Make the leg collide with cables and hangers in `sim/bridge-break.mjs` (the `ROPE` and `LEG` masks leave each other out) and bake again. If the landing moves, change `FOOT` in `src/shared/deck.js` to match.
+  3. Check the leg against every cable and hanger on every frame from 13 to 28 s, and tell me the result. `check-leg.mjs` only covers the main cables at 19.6-25 s, every 0.1 s.
+  4. Thin the dust in front of the ankle a little. Keep everything else. Send a 21.5 s still at quality 16 and a 640x360, quality 4 preview of 20-25 s, then stop.
 - The bake covers the 24.5-28 s collapse, but nothing after 25 s has been looked at. The camera fall doesn't exist yet.
 - Only 18-25 s has finished camera and leg motion; the rest (hands leaving the wheel, getting out, glances) is rough or missing.
 - Cars are rigid: they don't crumple. Cars under the sole ignore the foot. Cables snap and deck strips let go at set times; everything after that is simulated.
