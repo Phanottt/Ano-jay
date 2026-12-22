@@ -70,7 +70,7 @@ export async function buildScene(stage, base) {
       hand[i].set(0, at.toArray(), qa(wq.clone().multiply(q).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.5 * off)))); hand[i].data[12] = hand[i].flip ? -1 : 1; hand[i].dirty = true; });
   }
   const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-  return { look: (t) => { const k = ease(8.1, 9.3, t); return { near: mix([4.2, -1.6, 2.6 + drive(t).z], [11, 1.5, -6], ease(7.3, 7.6, t)), wide: inCar(t) ? [42, 0, -30] : [58, 0, -44], fill: mix([0.10, 0.108, 0.115], [0.02, 0.022, 0.024], k) }; }, camera, update(t) {
+  return { look: (t) => { const k = ease(8.1, 9.3, t); return { near: mix([4.2, -1.6, 2.6 + drive(t).z], [11, 1.5, -6 + 4 * (1 - ease(9.4, 11, t))], ease(7.3, 7.6, t)), wide: inCar(t) ? [42, 0, -30] : [58, 0, -44], fill: mix([0.10, 0.108, 0.115], [0.02, 0.022, 0.024], k) }; }, camera, update(t) {
     const lamps = [], hit = (uHit.value = t - CONTACT), cam = camera(t);
     const sim = t > B.from; if (sim) play(cT, t, (i, d) => { const c = moved[i]; c.xf.set(c.i, [d[0], d[1], d[2]], [d[3], d[4], d[5], d[6]]); c.at = [d[0], d[1], d[2]]; });
     const dr = drive(t), lead = dr.z - drive(9).z, SU = sim ? sT.at(t) : null;

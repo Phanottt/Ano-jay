@@ -1,6 +1,6 @@
 # HANDOFF: titan_reference.mp4 remade as a realistic 28 s 3D film with sound (ammo.js, three.js, Remotion, FFmpeg)
 Work in the repo folder `golden-gate-titan-3d/`, branch `claude/admiring-bohr-b1e1l6`. Not in the repo, so I attach them again: `titan_reference.mp4` (controls shots, camera, layout, timing; not its blocky models or flat look), `QUALITY.md` (still checklist in section 9) and `vase-drop-source.zip` (unzip to `vase-drop/`, never edit; needed for the Stage 4 sound).
-Stage 1 and Stage 2 are approved; Stage 2 with the fixes under DO THIS NEXT (see `stills/stage2b/`). Keep approved look, framing, models, fog, materials, hands, cabin.
+Stages 1 and 2 are approved. Stage 3A (full preview) is delivered in `stills/stage3a/`, waiting for my OK. Keep approved look, framing, models, fog, materials, hands, cabin.
 ## Communication rules (mine)
 - Work silently: no plans, progress updates or explanations between steps. Message me only when a stage is done or you're blocked.
 - At the end of each stage send only the result, the render time if there is one, and any problems, in 5 lines or fewer. Never hide a failure or a skipped item to keep it short.
@@ -32,20 +32,15 @@ Stage 1 and Stage 2 are approved; Stage 2 with the fixes under DO THIS NEXT (see
 - `src/scene/index.js`: builds the set and plays the bake. `traffic.js`: every car. `bridge.js`: towers, ropes, rails, road, cut deck, truss, rubble. `titan.js`: `SCALE` 130, hip, ankle and foot keys, leg solver, `veil` (fog on each leg), `roughen` (muscle). `src/shared/deck.js`: deck cuts, release times, cable breaks.
 - World: the standing eye is at x 0, z 0, looking to -z. Lanes at x = +/-1.8, 5.4, 9; cables at +/-13.7; tower z -172; the ankle lands at x 4.2, z -54, foot turned 10 degrees left. Our car's eye is at (-1.6, 1.25, 4.4).
 - `assets/*.py`: build the packed models and textures already in `public/`. Only needed to rebuild them: Python 3.13 with `bpy==5.1.2 numpy pillow`, and the raw downloads (sources in `CREDITS.md`), which are not in the zip.
-- `scripts/master.mjs` is still an unadapted vase copy. `sim/bridge-break.mjs` bakes 22.35-28 s (about 20 s); `sim/check.mjs` looks for pops, floating pieces and foot sliding. Bake again after any change to the titan keys, traffic or `deck.js`.
 ## Commands (Node 22, FFmpeg; run in golden-gate-titan-3d/)
 - `npm install`, then stills: `node scripts/render.mjs stills --at=22.4,23.5 --quality=4 --width=640 --dir=out/draft`
 - Bake: `node sim/bridge-break.mjs`, then `node sim/check.mjs`
-- Test shot: `node scripts/render.mjs film --from=20 --to=25 --quality=16` writes resumable 24-frame chunks to `out/chunks-24/`. It keeps chunks that exist, so use a new `--dir` or delete them after a change. Joining chunks is not written yet. `npm run sound` and `npm run master` don't work yet.
 ## DO THIS NEXT (my words)
-Stage 2 approved with these fixes. Keep the stomp timing, flash, dust, debris, skin color, cars and lighting as they are.
-1. Cars: no hovering. Each gets a short, uneven hop of 10-30 cm as the ripple reaches it, with different timing and tilt, and lands within 0.4 s. Suspension squashes, then settles. Keep contact shadows correct. 2. Collapse: deck ahead drops from 24.5 s, far cars slide in by 25 s, the yellow car tips nose-down from 25.2 s and is falling by 25.9 s. Our section goes at 26 s.
-3. Titan: fog fully hides everything above mid-thigh in every frame. No hips, torso or hands visible. 4. Separate the toes, with gaps, nails and creases. 5. Snapped cables: a few frayed, bent steel strands, not round fuzzy bursts.
-STAGE 3A: full preview
-- Finish every part of the 28 s shot from the original shot list: driving, hands leaving the wheel, getting out, looking around, footsteps, leg reveal, stomp, collapse, camera fall, fade to black. Check the joins at 7.3, 9.4, 13, 20 and 26 s for jumps. The camera must not pass through the car door, roof or seat.
-- Render all 28 s at 640x360, 24 fps, quality 4, silent, in resumable chunks. Export cues.json. Commit and push. Send the preview plus quality 16 stills at 8.5 s, 23.2 s and 25.6 s. Then stop. Don't start the final render. Work silently. At most 4 images per round and 3 rounds. Reply in 5 lines or fewer, plus any problems and the final render estimate.
-- Where they live: `src/shared/deck.js` `ripple()`, `sag()`, `deckPose()`, `crackAt()`, `swing()` (held cables); `sim/bridge-break.mjs` `bits` (grit, slabs, rest), `suspend()` (car springs, baked to `sus.f32`), tyre grip on the slope; `src/film/timeline.js` `HIT` and the jolt in `body()`; `src/engine/glsl.js` `FRAG_TITAN` (`NAIL`, `ROOT`, `SLIT`), `FRAG_DUST` (`ringD`, flash), cracks in `FRAG_ROAD`, `LAMP` sway in `VERT_DECK`, `CAR` springs in `VERT_RIGID`; `src/scene/titan.js` `STOMP.ankle` (depth), `pelvis()` (shown 20-22.5 s only); `markWheels()` in `traffic.js`. `CRACK_V` in `deck.js` and the 22.0 in `FRAG_ROAD`, and `WAVE_V` and the 110.0 in `VERT_DECK`, must match. After a bake run `sim/check.mjs` and `sim/check-leg.mjs`: the leg must stay clear of every cable and hanger.
+Stage 3A is out. Wait for my fixes or my OK. Don't start the final render without it.
+- Final render (about 3.5 h): `node scripts/render.mjs film --quality=16` -> `out/chunks-24.mp4`; 60 fps: add `--fps=60` (about 9 h). A stopped run picks up again; delete chunks after any change.
+- Preview: `node scripts/render.mjs film --width=640 --quality=4 --dir=out/preview` (26 min). Cues: `node scripts/cues.mjs` -> `cues.json`.
+- Stage 3A code: `hop()`, `releaseAt()` in `deck.js`; kinematic cars `carPose()` in `sim/bridge-break.mjs`; `drive()`, `CAM`, `STEPS` in `timeline.js`; door frame and our car in `scene/index.js`; mid-thigh fog `gone` in `FRAG_TITAN`; `toes()` in `titan.js`.
 ## Known problems
-- Only 18-26 s has finished camera and leg motion; the rest is rough or missing. The bake covers the 24.5-28 s collapse, but 26-28 s has not been looked at. The camera fall doesn't exist yet.
-- Car bodies move on their springs but don't crumple. Cars under the sole ignore the foot. Cables snap and deck strips let go at set times; everything after that is simulated.
-- Speed at 1280x720, quality 16, 4 jobs on 4 cores: about 16 s per finished frame (62-66 s per job), measured on 12 frames at 23 s. In-car frames are not measured. The cars are CC-BY and need the credit in `CREDITS.md`.
+- At 8.5 s the dark SUV reads as floating: its contact shadow on the wet road is too weak. Its tyres are at road height.
+- Car bodies don't crumple; cars under the sole ignore the foot; cables snap and deck strips let go at set times.
+- The cars are CC-BY and need the credit in `CREDITS.md`. `scripts/master.mjs` is still an unadapted vase copy.
