@@ -1,11 +1,6 @@
 # HANDOFF: titan_reference.mp4 remade as a realistic 28 s 3D film with sound (ammo.js, three.js, Remotion, FFmpeg)
 Work in the repo folder `golden-gate-titan-3d/`, branch `claude/admiring-bohr-b1e1l6`. Not in the repo, so I attach them again: `titan_reference.mp4` (controls shots, camera, layout, timing; not its blocky models or flat look), `QUALITY.md` (still checklist in section 9) and `vase-drop-source.zip` (unzip to `vase-drop/`, never edit; needed for the Stage 4 sound).
-
-## Status
-- Stage 1 is **approved**. Stage 2: the leg now clears the cables; the new 21.5 s still and quality 4 preview of 20-25 s are in `stills/stage2/`, seen by me. My fixes are under DO THIS NEXT.
-- Approved, do not change or redo: the look, framing, models, lighting, fog, materials, hands, cabin and dust of the stills at 3, 18, 21.5 and 23.5 s, except the fixes under "Known problems".
-- My corrections: the communication rules below; at 21.5 s a darker, clearer thigh and a higher knee; at 18 s one dominant leg; orange-red near cables, only the far tower grey; less haze and more contrast near the camera; rougher, wetter titan skin; foot and ankle readable through the dust at 23.5 s.
-
+Stage 1 and Stage 2 are approved; Stage 2 with the fixes under DO THIS NEXT (see `stills/stage2b/`). Keep approved look, framing, models, fog, materials, hands, cabin.
 ## Communication rules (mine)
 - Work silently: no plans, progress updates or explanations between steps. Message me only when a stage is done or you're blocked.
 - At the end of each stage send only the result, the render time if there is one, and any problems, in 5 lines or fewer. Never hide a failure or a skipped item to keep it short.
@@ -13,7 +8,6 @@ Work in the repo folder `golden-gate-titan-3d/`, branch `claude/admiring-bohr-b1
 ## Token rules (mine)
 - No subagents. At most 12 small reference frames, on one sheet. At most 4 images per round and 3 rounds per stage before asking me.
 - Test at quality 4 and small size. Keep logs quiet. Don't redo anything I've approved. Read only the source files you need.
-
 ## Shot list (one continuous first-person take)
 - 0-7.3 s: inside the car, both hands on the wheel, glowing gauges, center screen, mirror, wipers moving. Fade in from dark. Stop-and-go traffic, the view drifting left and right. Blue car ahead with brake lights on, red car on the left, yellow car facing us across the double yellow line, dark vehicle close on the right. Bridge tower fading into fog, dead center.
 - 7.3-9.4 s: hands leave the wheel, look right, duck out under the door frame. The dark frame briefly fills the view.
@@ -25,16 +19,13 @@ Work in the repo folder `golden-gate-titan-3d/`, branch `claude/admiring-bohr-b1
 - 22.4-24.5 s: the foot punches through. Dust, chunks of road and steel fly, the main cables snap and hang.
 - 24.5-26 s: the deck ahead drops away, far cars slide in, then the yellow car tips nose-down into the gap.
 - 26-27.6 s: our section goes. The camera rolls and falls, seeing the broken deck edge and the titan's bent leg above. Fade to black, hold to 28 s.
-
-## STAGE 2 (next): test shot
-- Render 20-25 s, silent. Tell me the time per frame and the full estimate. Stop.
+## Physics and look rules
 - PHYSICS: 1 unit = 1 m, gravity 9.81. The vase used 1 unit = 10 cm, so re-tune every size, margin, density and bond strength. Animate the legs by hand. The foot is a moving collider. ammo.js can't work out cracks, so cut the deck in advance and hold it with breakable bonds, like the vase's porcelain drop. Bake deck, cars, cables and debris offline. Dust and small bits can be particles. Save the most steps around 22.4 s.
 - LOOK: keep the vase's sub-frame renderer; motion blur, depth of field, antialiasing, soft shadows and ambient occlusion all come from it, never post-process versions. No softboxes, long lens, 100 BPM grid, labels or wireframe split-screen. Bright overcast sky dome, weak soft light, brake lights glowing in fog. Fog in the shaders by distance and height, with drifting noise. Match the reference's wide view and main colors: cold grey fog, orange-red bridge, red, blue and yellow cars.
 - LOOK, detail: wet asphalt, painted steel with rivets and rust, car paint, glass, rubber, broken concrete with rebar, detailed car interior, natural hands. Titan: anatomical legs and feet with muscle, toes, folds, veins, rough wet skin; no ball joints or smooth tubes; original design, not a known character; slow and heavy, except for the stomp. Prefer CC0 models and textures. No car logos. If downloads are blocked, list exactly what I should attach; don't work around it.
 ## Later stages
 - STAGE 3, silent film: 1280x720, 24 fps, no text. Time motion in seconds and make fps one setting. Render in chunks that can resume, one render at a time. Export cues.json. Give me the 24 and 60 fps commands. Stop.
 - STAGE 4, sound: adapt the vase sound pipeline. Real recordings, except sub-bass and rumble, which can be synthesized. No music. In the car: muffled engines, wipers, distant horns. Outside: wind, clearer traffic. Footsteps: deep booms, louder each time, with rattles and car alarms. 22.0-22.4 s: near silence. Then the impact, cracking concrete, tearing metal, snapping cables, sliding cars, rushing wind, and a cut at black. Use the vase master settings. Measure sync in the encoded file. List missing sounds instead of faking them. Give me the MP4, a WAV, and a source zip with a README.
-
 ## Key files (in golden-gate-titan-3d/) and settings
 - `src/film/timeline.js`: fps, length, `CONTACT` 22.4, camera keys `[s, [x, y, z, yaw, pitch, roll]]`, fov 58, shutter 0.5. `src/film/film.js`: draws one frame, fades.
 - `src/engine/stage.js`: renderer and `DEFAULT_LOOK` (exposure 0.42, fog 0.0072 at the road with height scale 55 m, contrast 0.30, halo 0.006), two sky shadow maps, half-size mirror pass for the wet road, dust pass. `src/engine/glsl.js`: every material.
@@ -47,19 +38,14 @@ Work in the repo folder `golden-gate-titan-3d/`, branch `claude/admiring-bohr-b1
 - Bake: `node sim/bridge-break.mjs`, then `node sim/check.mjs`
 - Test shot: `node scripts/render.mjs film --from=20 --to=25 --quality=16` writes resumable 24-frame chunks to `out/chunks-24/`. It keeps chunks that exist, so use a new `--dir` or delete them after a change. Joining chunks is not written yet. `npm run sound` and `npm run master` don't work yet.
 ## DO THIS NEXT (my words)
-Keep the cars, road, fog, bridge, foot timing and 22.4 s contact. Fix only these:
-1. Impact: debris, a dust burst and a short pale flash start on the contact frame, not 0.3 s later. Add a fast ground-level dust ring and a ripple through the deck toward the camera.
-2. Reaction: when the ripple arrives, near cars bounce on their suspension, slide slightly and rock to rest. The camera gets a hard jolt, drops, then recovers unsteadily. Add swinging cables and lamp posts.
-3. Punch-through: the foot breaks the deck and sinks below road level by 23.2 s. Cracks spread toward us, and the deck visibly sags and tilts by 24.5 s, with the far cars starting to slide.
-4. Debris: check gravity, scale and playback speed. Pieces must arc and fall, not hover. Large chunks tumble slowly.
-5. Skin: dark grey-brown, not black. Replace the white streak lines with broad, soft wet highlights. Show separate toes, nails and creases. The standing leg needs the same skin, faded only by fog.
-6. Raised leg, 20.5-22 s: keep the thigh faintly visible so it clearly connects the knee to the body.
-Then render the 21.5 s and 23.5 s stills at quality 16, and a new 640x360, quality 4 preview of 20-26 s. Send those and stop. No full-quality video yet.
-- Where to look: debris start times `bits` and `launch()`, ripple `wave()`, slab kick `free()` and speed caps in `sim/bridge-break.mjs`; release times `releaseAt()` and `SNAP` in `src/shared/deck.js`; foot depth `STOMP.ankle`, leg fog `VEIL` and `roughen()` in `src/scene/titan.js`; jolt `STEPS` and `body()` in `src/film/timeline.js`; `FRAG_TITAN` and `FRAG_DUST` in `src/engine/glsl.js`; thigh cloud `uCloud` in `src/scene/index.js`. Lamp posts ride rigidly on deck pieces (`VERT_DECK`).
-- After a bake run `sim/check.mjs` and `sim/check-leg.mjs`: the leg must stay clear of every cable and hanger.
+Stage 2 approved with these fixes. Keep the stomp timing, flash, dust, debris, skin color, cars and lighting as they are.
+1. Cars: no hovering. Each gets a short, uneven hop of 10-30 cm as the ripple reaches it, with different timing and tilt, and lands within 0.4 s. Suspension squashes, then settles. Keep contact shadows correct. 2. Collapse: deck ahead drops from 24.5 s, far cars slide in by 25 s, the yellow car tips nose-down from 25.2 s and is falling by 25.9 s. Our section goes at 26 s.
+3. Titan: fog fully hides everything above mid-thigh in every frame. No hips, torso or hands visible. 4. Separate the toes, with gaps, nails and creases. 5. Snapped cables: a few frayed, bent steel strands, not round fuzzy bursts.
+STAGE 3A: full preview
+- Finish every part of the 28 s shot from the original shot list: driving, hands leaving the wheel, getting out, looking around, footsteps, leg reveal, stomp, collapse, camera fall, fade to black. Check the joins at 7.3, 9.4, 13, 20 and 26 s for jumps. The camera must not pass through the car door, roof or seat.
+- Render all 28 s at 640x360, 24 fps, quality 4, silent, in resumable chunks. Export cues.json. Commit and push. Send the preview plus quality 16 stills at 8.5 s, 23.2 s and 25.6 s. Then stop. Don't start the final render. Work silently. At most 4 images per round and 3 rounds. Reply in 5 lines or fewer, plus any problems and the final render estimate.
+- Where they live: `src/shared/deck.js` `ripple()`, `sag()`, `deckPose()`, `crackAt()`, `swing()` (held cables); `sim/bridge-break.mjs` `bits` (grit, slabs, rest), `suspend()` (car springs, baked to `sus.f32`), tyre grip on the slope; `src/film/timeline.js` `HIT` and the jolt in `body()`; `src/engine/glsl.js` `FRAG_TITAN` (`NAIL`, `ROOT`, `SLIT`), `FRAG_DUST` (`ringD`, flash), cracks in `FRAG_ROAD`, `LAMP` sway in `VERT_DECK`, `CAR` springs in `VERT_RIGID`; `src/scene/titan.js` `STOMP.ankle` (depth), `pelvis()` (shown 20-22.5 s only); `markWheels()` in `traffic.js`. `CRACK_V` in `deck.js` and the 22.0 in `FRAG_ROAD`, and `WAVE_V` and the 110.0 in `VERT_DECK`, must match. After a bake run `sim/check.mjs` and `sim/check-leg.mjs`: the leg must stay clear of every cable and hanger.
 ## Known problems
-- Fixed: the leg no longer passes through the cables. `node sim/check-leg.mjs from=13 to=28` measures both legs against every cable and hanger on every frame. Run it after any change to the titan keys or the bake.
-- The bake covers the 24.5-28 s collapse, but nothing after 25 s has been looked at. The camera fall doesn't exist yet.
-- Only 18-25 s has finished camera and leg motion; the rest (hands leaving the wheel, getting out, glances) is rough or missing.
-- Cars are rigid: they don't crumple. Cars under the sole ignore the foot. Cables snap and deck strips let go at set times; everything after that is simulated.
+- Only 18-26 s has finished camera and leg motion; the rest is rough or missing. The bake covers the 24.5-28 s collapse, but 26-28 s has not been looked at. The camera fall doesn't exist yet.
+- Car bodies move on their springs but don't crumple. Cars under the sole ignore the foot. Cables snap and deck strips let go at set times; everything after that is simulated.
 - Speed at 1280x720, quality 16, 4 jobs on 4 cores: about 16 s per finished frame (62-66 s per job), measured on 12 frames at 23 s. In-car frames are not measured. The cars are CC-BY and need the credit in `CREDITS.md`.

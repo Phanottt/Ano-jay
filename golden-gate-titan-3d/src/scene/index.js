@@ -5,8 +5,8 @@ import { Transforms } from '../engine/stage.js';
 import { model, pick, coarse, texture, textureArray, canvasTexture } from '../engine/assets.js';
 import { towers, ropeMesh, rails, lampPosts, road, understeel, rubble, deckMesh } from './bridge.js';
 import { RigidTrack, PointTrack, locate } from '../engine/tracks.js';
-import { cellAt, Z0, Z1, SNAP, footMid, hop } from '../shared/deck.js';
-import { traffic, CARS, HALFLEN, Q } from './traffic.js';
+import { cellAt, Z0, Z1, SNAP, footMid } from '../shared/deck.js';
+import { traffic, CARS, HALFLEN, Q, markWheels } from './traffic.js';
 import { legUniforms, applyLeg, titanAt, roughen } from './titan.js';
 import { camera, inCar, ease, drive, CONTACT } from '../film/timeline.js';
 import { Builder } from '../engine/assets.js';
@@ -26,24 +26,23 @@ function screenMap() { return canvasTexture(1024, 568, (x, w, h) => {
   x.fillStyle = 'rgba(5,14,20,.86)'; x.fillRect(0, 0, 330, h); x.fillStyle = '#eef9ff'; x.textBaseline = 'alphabetic'; x.font = '600 74px Inter, sans-serif'; x.fillText('8:47', 34, 104); x.font = '500 30px Inter, sans-serif'; x.fillStyle = '#9cc3d3'; x.fillText('Bridge, northbound', 34, 158, 270); x.fillStyle = '#ff8a4c'; x.font = '600 40px Inter, sans-serif'; x.fillText('+26 min', 34, 250); x.fillStyle = '#9cc3d3'; x.font = '500 28px Inter, sans-serif'; x.fillText('Slow traffic', 34, 290); x.fillText('Radio off', 34, 500); x.fillStyle = '#24495a'; x.fillRect(34, 410, 262, 8); x.fillStyle = '#7fd4f2'; x.fillRect(34, 410, 90, 8);
 }); }
 
-// axle positions and wheel radius, from where the tyres touch the road
-function axles(g) { const v = g.raw, S = g.meta.stride, a = [0, 0], n = [0, 0]; for (let i = 0; i < g.meta.verts; i++) { const o = i * S; if (v[o + 1] < 0.02) { const k = v[o + 2] < 0 ? 0 : 1; a[k] += v[o + 2]; n[k]++; } } return new THREE.Vector3(a[0] / Math.max(1, n[0]), a[1] / Math.max(1, n[1]), g.meta.max[1] > 1.6 ? 0.42 : 0.35); }
 export async function buildScene(stage, base) {
   const M = base + 'models/', T = base + 'tex/', tx = {}, geo = {}; const names = ['asphalt', 'asphalt-nr', 'concrete', 'concrete-nr', 'debris', 'debris-nr', 'leather-nr', 'rust', 'rust-nr', 'denim', 'denim-nr', 'skin', 'skin-n'];
   const [cb, cn, ca] = await Promise.all([textureArray(T, 'b'), textureArray(T, 'n'), textureArray(T, 'a'), ...names.map(async (n) => (tx[n] = await texture(`${T}${n}.jpg`, { repeat: !n.startsWith('skin') }))), ...[...CARS.map((c) => 'car-' + c), 'titan-leg', 'hand', 'in-cabin', 'in-glass', 'in-wheel', 'in-stalks', 'in-wiper'].map(async (n) => (geo[n] = await model(M, n)))]), u = (v) => ({ value: v });
   const steel = { uRust: u(tx.rust), uRustN: u(tx['rust-nr']) }, add = (o) => stage.add(o);
   // the baked blow, and the bridge it breaks
-  const B = await (await fetch(base + 'sim/bridge.json')).json(), buf = async (m) => (await fetch(base + 'sim/' + m.file)).arrayBuffer(), [dT, cT, rT, bT] = await Promise.all([B.deck, B.cars, B.ropes, B.bits].map(async (m, i) => new (i === 2 ? PointTrack : RigidTrack)(m, await buf(m))));
+  const B = await (await fetch(base + 'sim/bridge.json')).json(), buf = async (m) => (await fetch(base + 'sim/' + m.file)).arrayBuffer(), [dT, cT, rT, bT, sT] = await Promise.all([B.deck, B.cars, B.ropes, B.bits, B.sus].map(async (m, i) => new (i === 2 || i === 4 ? PointTrack : RigidTrack)(m, await buf(m))));
   const n = B.cells.length, deck = new Transforms(n), rope = new Transforms(rT.n), tag = (x, z) => (z < Z0 && z > Z1 ? cellAt(B.cells, Math.max(-14.9, Math.min(14.9, x)), z) : -1); B.cells.forEach((c, i) => { deck.set(i, c.c, [0, 0, 0, 1]); deck.data.set([...c.c, 0], i * 16 + 12); });
-  const roadU = { uAsph: u(tx.asphalt), uAsphN: u(tx['asphalt-nr']), uConc: u(tx.concrete), uConcN: u(tx['concrete-nr']) };
+  const uHit = u(-1), roadU = { uHit, uAsph: u(tx.asphalt), uAsphN: u(tx['asphalt-nr']), uConc: u(tx.concrete), uConcN: u(tx['concrete-nr']) };
   add({ geometry: towers(), frag: G.FRAG_STEEL, uniforms: steel }); const flat = { frag: G.FRAG_ROAD, uniforms: roadU, shadow: false, mirror: false, order: 1 }; add({ geometry: road([[70, Z0], [Z1, -340]]), ...flat });
   const whole = add({ geometry: road([[Z0, Z1]]), ...flat }), cut = add({ geometry: deckMesh(B.cells), vert: G.VERT_DECK, xf: deck, frag: G.FRAG_ROAD, uniforms: { ...roadU, uDeb: u(tx.debris), uDebN: u(tx['debris-nr']) }, defines: { DECK: 1 }, order: 1, mirror: false });
-  for (const [g, o] of [[rails(tag), {}], [lampPosts(tag), {}], [understeel(tag), { shadow: false, mirror: false }]]) { add({ geometry: g[0], frag: G.FRAG_STEEL, uniforms: steel, ...o }); add({ geometry: g[1], vert: G.VERT_DECK, xf: deck, frag: G.FRAG_STEEL, uniforms: steel, ...o }); }
+  for (const [g, o] of [[rails(tag), {}], [lampPosts(tag), { defines: { LAMP: 1 } }], [understeel(tag), { shadow: false, mirror: false }]]) { add({ geometry: g[0], frag: G.FRAG_STEEL, uniforms: steel, ...o }); add({ geometry: g[1], vert: G.VERT_DECK, xf: deck, frag: G.FRAG_STEEL, uniforms: { ...steel, uHit }, ...o }); }
   const fray = u(0); add({ geometry: ropeMesh(B.ropes.list), vert: G.VERT_ROPE, xf: rope, frag: G.FRAG_STEEL, uniforms: { ...steel, uFray: fray } });
   // traffic
-  const cars = traffic(), moved = cars.filter((c) => !c.behind).map((c, i) => Object.assign(c, { hop: i })), carU = { uCarB: u(cb), uCarN: u(cn), uCarA: u(ca) };
+  const cars = traffic(), moved = cars.filter((c) => !c.behind).map((c, k) => Object.assign(c, { k })), carU = { uCarB: u(cb), uCarN: u(cn), uCarA: u(ca) };
   // beyond 30 m a car is under 40 pixels wide: a lighter copy draws the same picture
-  for (const m of CARS) for (const far of [false, true]) { const L = cars.filter((c) => c.m === m && (c.behind || c.b < -30) === far); if (!L.length) continue; const xf = new Transforms(L.length); L.forEach((c, i) => { c.xf = xf; c.i = i; }); const g = far ? coarse(geo['car-' + m], 0.07) : geo['car-' + m], U = { ...carU, uAxle: u(axles(geo['car-' + m])) }, sq = { CAR_BODY: 1 }; add({ geometry: pick(g, (k) => k !== 1), frag: G.FRAG_CAR, depthFrag: G.FRAG_PRE_CAR, xf, instances: L.length, uniforms: U, defines: sq }); add({ geometry: pick(g, (k) => k === 1), frag: G.FRAG_CAR, xf, instances: L.length, uniforms: U, defines: sq, glass: true, shadow: false }); }
+  CARS.forEach((m) => markWheels(geo['car-' + m]));
+  for (const m of CARS) for (const far of [false, true]) { const L = cars.filter((c) => c.m === m && (c.behind || c.b < -30) === far); if (!L.length) continue; const xf = new Transforms(L.length); L.forEach((c, i) => { c.xf = xf; c.i = i; }); const g = far ? coarse(geo['car-' + m], 0.07) : geo['car-' + m]; add({ geometry: pick(g, (k) => k !== 1), frag: G.FRAG_CAR, depthFrag: G.FRAG_PRE_CAR, defines: { CAR: 1 }, xf, instances: L.length, uniforms: carU }); add({ geometry: pick(g, (k) => k === 1), frag: G.FRAG_CAR, defines: { CAR: 1 }, xf, instances: L.length, uniforms: carU, glass: true, shadow: false }); }
   // titan
   roughen(geo['titan-leg']);
   const legs = [-1, 1].map((s) => { const U = legUniforms(s); return { U, item: add({ geometry: geo['titan-leg'], frag: G.FRAG_TITAN, depthFrag: G.FRAG_PRE_TITAN, vert: G.VERT_LEG, uniforms: { ...U, uLeaN: u(tx['leather-nr']), uRust: u(tx.rust), uVeil: u(1), uCloud: u(new THREE.Vector2(92, 160)) } }) }; });
@@ -72,18 +71,17 @@ export async function buildScene(stage, base) {
   }
   const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
   return { look: (t) => { const k = ease(8.1, 9.3, t); return { near: mix([4.2, -1.6, 2.6 + drive(t).z], [11, 1.5, -6], ease(7.3, 7.6, t)), wide: inCar(t) ? [42, 0, -30] : [58, 0, -44], fill: mix([0.10, 0.108, 0.115], [0.02, 0.022, 0.024], k) }; }, camera, update(t) {
-    const lamps = [], hit = t - CONTACT, cam = camera(t);
+    const lamps = [], hit = (uHit.value = t - CONTACT), cam = camera(t);
     const sim = t > B.from; if (sim) play(cT, t, (i, d) => { const c = moved[i]; c.xf.set(c.i, [d[0], d[1], d[2]], [d[3], d[4], d[5], d[6]]); c.at = [d[0], d[1], d[2]]; });
-    const dr = drive(t), lead = dr.z - drive(9).z;
+    const dr = drive(t), lead = dr.z - drive(9).z, SU = sim ? sT.at(t) : null;
     cars.forEach((c, n) => { let z = c.a + (c.b - c.a) * ease(6.5, 10, t); if (!c.back) z += lead * (1 + 0.10 * Math.sin(n * 2.4)) + 0.5 * Math.sin(t * 1.4 + n) * (1 - ease(6, 7.2, t)) * (c.hero ? 1 : 0.4);   // the queue creeps with us
-      const gone = Math.abs(c.x + 1.8) < 1 && z > 0 && z < 11 && t < 12, live = sim && !c.behind; if (!live) c.xf.set(c.i, gone ? [0, -500, 0] : [c.x, 0, z], Q((c.back ? Math.PI : 0) + (c.turn ?? 0))); c.xf.tint(c.i, c.c, c.brake, c.head ?? 0);
-      c.xf.data[c.i * 16 + 13] = live && c.hop !== undefined ? hop(c.hop, c.x, c.b, t).squash : 0;
+      const gone = Math.abs(c.x + 1.8) < 1 && z > 0 && z < 11 && t < 12, live = sim && !c.behind; if (!live) c.xf.set(c.i, gone ? [0, -500, 0] : [c.x, 0, z], Q((c.back ? Math.PI : 0) + (c.turn ?? 0))); c.xf.tint(c.i, c.c, c.brake, c.head ?? 0); if (live) c.xf.data.set(SU.subarray(c.k * 3, c.k * 3 + 3), c.i * 16 + 13);
       const [px, py, pz] = live ? c.at : [c.x, 0, z]; z = pz; if (!gone && c.brake && z > -34 && z < cam.eye[2] && py > -2) { const hl = HALFLEN[c.m]; for (const s of [-1, 1]) lamps.push({ p: [px + s * 0.68, 0.72 + py, z + hl + 0.10], c: [1.25 * c.brake, 0.040, 0.014], d: Math.abs(z) }); }
     });
     lamps.sort((a, b) => a.d - b.d);
-    const S = titanAt(t); applyLeg(legs[0].U, S.stomp); applyLeg(legs[1].U, S.stand); legs.forEach((l, i) => { l.item.uniforms.uVeil.value = S.veil[i]; l.item.show(t > 12.5); });
+    const S = titanAt(t), up = ease(20.0, 20.7, t) * (1 - ease(22.05, 22.5, t)); applyLeg(legs[0].U, S.stomp); applyLeg(legs[1].U, S.stand); legs.forEach((l, i) => { l.item.uniforms.uVeil.value = S.veil[i]; l.item.uniforms.uCloud.value.set(92 + 24 * up, 160 + 8 * up); l.item.show(t > 12.5); });
     const b = sim && t > CONTACT - 0.01; whole.show(!b); cut.show(b); rub.show(hit > 0); fray.value = 1 * (t > SNAP[-1]);
-    if (sim) { play(dT, t, (i, d) => deck.set(i, [d[0], d[1], d[2]], [d[3], d[4], d[5], d[6]])); play(bT, t, (i, d) => rx.set(i, t < bodies[i].t + 0.02 ? [0, -500, 0] : [d[0], d[1], d[2]], [d[3], d[4], d[5], d[6]])); } else if (deck.moved) B.cells.forEach((c, i) => deck.set(i, c.c, [0, 0, 0, 1])); deck.moved = sim;
+    if (sim) { play(dT, t, (i, d) => deck.set(i, [d[0], d[1], d[2]], [d[3], d[4], d[5], d[6]])); play(bT, t, (i, d) => rx.set(i, t < bodies[i].t ? [0, -500, 0] : [d[0], d[1], d[2]], [d[3], d[4], d[5], d[6]])); } else if (deck.moved) B.cells.forEach((c, i) => deck.set(i, c.c, [0, 0, 0, 1])); deck.moved = sim;
     const P = rT.at(t); for (let i = 0; i < rT.n; i++) rope.set(i, [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], [0, 0, 0, 1]);
     cabin(t, cam.eye); return { lamps, dust: hit > 0 ? { at: [footMid[0], 0, footMid[1]], amount: 1, age: hit } : null };
   } };
