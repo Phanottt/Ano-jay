@@ -49,3 +49,5 @@ Stages 1 and 2 are approved, and from Stage 3A the stomp, collapse and fall. Kee
 ## Known problems
 - Car bodies don't crumple; cars under the sole ignore the foot; cables snap and deck strips let go at set times.
 - The cars are CC-BY and need the credit in `CREDITS.md`.
+- Raised leg, 19.5-21.7 s: seen end-on, the bent knee still reads as a rounded top; the thigh fades out behind it. At 18 s the fade still ends in a faint soft top above the cable.
+- About 7 s: a dark gap at the rear corner of our fender while the door swings.
