@@ -52,7 +52,7 @@ All of it is built; wait for my answer on `stills/stage4/preview-28s-540p-q4-sou
 - Upper leg: drawn as its own blended part (`UPPER`, stage.add `fade`) that thins out slowly from the knee (0.50 of the body height) into the fog, hips never drawn; ankle blend in `VERT_LEG`.
 - Car shadows (`FRAG_UNDER`, `lie()` in index.js) last the whole film and go only when a car lifts, tips or slides off its deck.
 - `out/` is not in the repo. The old frames are in `stills/stage3a/preview-28s-q4.mp4`. Preview: `node scripts/render.mjs film --width=640 --quality=4 --dir=out/preview` (26 min for all 28 s; `--from`, `--to` for a part; it joins the chunks). Cues: `node scripts/cues.mjs`.
-- Final render, only after my OK: `node scripts/render.mjs film --quality=Q` (1080p, 60 fps are the defaults; time not measured yet with the new elements). It picks up again where it stopped; push finished chunks, the container can be reclaimed.
+- Final render, only after my OK: `node scripts/render.mjs film --quality=Q` (1080p, 60 fps are the defaults; about 6 h at quality 8, measured on a few frames; about 12 h at 16, extrapolated). It picks up again where it stopped; push finished chunks, the container can be reclaimed.
 ## Known problems
 - Car bodies don't crumple; cars under the sole ignore the foot; cables snap and deck strips let go at set times.
 - The cars are CC-BY and need the credit in `CREDITS.md`.
