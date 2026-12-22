@@ -1,5 +1,7 @@
 // The titan's legs: hand-set keys for hip, ankle and foot, solved to four bones per leg.
 import * as THREE from 'three';
+import { WATER } from '../shared/water.js';
+import { HITS } from '../film/strike.js';
 const V = (a) => new THREE.Vector3(...a);
 export const SCALE = 130, REST = [[0.100, 0.850, -0.005], [0.140, 0.462, -0.022], [0.173, 0.080, -0.052], [0.205, 0.018, 0.058]];
 const L1 = V(REST[0]).distanceTo(V(REST[1])) * SCALE, L2 = V(REST[1]).distanceTo(V(REST[2])) * SCALE;
@@ -25,20 +27,22 @@ export function applyLeg(u, s) { s.pos.forEach((p, i) => u.uT.value[i].copy(p));
 // ---- the walk. Times in seconds; contact at 22.4 exactly.
 export const YAW = -36, SOLE = 0.08566;                 // SOLE: ankle height over the lowest point of the sole, unscaled
 const DOWN = [4.2, -54];                          // where the ankle comes down; from contact on it only sinks
-const Y0 = SOLE * SCALE;
+const Y0 = SOLE * SCALE, BED = WATER - 3.5;         // BED: ankle height of a planted foot, well under the surface
 const STOMP = { // the leg that breaks the bridge: planted, slow lift, a hang, then down in 0.4 s
-  hip: [[13, [82, 95, -176]], [16, [68, 95, -150]], [17.6, [60, 96, -138]], [18.6, [58, 96, -136]], [20, [55, 94.5, -133]], [21.45, [46, 90.5, -126]], [21.85, [42, 91.5, -123]], [22.15, [36, 95, -114]], [22.4, [21.5, 93.5, -97]], [22.7, [20, 85, -90]], [23.2, [18.5, 74.5, -86]], [24.2, [17.5, 72, -85]], [25.2, [16.5, 70, -84]], [28, [15.5, 66, -82]]],
-  ankle: [[13, [84, 2, -172]], [16, [66, 6, -146]], [17.6, [56, 0, -126], { stop: 1 }], [19.6, [56, 0, -126], { stop: 1 }], [20.2, [52, 20, -114]], [20.65, [45, 38, -98]], [21.0, [35, 49, -77.5]], [21.25, [22.5, 49, -66]], [21.5, [14.5, 46.2, -60]], [21.72, [12.5, 46, -58.5]], [21.95, [10.5, 45, -57.6]], [22.12, [7.6, 39, -56.4]], [22.25, [5.6, 26.5, -55.2]], [22.4, [DOWN[0], Y0, DOWN[1]]], [22.46, [DOWN[0], Y0 - 1.6, DOWN[1]]], [22.56, [DOWN[0], Y0 - 2.4, DOWN[1]]], [22.8, [DOWN[0], Y0 - 5.6, DOWN[1]]], [23.0, [DOWN[0], Y0 - 8.4, DOWN[1]]], [23.2, [DOWN[0], Y0 - 10.2, DOWN[1]]], [23.5, [DOWN[0], Y0 - 11.0, DOWN[1]]], [24.2, [DOWN[0], Y0 - 11.8, DOWN[1]]], [25.0, [DOWN[0], Y0 - 13.0, DOWN[1]]], [28, [DOWN[0], Y0 - 17, DOWN[1]]]],
+  hip: [[13, [82, 77.5, -176]], [16, [68, 77.5, -150]], [17.6, [60, 78, -138]], [18.6, [58, 78, -136]], [20, [55, 77.5, -133]], [21.0, [49, 77.5, -129]], [21.45, [46, 77.5, -126]], [21.85, [42, 80, -123]], [22.15, [36, 84, -114]], [22.4, [21.5, 86, -97]], [22.7, [20, 81, -90]], [23.2, [18.5, 74, -86]], [24.2, [17.5, 72.5, -85]], [25.2, [16.5, 71.5, -84]], [28, [15.5, 69, -82]]],
+  // from contact on the foot goes straight down: through the deck, into the water (sole at WATER 0.45 s later) and on to the bed of the bay
+  ankle: [[13, [84, BED, -172]], [15.3, [70, BED + 6, -151]], [16.9, [56, BED, -126], { stop: 1 }], [19.6, [56, BED, -126], { stop: 1 }], [20.2, [52, 6, -114]], [20.65, [45, 34, -98]], [21.0, [35, 48, -77.5]], [21.25, [22.5, 49, -66]], [21.5, [14.5, 46.2, -60]], [21.72, [12.5, 46, -58.5]], [21.95, [10.5, 45, -57.6]], [22.12, [7.6, 39, -56.4]], [22.25, [5.6, 26.5, -55.2]], [22.4, [DOWN[0], Y0, DOWN[1]]], [22.46, [DOWN[0], Y0 - 2.4, DOWN[1]]], [22.56, [DOWN[0], Y0 - 5.4, DOWN[1]]], [22.7, [DOWN[0], Y0 - 10.6, DOWN[1]]], [22.85, [DOWN[0], Y0 - 17, DOWN[1]]], [23.05, [DOWN[0], Y0 - 24.6, DOWN[1]]], [23.3, [DOWN[0], Y0 - 29.8, DOWN[1]]], [23.7, [DOWN[0], Y0 - 31.4, DOWN[1]]], [25, [DOWN[0], Y0 - 32.2, DOWN[1]]], [28, [DOWN[0], Y0 - 33, DOWN[1]]]],
   foot: [[13, [0, 0, 0]], [19.7, [0, 0, 0]], [20.2, [0, 16, -10]], [20.6, [2, 17, -10]], [21.0, [3, 6, -2]], [21.15, [4, 9, -2]], [21.55, [4, 31, -8]], [21.9, [6, 28, -9]], [22.2, [20, 6, -6]], [22.36, [26, 0, 0]], [22.4, [26, 0, 0], { stop: 1 }], [22.8, [26, 2.5, 0]], [28, [26, 4, 0]]],
 };
 const STAND = { // takes one last step out from behind the other leg, then carries the weight
-  hip: [[13, [92, 95, -196]], [16, [78, 95, -168]], [18, [67, 95, -150]], [19.6, [66, 94.5, -126]], [20.4, [67.5, 92.5, -119]], [21.6, [67, 93.5, -115]], [22.0, [63, 93.5, -111]], [22.4, [54, 88, -97]], [22.8, [46, 80.5, -84]], [23.4, [43, 75.5, -79]], [25.2, [41, 72, -77]], [28, [40, 68, -75]]],
-  ankle: [[13, [96, 0, -198]], [16, [80, 0, -170], { stop: 1 }], [18, [68, 1, -147]], [18.8, [70, 9, -127]], [19.6, [72, -4, -113], { stop: 1 }], [22.35, [72, -4, -113], { stop: 1 }], [23.2, [71.4, 1.5, -112.4], { stop: 1 }], [28, [71.4, 2.2, -112.4]]],
-  foot: [[13, [6, 0, 0]], [18.0, [6, 6, 0]], [18.8, [6, 14, -6]], [19.6, [6, 0, 0], { stop: 1 }], [22.35, [6, 0, 0], { stop: 1 }], [23.2, [6, 14, -14], { stop: 1 }], [28, [6, 16, -16]]],
+  hip: [[13, [92, 77.5, -196]], [16, [78, 77.5, -168]], [18, [67, 77.5, -150]], [19.6, [66, 73.5, -126]], [20.4, [67.5, 71.5, -119]], [21.6, [67, 72.5, -115]], [22.0, [63, 72.5, -111]], [22.4, [54, 71, -97]], [22.8, [46, 67, -84]], [23.4, [43, 65, -79]], [25.2, [41, 62, -77]], [28, [40, 58, -75]]],
+  ankle: [[13, [96, BED, -198]], [15.45, [80, BED, -170], { stop: 1 }], [16.4, [80, BED, -170], { stop: 1 }], [18, [69, BED + 2, -147]], [18.8, [71.5, BED + 6, -127]], [19.6, [72, BED - 3.5, -113], { stop: 1 }], [22.35, [72, BED - 3.5, -113], { stop: 1 }], [23.2, [71.4, BED - 3, -112.4], { stop: 1 }], [28, [71.4, BED - 3, -112.4]]],
+  foot: [[13, [6, 0, 0]], [18.0, [6, 6, 0]], [18.8, [6, 14, -6]], [19.6, [6, 0, 0], { stop: 1 }], [22.35, [6, 0, 0], { stop: 1 }], [23.2, [6, 6, -6], { stop: 1 }], [28, [6, 7, -7]]],
 };
 const VEIL = [[13, [2.6, 3.2]], [15.5, [1.7, 2.6]], [18, [0.92, 1.75]], [19.4, [0.85, 1.2]], [20.4, [0.75, 0.85]], [21.5, [0.52, 0.58]], [22.5, [0.42, 0.46]], [28, [0.42, 0.46]]];
 // a slow breath of weight on the standing side while the other foot hangs in the air
-const sway = (t) => { const k = Math.exp(-(((t - 21.4) / 1.0) ** 2)); return [0.7 * k * Math.sin(t * 2.1), 0.45 * k * Math.sin(t * 3.1 + 1), 0]; };
+const sway = (t) => { const k = Math.exp(-(((t - 21.4) / 1.0) ** 2)); const o = [0.7 * k * Math.sin(t * 2.1), 0.45 * k * Math.sin(t * 3.1 + 1), 0];
+  for (const h of HITS) { const s = t - h.t; if (s > 0 && s < 3) { const e = h.push * Math.min(1, s * 12) * Math.exp(-s * 2.6) * Math.cos(s * 7); o[0] += h.dir[0] * e; o[1] -= 0.35 * Math.abs(e); o[2] += h.dir[2] * e; } } return o; };   // each missile makes it flinch
 export function titanAt(t) {
   const s = sway(t), f = (L, side, knee) => { const [a, b, c] = keyed(L.foot, t); return solve({ hip: keyed(L.hip, t).map((v, i) => v + s[i]), ankle: keyed(L.ankle, t), yaw: YAW, foot: [a, b], toe: c, side, knee }); }, [v0, v1] = keyed(VEIL, t);
   return { stomp: f(STOMP, -1, 4), stand: f(STAND, 1, -4), veil: [v0, v1] };
@@ -71,3 +75,6 @@ export function roughen(g) {
     if (y > 0.80) { const u = (y - 0.80) / 0.069; v[o + 1] = 0.80 + u * 0.52 + b * h; v[o] = 0.098 + (v[o] - 0.098) * (1 + 0.30 * u) - 0.02 * u; v[o + 2] = 0.021 + (v[o + 2] - 0.021) * (1 + 0.30 * u) - 0.02 * u; } }
   toes(g); g.attributes.position.data.needsUpdate = true; return g;
 }
+
+// where each leg stands in the water: [x, z, half width of the leg there (0 = it is above the surface), height of the sole]
+export function wade(t) { const S = titanAt(t); return [S.stomp, S.stand].map((l) => { const [, K, A, T] = l.pos, k = Math.min(1, Math.max(0, (WATER - A.y) / (K.y - A.y))), sole = Math.min(A.y, T.y) - SOLE * SCALE * (T.y < A.y ? 0.25 : 1), inn = Math.min(1, Math.max(0, (WATER - sole) / 5)); return [A.x + (K.x - A.x) * k, A.z + (K.z - A.z) * k, 5.2 * inn, sole]; }); }

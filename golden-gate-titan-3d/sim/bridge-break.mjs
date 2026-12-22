@@ -9,6 +9,7 @@ import { cableY, CABLE_X, TOWER_Z, PANEL } from '../src/scene/bridge.js';
 import { traffic, HALFLEN } from '../src/scene/traffic.js';
 import { titanAt, roughen, SCALE, REST } from '../src/scene/titan.js';
 import { CONTACT } from '../src/film/timeline.js';
+import { WATER } from '../src/shared/water.js';
 const arg = Object.fromEntries(process.argv.slice(2).map((a) => a.split('='))), num = (k, d) => (arg[k] !== undefined ? +arg[k] : d), ROOT = path.resolve(import.meta.dirname, '..');
 const A = await loadAmmo(), w = new World(A, { iterations: num('it', 30) }), R = rng(num('seed', 3)), T = num('T', 28);
 const STATIC = 1, DECK = 2, CAR = 4, LEG = 8, ROPE = 16, BIT = 32, CONC = 2400, conj = (q) => [-q[0], -q[1], -q[2], q[3]];
@@ -150,6 +151,9 @@ while (w.t < T - 1e-6) {
   for (const c of list) if (!c.kin) suspend(c);
   for (const b of bits) if (b.body) { const v = b.body.getLinearVelocity(), L = Math.hypot(v.x(), v.y(), v.z()); if (L > 24 && v.y() > -18) b.body.setLinearVelocity(w.vec((v.x() * 24) / L, (v.y() * 24) / L, (v.z() * 24) / L)); }
   for (const c of cells) if (c.free) { const v = c.body.getLinearVelocity(), L = Math.hypot(v.x(), v.y(), v.z()); if (v.y() > 5) c.body.setLinearVelocity(w.vec(v.x(), 5, v.z())); else if (L > 16 && v.y() > -10) c.body.setLinearVelocity(w.vec((v.x() * 16) / L, (v.y() * 16) / L, (v.z() * 16) / L)); }
+  // under the surface everything is braked hard: slabs and rubble sink at 5 m/s, cars wallow and go down slowly
+  const wet = (b, sink) => { if (b.getWorldTransform().getOrigin().y() > WATER) return; const v = b.getLinearVelocity(), a = b.getAngularVelocity(), k = Math.exp(-dt * 7), y = v.y(); b.setLinearVelocity(w.vec(v.x() * k, y < -sink ? -sink + (y + sink) * k : y, v.z() * k)); b.setAngularVelocity(w.vec(a.x() * k, a.y() * k, a.z() * k)); };
+  for (const c of cells) if (c.free) wet(c.body, 5); for (const c of list) if (!c.kin) wet(c.body, 1.6); for (const b of bits) if (b.body) wet(b.body, 5);
   if (first === null) w.contacts((i, j) => { const f = w.bodies.indexOf(limb[0].b); if (i === f || j === f) first ??= w.t; });
   for (const b of bonds) if (b.live) { const a = cells[b.a], c = cells[b.b], u = pose(a.body), pa = qrot(u.q, local(b.a, b.p)), A0 = [0, 1, 2].map((k) => u.p[k] + pa[k]), v = pose(c.body), pb = qrot(v.q, local(b.b, b.p)), g = Math.hypot(...[0, 1, 2].map((k) => A0[k] - v.p[k] - pb[k])); if (g > 0.12) { w.world.removeConstraint(b.c); b.live = false; b.done = true; breaks.push([+w.t.toFixed(4), b.a, b.b, +b.len.toFixed(2), ...A0.map((x) => +x.toFixed(2))]); } }
   if (Math.round(w.t / dt) % 2 === 0) log.step(w);

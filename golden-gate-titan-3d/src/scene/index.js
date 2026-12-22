@@ -10,6 +10,7 @@ import { traffic, CARS, HALFLEN, Q, markWheels } from './traffic.js';
 import { legUniforms, applyLeg, titanAt, roughen } from './titan.js';
 import { camera, ease, CONTACT, STEPS } from '../film/timeline.js';
 import * as K from '../film/car.js';
+import { strike } from './strike.js';
 
 const FELT = [...K.THUDS, ...STEPS.filter(([t]) => t < CONTACT)];   // every footstep before the blow, for puddles and cables
 function dials() { return canvasTexture(1536, 512, (x) => {
@@ -45,9 +46,11 @@ export async function buildScene(stage, base) {
   const pq = new THREE.Quaternion(), pv = new THREE.Vector3(), pu = new THREE.Vector3(), lie = (c, on) => { const o = c.i * 16, d = c.xf.data, p = [d[o], d[o + 1], d[o + 2]], q = [d[o + 4], d[o + 5], d[o + 6], d[o + 7]]; let y = 0, ny = null, a = p[1] < -100 ? 0 : 1;
     if (on && a) { const i = tag(p[0], p[2]), e = deck.data; pu.set(0, 1, 0).applyQuaternion(pq.set(...q)); if (i >= 0) { const s = i * 16; pq.set(e[s + 4], e[s + 5], e[s + 6], e[s + 7]); y = pv.set(p[0] - e[s + 12], -e[s + 13], p[2] - e[s + 14]).applyQuaternion(pq).y + e[s + 1]; ny = pv.set(0, 1, 0).applyQuaternion(pq); a = 1 - ease(0.05, 0.15, pu.angleTo(ny)); } a *= 1 - ease(0.06, 0.30, Math.abs(p[1] - y)); }
     c.px.set(c.i, p, q); c.px.tint(c.i, [0, 0, 0], 0, a); };
+  // the air strike, the bay and all spray and smoke
+  const areaOf = (P) => Math.abs(P.reduce((a, p, k) => a + p[0] * P[(k + 1) % P.length][1] - P[(k + 1) % P.length][0] * p[1], 0)) / 2, war = strike(stage, B, [[dT, (i) => Math.sqrt(areaOf(B.cells[i].poly))], [cT, () => 4], [bT, (i) => Math.max(...B.bits.list[i].size)]]);
   // titan
   roughen(geo['titan-leg']);
-  const legs = [-1, 1].map((s) => { const U = legUniforms(s), uniforms = { ...U, uLeaN: u(tx['leather-nr']), uRust: u(tx.rust), uVeil: u(1), uCloud: u(new THREE.Vector2(92, 160)) }, o = { geometry: geo['titan-leg'], frag: G.FRAG_TITAN, depthFrag: G.FRAG_PRE_TITAN, vert: G.VERT_LEG, uniforms }; return { U, uniforms, items: [add(o), add({ ...o, defines: { UPPER: 1 }, fade: true, shadow: false })] }; });
+  const legs = [-1, 1].map((s) => { const U = legUniforms(s), uniforms = { ...U, uLeaN: u(tx['leather-nr']), uRust: u(tx.rust), uVeil: u(1), uBlast: u(war.uBlast), uThigh: u(0.19), uCloud: u(new THREE.Vector2(92, 160)) }, o = { geometry: geo['titan-leg'], frag: G.FRAG_TITAN, depthFrag: G.FRAG_PRE_TITAN, vert: G.VERT_LEG, uniforms }; return { U, uniforms, items: [add(o), add({ ...o, defines: { UPPER: 1 }, fade: true, shadow: false })] }; });
   // our car: the outside (with its door cut free) and everything the driver sees up close
   const one = () => new Transforms(1), X = Object.fromEntries(['car', 'door', 'cabin', 'glass', 'wheel', 'stalks', 'cup', 'mirror', 'charm', 'legs', 'card', 'latch'].map((n) => [n, one()])), wip = new Transforms(2), hand = [one(), one()];
   const cabU = { uLeaN: u(tx['leather-nr']), uDen: u(tx.denim), uDenN: u(tx['denim-nr']), uDial: u(dials()), uScreen: u(radio()), uGlow: u(new THREE.Vector3()), uNeedle: u(new THREE.Vector4()), uRip: u(new THREE.Vector4()), uWipe: u(0), uStatic: u(0) }, handU = { uSkin: u(tx.skin), uSkinN: u(tx['skin-n']), uDen: u(tx.denim), uDenN: u(tx['denim-nr']) }, ours = [], inside = [], cab = (g, xf, n = 1, o = {}) => { const i = add({ geometry: geo['in-' + g], frag: G.FRAG_CABIN, xf, instances: n, uniforms: cabU, mirror: false, ...o }); inside.push(i); return i; };
@@ -88,10 +91,10 @@ export async function buildScene(stage, base) {
     // our own headlights, on the wet road ahead: once we are out of the car, until we have walked past them
     const beam = 0.55 * ease(5.6, 6.4, t) * (1 - ease(9.6, 10.9, t)); if (beam > 0) for (const s of [-1, 1]) lamps.push({ p: K.place(K.ourCar(t), [s * 0.64, 0.50, -3.05]).toArray(), c: [1.5 * beam, 1.34 * beam, 1.02 * beam], d: 0, soft: 1 });
     lamps.sort((a, b) => a.d - b.d);
-    const S = titanAt(t), up = ease(20.0, 20.7, t) * (1 - ease(22.05, 22.5, t)); applyLeg(legs[0].U, S.stomp); applyLeg(legs[1].U, S.stand); const far = S.stomp.pos[1].distanceTo(eyeV.set(...cam.eye)) > S.stand.pos[1].distanceTo(eyeV) ? 0 : 1; legs.forEach((l, i) => { const m = l.items[1], o = 4.5 + (i === far ? 0 : 0.04); m.pre.renderOrder = o; m.mesh.renderOrder = o + 0.02; l.uniforms.uVeil.value = S.veil[i]; l.uniforms.uCloud.value.set(92 + 24 * up, 160 + 8 * up); l.items.forEach((q) => q.show(t > 12.5)); });
+    const S = titanAt(t), up = ease(20.0, 20.7, t) * (1 - ease(22.05, 22.5, t)); applyLeg(legs[0].U, S.stomp); applyLeg(legs[1].U, S.stand); const far = S.stomp.pos[1].distanceTo(eyeV.set(...cam.eye)) > S.stand.pos[1].distanceTo(eyeV) ? 0 : 1; legs.forEach((l, i) => { const m = l.items[1], o = 4.5 + (i === far ? 0 : 0.04); m.pre.renderOrder = o; m.mesh.renderOrder = o + 0.02; l.uniforms.uVeil.value = S.veil[i]; l.uniforms.uThigh.value = 0.19 + (i ? 0 : 0.10 * ease(20.0, 20.8, t)) + 0.10 * ease(22.4, 23.4, t); l.uniforms.uCloud.value.set(92 + 24 * up, 160 + 8 * up); l.items.forEach((q) => q.show(t > 12.5)); });
     const b = sim && t > CONTACT - 0.01; whole.show(!b); cut.show(b); rub.show(hit > 0); fray.value = 1 * (t > SNAP[-1]);
     if (sim) { play(dT, t, (i, d) => deck.set(i, [d[0], d[1], d[2]], [d[3], d[4], d[5], d[6]])); play(bT, t, (i, d) => rx.set(i, t < bodies[i].t ? [0, -500, 0] : [d[0], d[1], d[2]], [d[3], d[4], d[5], d[6]])); } else if (deck.moved) B.cells.forEach((c, i) => deck.set(i, c.c, [0, 0, 0, 1])); deck.moved = sim;
     const P = rT.at(t); for (let i = 0; i < rT.n; i++) rope.set(i, [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], [0, 0, 0, 1]);
-    cars.forEach((c) => lie(c, b)); uThud.value.set(...K.ripples(t, FELT)); cabin(t, cam.eye); return { lamps, dust: hit > 0 ? { at: [footMid[0], 0, footMid[1]], amount: 1, age: hit } : null };
+    cars.forEach((c) => lie(c, b)); uThud.value.set(...K.ripples(t, FELT)); cabin(t, cam.eye); war.update(t, cam.eye); return { lamps, dust: hit > 0 ? { at: [footMid[0], 0, footMid[1]], amount: 1, age: hit } : null };
   } };
 }

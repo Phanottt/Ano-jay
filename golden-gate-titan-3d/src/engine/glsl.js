@@ -301,7 +301,7 @@ void main() {
 
 // ---- the titan: wet, weathered hide over muscle. vR is the unscaled body, so detail stays put as the leg moves
 export const FRAG_TITAN = /* glsl */ `
-uniform float uVeil, uScale; uniform vec2 uCloud; float gPx;
+uniform float uVeil, uScale; uniform vec2 uCloud; uniform vec4 uBlast[4]; uniform float uThigh; float gPx;
 float ridge(vec3 p) { return 1.0 - abs(vnoise(p) * 2.0 - 1.0); }
 float keep(float freq) { return smoothstep(1.1, 0.35, freq * gPx); }          // drop detail finer than a pixel
 struct Hide { float h, strand, fold, crack, vein, gap, nail; };
@@ -342,11 +342,13 @@ void main() {
   alb *= mix(1.0, 0.30, clamp(q.crack * 0.55 + q.fold * 0.75, 0.0, 1.0)) * (0.72 + 0.42 * q.strand); alb = mix(alb, vec3(0.50, 0.42, 0.30) * (0.8 + 0.4 * vnoise(vec3(p.x * 500.0, 1.0, p.z * 40.0))), q.nail * 0.85); alb *= 1.0 - 0.85 * q.gap;
   float wet = smoothstep(0.30, 0.62, fbm(vec3(p.x * 9.0, p.y * 3.0 + uTime * 0.01, p.z * 9.0)));                             // broad wet patches
   Surf s = surf(alb * mix(1.0, 0.80, wet), mix(0.72, 0.58, wet), n); s.f0 = vec3(0.028); s.ao = (1.0 - 0.45 * clamp(q.crack + q.fold * 0.6, 0.0, 1.0)) * (1.0 - 0.7 * q.gap) * mix(0.72, 1.0, smoothstep(-0.6, 0.6, ng.y)) * mix(1.0, 0.55, smoothstep(0.78, 1.0, p.y));   // the body above shades the hip
+  { float soak = smoothstep(-6.0, -13.5, vP.y + 2.5 * vnoise(vec3(vP.xz * 0.5, 3.0))); s.alb *= 1.0 - 0.55 * soak; s.rough = mix(s.rough, 0.34, soak); }   // dark and shining where the bay washes it
+  for (int i = 0; i < 4; i++) { if (uBlast[i].w <= 0.0) continue; vec3 L = uBlast[i].xyz - vP; float d2 = dot(L, L) + 6.0; s.emit += s.alb * vec3(1.0, 0.52, 0.20) * uBlast[i].w * max(dot(n, L) / sqrt(d2) * 0.8 + 0.2, 0.0) / d2; }
   // the film of water: one soft sheen that follows the big forms, not every wrinkle
   vec3 V = normalize(uEye - vP), nb = normalize(mix(ng, n, 0.22)); float nv = clamp(dot(nb, V), 0.0, 1.0), Fw = (0.030 + 0.30 * pow(1.0 - nv, 3.0)) * mix(0.35, 1.0, wet) * mix(1.0, 1.5, q.nail); vec3 sheen = env(vP, reflect(-V, nb), 0.75) * Fw * s.ao * smoothstep(-0.7, 0.5, nb.y);
-  float cloud = smoothstep(uCloud.x, uCloud.y, vP.y + 3.0 * (fbm(vec3(vP.xz * 0.02, vP.y * 0.02 + uTime * 0.03)) - 0.5)), T = exp(-fogDepth(uEye, vP) * uVeil) * smoothstep(12.9, 14.6, uTime), a4 = 1.0;
+  float cloud = smoothstep(uCloud.x, uCloud.y, vP.y + 3.0 * (fbm(vec3(vP.xz * 0.02, vP.y * 0.02 + uTime * 0.03)) - 0.5)), T = exp(-fogDepth(uEye, vP) * uVeil * mix(1.0, 0.62, smoothstep(6.0, -14.0, vP.y))) * smoothstep(12.9, 14.6, uTime), a4 = 1.0;
   #ifdef UPPER
-    { float up = max(vR.y - 0.50, 0.0) / 0.19, k = smoothstep(0.50, 0.70, vR.y); a4 = exp(-pow(up, 1.4)) * mix(1.0, smoothstep(0.05, 0.95, abs(dot(normalize(vN), normalize(uEye - vP)))), k) * exp(-3.0 * cloud * cloud); }   // the thigh thins out evenly with height; the hip is never seen, and its outline softens away, so it never ends in a shape. Blended, so the bridge behind it stays whole
+    { float up = max(vR.y - 0.50, 0.0) / uThigh, k = smoothstep(0.50, 0.70, vR.y); a4 = exp(-pow(up, 1.4)) * smoothstep(1.0, 0.74, vR.y) * mix(1.0, smoothstep(0.05, 0.95, abs(dot(normalize(vN), normalize(uEye - vP)))), k) * exp(-3.0 * cloud * cloud); }   // the thigh thins out evenly with height; the hip is never seen, and its outline softens away, so it never ends in a shape. Blended, so the bridge behind it stays whole
   #else
     T *= exp(-3.0 * cloud * cloud);
   #endif
@@ -517,3 +519,50 @@ void main() {
   c += n * uGrain * (1.0 - 0.5 * dot(c, vec3(0.333)));
   o = vec4(clamp(c * uFade, 0.0, 1.0), 1.0);
 }`;
+
+
+// ---- the bay: steep grey-green chop under fog, foam where the legs stand and rings running out from them
+export const FRAG_WATER = /* glsl */ `
+uniform vec4 uLegA, uLegB; uniform vec4 uRing[6];
+float chop(vec2 p) { float t = uTime; return vnoise(vec3(p * 0.09 + vec2(t * 0.16, t * 0.07), t * 0.12)) * 1.5 + vnoise(vec3(p.yx * 0.23 - vec2(t * 0.22, t * 0.31), t * 0.3 + 9.0)) * 0.65 + (1.0 - abs(vnoise(vec3(p * 0.62 + vec2(t * 0.6, -t * 0.4), t * 0.5 + 20.0)) * 2.0 - 1.0)) * 0.20; }
+float rings(vec2 p) { float h = 0.0; for (int i = 0; i < 6; i++) { float a = uTime - uRing[i].z; if (a < 0.0 || a > 9.0) continue; float r = length(p - uRing[i].xy), f = 8.0 + 13.0 * a, w = (r - f + 6.0) / (6.0 + 2.6 * a); h += uRing[i].w * exp(-a * 0.35) * sin((r - f) * 0.62) * exp(-w * w); } return h; }
+vec2 collar(vec2 p, vec4 L) { if (L.z < 0.05) return vec2(0.0); vec2 q = p - L.xy; float r = length(q), a = atan(q.y, q.x), n = vnoise(vec3(q * 0.42, uTime * 0.9)) * 0.65 + vnoise(vec3(q * 1.3 + 4.0, uTime * 1.6)) * 0.35, w = L.z + 1.5 + 2.6 * vnoise(vec3(cos(a) * 2.0, sin(a) * 2.0, uTime * 0.5)); float s = smoothstep(w + 7.0 + 7.0 * L.w, w - 1.0, r);
+  return vec2(smoothstep(0.42 - 0.40 * s, 0.70 - 0.36 * s, n) * s, exp(-max(r - L.z, 0.0) / 9.0)); }
+void main() {
+  if (uFlip < 0.0) discard; vec2 p = vP.xz; float D = length(uEye - vP), e = max(0.25, D * 0.006), near = smoothstep(420.0, 60.0, D); vec3 V = normalize(uEye - vP);
+  float h = chop(p) + rings(p); vec2 g = vec2(chop(p + vec2(e, 0.0)) + rings(p + vec2(e, 0.0)) - h, chop(p + vec2(0.0, e)) + rings(p + vec2(0.0, e)) - h) / e; vec3 n = normalize(vec3(-g.x * near, 1.0, -g.y * near));
+  float nv = max(dot(n, V), 0.02), F = 0.02 + 0.98 * pow(1.0 - nv, 5.0); vec3 R = reflect(-V, n); R.y = abs(R.y) + 0.02;
+  vec3 E = skyLight(vP, vec3(0.0, 1.0, 0.0), vec3(0.0, 1.0, 0.0)) + uFill, c = vec3(0.020, 0.036, 0.040) * E / PI * 1.6 + vec3(0.010, 0.022, 0.022) * smoothstep(1.2, 2.2, h);
+  vec3 mir = sky(normalize(R), 0.8) * 0.80;
+  for (int i = 0; i < 2; i++) { vec4 L = i == 0 ? uLegA : uLegB; if (L.z < 0.05) continue; vec2 q = L.xy - p, d = normalize(R.xz + 1e-5); float m = dot(q, d), off = abs(q.x * d.y - q.y * d.x); mir *= 1.0 - 0.78 * step(0.0, m) * smoothstep(L.z + 3.0, L.z - 2.0, off) * smoothstep(120.0, 10.0, m * R.y / max(length(R.xz), 0.05)); }   // the legs, dark in the water
+  c = mix(c, mir, F * 0.92); vec2 A = collar(p, uLegA), B = collar(p, uLegB); float cap = smoothstep(1.62, 2.05, h) * smoothstep(0.45, 0.75, vnoise(vec3(p * 1.1, uTime * 0.7))) * near * 0.55;
+  float foam = clamp(max(max(A.x, B.x), cap), 0.0, 1.0); c *= 1.0 - 0.62 * max(A.y, B.y); c = mix(c, vec3(0.62, 0.66, 0.67) * (E + uFogCol * uSkyGain * 0.5) / PI * (0.7 + 0.3 * vnoise(vec3(p * 2.6, uTime))) * (1.0 + 1.6 * max(A.y, B.y)), foam * 0.88);
+  float by = max(uLegA.z > 0.05 ? exp(-max(length(p - uLegA.xy) - 8.0, 0.0) / 22.0) : 0.0, uLegB.z > 0.05 ? exp(-max(length(p - uLegB.xy) - 8.0, 0.0) / 22.0) : 0.0);
+  o = vec4(airK(c, vec3(vP.x, -1.0, vP.z), mix(0.72, 0.40, by)), 1.0);   // as clear as the leg that stands in it
+}`;
+// foam left on the water by things that fall in: aInfo unused; vTint.x age, y life, z seed, w strength
+export const FRAG_FOAM = /* glsl */ `
+void main() { if (uFlip < 0.0) discard; float a = vTint.x, r = length(vUv), n = fbm(vec3(vUv * 3.4 + vTint.z, a * 0.35)), k = clamp(a / vTint.y, 0.0, 1.0); float rw = (r - 0.25 - 0.55 * sqrt(k)) / 0.12, ring = exp(-rw * rw), in_ = smoothstep(0.75, 0.10, r) * (1.0 - k);
+  float f = smoothstep(0.42, 0.62, n * (0.45 + 0.75 * max(ring, in_))) * smoothstep(1.0, 0.8, r) * vTint.w * (1.0 - k * k); if (f < 0.004) discard; vec3 c = vec3(0.60, 0.64, 0.65) * uFogCol * uSkyGain * 0.62; o = vec4(air(c, vec3(vP.x, -1.0, vP.z)), f); }`;
+
+// ---- soft round puffs that always face the eye: smoke, fire, spray, glows and sparks, blended back to front
+// column 1: seed, kind, stretch along the turn, turn. tint: colour, opacity. spare: heat, raggedness, fog share, unused
+export const VERT_PUFF = /* glsl */ `
+uniform sampler2D uXf; uniform vec3 uEye;
+void main() {
+  int id = gl_InstanceID; vec4 a = texelFetch(uXf, ivec2(0, id), 0), q = texelFetch(uXf, ivec2(1, id), 0); vTint = texelFetch(uXf, ivec2(2, id), 0); vParam = texelFetch(uXf, ivec2(3, id), 0);
+  vec3 r = vec3(uView[0][0], uView[1][0], uView[2][0]), u = vec3(uView[0][1], uView[1][1], uView[2][1]); float c = cos(q.w), s = sin(q.w); vec2 p = position.xy * vec2(1.0, q.z); p = vec2(c * p.x - s * p.y, s * p.x + c * p.y); if (q.y > 0.5 && q.y < 1.5) a.xyz += normalize(uEye - a.xyz) * a.w * 0.5;   // a glow lies in front of what it lights
+  put(a.xyz + (r * p.x + u * p.y) * a.w, vec3(0.0, 0.0, 1.0)); vR = vec3(p, q.x); vInfo = vec2(q.y, q.x); }`;
+export const FRAG_PUFF = /* glsl */ `
+void main() {
+  if (uFlip < 0.0 && vP.y < 0.0) discard; int k = int(vInfo.x + 0.5); float r = length(vUv), sd = vInfo.y; vec3 sk = uFogCol * uSkyGain; if (r > 1.0) discard; float T = exp(-fogDepth(uEye, vP) * vParam.z), A = vTint.a;
+  if (k == 1) { float g = exp(-r * r * 5.0) - 0.0067; o = vec4(vTint.rgb, g * A * T); return; }                                              // glow
+  if (k == 2) { float g = smoothstep(1.0, 0.2, r); o = vec4(vTint.rgb, g * A * sqrt(T)); return; }                                               // spark, burning motor
+  float n = fbm(vec3(vR.xy * (k == 3 ? 2.6 : 1.7) + sd * 17.0, sd * 5.0 + vParam.y * 0.8)), fine = k == 3 ? vnoise(vec3(vR.xy * 7.0 + sd * 31.0, sd)) : 0.5, d = smoothstep(0.0, k == 3 ? 0.85 : 0.55, 1.0 - r - (0.62 - n) * (0.5 + vParam.y) * 1.5 - (0.5 - fine) * 0.28 * vParam.y); if (d * A < 0.003) discard;
+  float up = clamp(0.5 + 0.42 * vR.y + (n - 0.5) * 1.5, 0.0, 1.0); vec3 c = vTint.rgb * sk * mix(0.34, 0.92, up); float heat = vParam.x * smoothstep(0.30, 0.72, n + 0.25 * (1.0 - r));
+  c += (vec3(3.6, 0.95, 0.16) * smoothstep(0.02, 0.6, heat) + vec3(5.0, 3.4, 1.5) * smoothstep(0.55, 1.2, heat)) * min(vParam.x * 2.2, 3.4);
+  vec3 dir = normalize(vP - uEye); dir.y = abs(dir.y); o = vec4(c * T + sky(dir, 1.0) * (1.0 - T), d * A * mix(0.35, 1.0, T)); }`;
+// ---- jets and missiles: grey paint, dark canopy, burning nozzles. vInfo.x: 0 paint, 1 canopy, 2 fire, 3 dark metal
+export const FRAG_JET = /* glsl */ `
+void main() { clipMirror(); vec3 ng = faceN(); float k = vInfo.x; Surf s = surf(k > 2.5 ? vec3(0.03) : k > 0.5 ? vec3(0.012) : vec3(0.105, 0.115, 0.125) * (0.85 + 0.3 * vnoise(vR * vec3(1.5, 1.5, 4.0))), k > 0.5 && k < 1.5 ? 0.08 : 0.42, ng);
+  if (k > 1.5 && k < 2.5) s.emit = vec3(6.0, 2.6, 0.9); vec3 c = shade(vP, ng, s); float T = exp(-fogDepth(uEye, vP) * 0.42); vec3 d = normalize(vP - uEye); d.y = abs(d.y); o = vec4(c * T + sky(d, 0.0) * (1.0 - T), 1.0); }`;

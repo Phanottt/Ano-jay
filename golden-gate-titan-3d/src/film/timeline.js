@@ -1,5 +1,5 @@
 // The one clock: everything is keyed in seconds, so fps is a single setting.
-export const FPS = 24, SECONDS = 28, WIDTH = 1280, HEIGHT = 720, SHUTTER = 0.5, CONTACT = 22.4;
+export const FPS = 60, SECONDS = 28, WIDTH = 1920, HEIGHT = 1080, SHUTTER = 0.5, CONTACT = 22.4;
 export const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 import { keyed } from '../scene/titan.js';
 import { ripple } from '../shared/deck.js';

@@ -1,15 +1,15 @@
 // Renders the Remotion composition with several browsers side by side.
-//   node scripts/render.mjs stills --at=3,18,21.5 [--quality=16] [--width=1280] [--dir=out/stills]   -> one image per second mark
-//   node scripts/render.mjs film [--from=20 --to=25] [--fps=24] [--quality=16] [--jobs=4]            -> chunks that a stopped render picks up again
+//   node scripts/render.mjs stills --at=3,18,21.5 [--quality=16] [--width=1920] [--dir=out/stills]   -> one image per second mark
+//   node scripts/render.mjs film [--from=20 --to=25] [--fps=60] [--quality=16] [--jobs=4]            -> chunks that a stopped render picks up again
 import { execFileSync, fork } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bundle } from '@remotion/bundler';
 import { openBrowser, renderMedia, renderStill, selectComposition } from '@remotion/renderer';
-import { FPS, SECONDS } from '../src/film/timeline.js';
+import { FPS, SECONDS, WIDTH } from '../src/film/timeline.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), [mode = 'film', ...rest] = process.argv.slice(2), arg = Object.fromEntries(rest.map((a) => a.replace(/^--/, '').split('=')));
-const quality = +(arg.quality ?? 16), fps = +(arg.fps ?? FPS), width = +(arg.width ?? 1280), jobs = +(arg.jobs ?? 4), serveUrl = path.join(ROOT, 'out', mode === 'stills' ? '.bundle-stills' : '.bundle');
+const quality = +(arg.quality ?? 16), fps = +(arg.fps ?? FPS), width = +(arg.width ?? WIDTH), jobs = +(arg.jobs ?? 4), serveUrl = path.join(ROOT, 'out', mode === 'stills' ? '.bundle-stills' : '.bundle');
 const local = '/opt/pw-browsers/chromium', shared = { ...(fs.existsSync(local) ? { browserExecutable: local, chromeMode: 'chrome-for-testing' } : {}), chromiumOptions: { gl: 'angle' }, timeoutInMilliseconds: 280000 };
 if (process.send) { // worker: one browser, takes jobs until there are none
   const puppeteerInstance = await openBrowser('chrome', { ...shared, forceDeviceScaleFactor: 1 }), inputProps = { quality, fps, width }, composition = await selectComposition({ serveUrl, id: 'Titan', inputProps, puppeteerInstance, ...shared });
