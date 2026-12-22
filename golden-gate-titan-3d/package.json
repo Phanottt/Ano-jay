@@ -1,0 +1,26 @@
+{
+  "name": "golden-gate-titan-3d",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A titan breaks the bridge: a film rendered with three.js, Remotion and FFmpeg",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "studio": "remotion studio src/remotion/index.jsx",
+    "sound:fetch": "node audio/fetch.mjs",
+    "sound": "node audio/cues.mjs && python3 audio/mix.py && node scripts/master.mjs audio",
+    "render": "node scripts/render.mjs film",
+    "master": "node scripts/master.mjs film"
+  },
+  "dependencies": {
+    "@remotion/bundler": "^4.0.551",
+    "@remotion/cli": "^4.0.551",
+    "@remotion/renderer": "^4.0.551",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.551",
+    "three": "^0.188.0"
+  }
+}
