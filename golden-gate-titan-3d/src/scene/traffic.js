@@ -19,7 +19,7 @@ const HERO = [
   ['saloon', 'white', 1.8, -13.4, -13.6, 1, 0], ['pickup', 'grey', 5.4, -18.0, -12.2, 1, 0], ['sedan', 'silver', 9.0, -8.0, -9.4, 1, 0], ['sedan', 'yellow', 9.0, -15.0, -17.5, 1, 0], ['suv', 'red', -5.4, -11.8, -17.4, 0, 1], ['saloon', 'dark', -1.8, -15.6, -15.8, 0, 1],
 ];
 // car alarms: when each one starts to flash
-const ALARM = { 'limo yellow 2': 4.62, 'suv red -5.4': 6.95, 'pickup grey 5.4': 10.15, 'sedan silver 9': 11.8, 'sport red -5.45': 13.4 };
+const ALARM = { 'limo yellow 2': 4.07, 'suv red -5.4': 6.95, 'pickup grey 5.4': 10.15, 'sedan silver 9': 11.8, 'sport red -5.45': 13.4 };
 export function traffic() {
   const R = rng(41), list = HERO.map(([m, c, x, a, b, back, brake]) => ({ m, c: C[c], x, a, b, back, brake, hero: true, alarm: ALARM[`${m} ${c} ${x}`] })), far = { '-9': -20, '-5.4': -24, '-1.8': -22.6, 1.8: -20.6, 5.4: -20, 9: -25 }, pal = ['white', 'silver', 'grey', 'dark', 'red', 'white', 'silver', 'blue', 'grey', 'yellow', 'green'];
   for (const k in far) { const x = +k; for (let z = far[k]; z > -165; z -= 6.4 + R() * 3.2) { const m = CARS[Math.floor(R() * 7)], c = pal[Math.floor(R() * pal.length)]; list.push({ m, c: C[c].map((v) => v * (0.85 + 0.3 * R())), x: x + (R() - 0.5) * 0.4, a: z - 2, b: z, back: x > 0 ? 1 : 0, brake: x < 0 ? 0.55 + 0.45 * R() : 0, head: x > 0 && R() < 0.35 ? 0.5 + R() : 0, turn: (R() - 0.5) * 0.05 }); } for (let z = 12; z < 40; z += 7 + R() * 3) list.push({ m: CARS[Math.floor(R() * 7)], c: C[pal[Math.floor(R() * 11)]], x, a: z + 3, b: z, back: x > 0 ? 1 : 0, brake: 0, behind: true }); }

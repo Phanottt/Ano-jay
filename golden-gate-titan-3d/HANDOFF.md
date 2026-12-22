@@ -1,5 +1,5 @@
 # HANDOFF: titan_reference.mp4 remade as a realistic 28 s 3D film with sound (ammo.js, three.js, Remotion, FFmpeg)
-Work in the repo folder `golden-gate-titan-3d/`, branch `claude/admiring-bohr-b1e1l6`. Not in the repo, so I attach them again: `titan_reference.mp4` (controls shots, camera, layout, timing; not its blocky models or flat look), `QUALITY.md` (still checklist in section 9) and `vase-drop-source.zip` (unzip to `vase-drop/`, never edit; needed for the Stage 4 sound).
+Work in the repo folder `golden-gate-titan-3d/`, branch `claude/admiring-bohr-b1e1l6`. Not in the repo, so I attach them again: `titan_reference.mp4` (controls shots, camera, layout, timing; not its blocky models or flat look), `QUALITY.md` (still checklist in section 9) and `vase-drop-source.zip` (has never arrived in a cloud session; the rough sound was made without it).
 Stages 1 and 2 are approved, and from Stage 3A the stomp, collapse and fall. Keep the approved look, models, fog, materials and dust.
 ## Communication rules (mine)
 - Work silently: no plans, progress updates or explanations between steps. Message me only when a stage is done or you're blocked.
@@ -8,7 +8,7 @@ Stages 1 and 2 are approved, and from Stage 3A the stomp, collapse and fall. Kee
 - No subagents. At most 12 small reference frames, on one sheet. At most 4 images per round and 3 rounds per stage before asking me.
 - Test at quality 4 and small size. Keep logs quiet. Don't redo anything I've approved. Read only the source files you need.
 ## Shot list (one continuous first-person take)
-- 0-11 s: inside the car (creep, brake, thuds at 3 and 4.5 s), out through the LEFT door from 5 s, round the front of the car to the double yellow line.
+- 0-11 s: inside the car (creep, brake, thuds at 3 and 3.95 s, look up, hold, turn to the door), out through the LEFT door 5.66-7.15 s, round the front of the car to the double yellow line.
 - 11-13 s: standing on the road by the double yellow line, looking down the bridge. Look left, then back to center.
 - 13-15.5 s: heavy footsteps shake the camera. From about 13.5 s, a very faint leg shape appears in the fog, right of the tower.
 - 15.5-20 s: look up. The leg gets clearer and closer behind the right cable: thigh, knee, calf. The second leg separates from it.
@@ -28,19 +28,21 @@ Stages 1 and 2 are approved, and from Stage 3A the stomp, collapse and fall. Kee
 - `src/engine/stage.js`: renderer and `DEFAULT_LOOK` (exposure 0.42, fog 0.0072 at the road with height scale 55 m, contrast 0.30, halo 0.006), two sky shadow maps, half-size mirror pass for the wet road, dust pass. `src/engine/glsl.js`: every material.
 - `src/scene/index.js`: builds the set and plays the bake. `traffic.js`: every car. `bridge.js`: towers, ropes, rails, road, cut deck, truss, rubble. `titan.js`: `SCALE` 130, hip, ankle and foot keys, leg solver, `veil` (fog on each leg), `roughen` (muscle). `src/shared/deck.js`: deck cuts, release times, cable breaks.
 - World: the standing eye is at x 0, z 0, looking to -z. Lanes at x = +/-1.8, 5.4, 9; cables at +/-13.7; tower z -172; the ankle lands at x 4.2, z -54, foot turned 10 degrees left. Our car is parked at (-1.6, 0, 2.95); the driver's eye is at (-0.35, 1.14, 0.13) in car space.
+- `audio/mix.py`: the whole sound, from `cues.json` (numpy, scipy, ffmpeg); CC0 recordings are fetched into `out/snd`. Writes `out/mix.wav`.
 - `src/film/car.js`: all of 0-11 s: car drive, eye keys, steps, `THUDS`, door angle, hands, charm, mirror, coffee, wipers. `assets/ourcar.py` cuts the driver's door out of the saloon model; `assets/interior.py` (dash, door card, cup, charm); `assets/hands.py` (4 blended poses + sleeve; needs the MPFB files in `CREDITS.md`).
 - `assets/*.py`: build the packed models and textures already in `public/`. Only needed to rebuild them: Python 3.13 with `bpy==5.1.2 numpy pillow`, and the raw downloads (sources in `CREDITS.md`), which are not in the zip.
 ## Commands (Node 22, FFmpeg; run in golden-gate-titan-3d/)
 - `npm install`, then stills: `node scripts/render.mjs stills --at=22.4,23.5 --quality=4 --width=640 --dir=out/draft`
 - Bake: `node sim/bridge-break.mjs`, then `node sim/check.mjs`
 ## DO THIS NEXT (my words)
-Stills of the car scene, stomp, collapse and fall are approved. Don't change the camera after 11 s, physics or timing. Send the one full preview (640x360, quality 4) with rough sound, then stop. No final render yet. Work silently, 5 lines or fewer plus problems, commit and push. Never commit downloaded packages.
-- ROUGH SOUND (part 4, the only part left). Adapt the vase sound pipeline to `cues.json`. Real recordings except sub-bass and rumble. No music. In the car: muffled engine, rain, wipers, quiet radio that breaks into static at the second thud. Door opens: outside sound becomes loud and wide. Footsteps get deeper and louder, with rattles, alarms and creaking steel. 22.0-22.4 s: near silence. Then a massive impact, concrete, tearing metal, snapping cables, sliding cars, rushing wind. Cut dead at black. List missing sounds instead of faking them.
+"Very close. Keep everything else as it is. No physics changes." My five fixes (slower exit, no checkered road, long thigh fade, no ankle line, rough sound) are in. Wait for my answer on `stills/stage3c/preview-28s-q4-sound.mp4`. No final render without my OK. Work silently, 5 lines or fewer plus problems, commit and push. Never commit downloaded packages or recordings. Don't change the camera after 11 s, physics or timing after that.
 ## Where that work stands
-- Parts 1 to 3 are built and in the silent preview `stills/stage3c/preview-28s-q4-silent.mp4`; not yet seen by me. The sound waits only for `vase-drop-source.zip`, which I attach in the chat. `audio/` does not exist; `scripts/master.mjs` is an unadapted vase copy. `cues.json` is up to date (`node scripts/cues.mjs`).
-- Walk: `KEYS` (eye and gaze), `ROUTE`, `pace`, `STRIDE` in car.js. 1.49 m/s at most plus a soft bob, ends on `approved(11)`. `PARK` is now (-1.6, 0, 2.95). The door swings half shut as we pass it. `node sim/check-walk.mjs`: pace, jumps, clearances; `node sim/check-exit.mjs`: eye to body and door. The camera from frame 264 on was checked equal to the old one.
+- Timing: look up 3.98-4.58, hold to 4.88, turn to the latch to 5.48, lean, duck and rise 5.66-7.15, walk 6.55-11.
+- Sound: made by `audio/mix.py` because the vase zip never arrived; `scripts/master.mjs` is still an unadapted vase copy. -17.5 LUFS, 3 dB under the vase master, so the blow keeps its punch; limiter ceiling -1.6 dB. No sound was checked by ear, only by measurement. Missing: a real steel cable snapping (stand-in: a metal hit and a forced metal door).
+- Stage 4 still owes: finished mix, sync in the final file, a WAV and a source zip with a README.
+- Walk: `KEYS` (eye and gaze), `ROUTE`, `pace`, `STRIDE` in car.js. 1.50 m/s plus a soft bob, about 2 m/s for a moment while getting out, ends on `approved(11)`. `PARK` is now (-1.6, 0, 2.95). The door swings half shut as we pass it. `node sim/check-walk.mjs`: pace, jumps, clearances; `node sim/check-exit.mjs`: eye to body and door. The camera from frame 264 on was checked equal to the old one.
 - Tension: `FELT` in index.js (all thuds and steps before the blow) drives `uThud`: puddle rings in `FRAG_ROAD`, trembling cables in `VERT_ROPE` (picture only, the bake is untouched).
-- Upper leg: drawn as its own blended part (`UPPER`, stage.add `fade`) that thins out from the knee (0.50) to 0.90 of the body height.
+- Upper leg: drawn as its own blended part (`UPPER`, stage.add `fade`) that thins out slowly from the knee (0.50 of the body height) into the fog, hips never drawn; ankle blend in `VERT_LEG`.
 - Car shadows (`FRAG_UNDER`, `lie()` in index.js) last the whole film and go only when a car lifts, tips or slides off its deck.
 - `out/` is not in the repo. The old frames are in `stills/stage3a/preview-28s-q4.mp4`. Preview: `node scripts/render.mjs film --width=640 --quality=4 --dir=out/preview` (26 min for all 28 s; `--from`, `--to` for a part; it joins the chunks). Cues: `node scripts/cues.mjs`.
 - Final render, only after my OK (about 3.5 h): `node scripts/render.mjs film --quality=16`; 60 fps: add `--fps=60` (about 9 h).

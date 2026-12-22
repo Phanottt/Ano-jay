@@ -4,6 +4,7 @@
 - Titan's legs: "Realistic male" from Blender Studio's Human Base Meshes, CC0.
 - Hands: MakeHuman / MPFB base mesh and default rig, CC0. Skin: "Aksel" by Mindfront, CC0.
 - Asphalt, concrete, debris, leather, rust and denim textures: Poly Haven, CC0.
+- Sound: recordings from freesound.org, all CC0, numbers 17804, 51097, 54086, 76804, 117611, 119464, 132929, 149966, 154753, 165808, 177556, 179341, 185474, 222517, 222521, 237375, 238289, 244310, 245660, 262538, 262912, 321482, 329516, 335102, 336023, 349188, 380651, 459981, 496836, 522223, 543675, 575262, 587443, 587928, 592388, 608957, 648786, 655368, 658646, 835102, 845932, 876698, 878048, 879260 (freesound.org/s/<number>). Only the sub-bass is synthesized.
 - Bridge, car interior, rubble and dust: made for this film, in code.
 - ammo.js: zlib licence. three.js: MIT. Remotion: free for individuals and companies of up to three people; larger companies need a licence.
 

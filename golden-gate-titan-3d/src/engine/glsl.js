@@ -75,7 +75,7 @@ export const VERT_LEG = /* glsl */ `
 uniform vec3 uJ[5]; uniform vec3 uT[5]; uniform vec4 uQ[5]; uniform float uSide; uniform float uScale;
 void main() {
   vec3 p = position; vTint = vec4(1.0); vParam = vec4(0.0);
-  float a = smoothstep(0.415, 0.52, p.y + (p.z + 0.02) * 0.35), b = smoothstep(0.045, 0.115, p.y - (p.z + 0.05) * 0.30), c = smoothstep(0.050, 0.078, p.z - (p.x - 0.2) * 0.25);
+  float a = smoothstep(0.415, 0.52, p.y + (p.z + 0.02) * 0.35), b = smoothstep(0.045, 0.24, p.y - (p.z + 0.05) * 0.30), c = smoothstep(0.050, 0.078, p.z - (p.x - 0.2) * 0.25);
   float up = smoothstep(0.64, 1.10, p.y), w[5]; w[4] = up; w[0] = a * (1.0 - up); w[1] = (1.0 - a) * b; w[2] = (1.0 - a) * (1.0 - b) * (1.0 - c); w[3] = (1.0 - a) * (1.0 - b) * c;
   vec3 P = vec3(0.0), N = vec3(0.0);
   for (int i = 0; i < 5; i++) { vec3 d = (p - uJ[i]) * uScale, n = normal; d.x *= uSide; n.x *= uSide; P += w[i] * (uT[i] + qrot(uQ[i], d)); N += w[i] * qrot(uQ[i], n); }
@@ -86,7 +86,7 @@ void main() {
 export const FRAG_PRE = /* glsl */ `in vec3 vP; uniform float uFlip; void main() { if (uFlip < 0.0 && vP.y < 0.0) discard; }`;
 export const FRAG_PRE_TITAN = /* glsl */ `in vec3 vP; in vec3 vR; uniform float uFlip; void main() { 
 #ifdef UPPER
-  if (vR.y <= 0.50 || vR.y > 0.90) discard;
+  if (vR.y <= 0.50 || vR.y > 1.00) discard;
 #else
   if (vR.y > 0.50) discard;
 #endif
@@ -268,7 +268,7 @@ void main() {
     // paint: double yellow, dashed lanes, white edges
     float wear = smoothstep(0.24, 0.42, fbm(vec3(vR.xz * 5.0, 12.0)) + (0.2 - min(hgt, 0.4)) * 0.18), y2 = max(line(x, -0.17, 0.065), line(x, 0.17, 0.065)), dash = smoothstep(0.0, 0.04, abs(fract(z / 9.0) - 0.5) - 0.32 );
     float w = max(max(line(abs(x), 3.6, 0.055), line(abs(x), 7.2, 0.055)) * dash, line(abs(x), 10.6, 0.06)); a = mix(a, vec3(0.62, 0.30, 0.018) * (0.75 + 0.4 * mid), y2 * wear * 0.92); a = mix(a, vec3(0.50, 0.50, 0.47) * (0.75 + 0.4 * mid), w * wear * 0.9);
-    float jt = abs(fract((z + 7.0) / 15.24) - 0.5) * 15.24; float joint = smoothstep(0.16, 0.14, jt); a = mix(a, vec3(0.05, 0.045, 0.04) * (0.6 + 0.8 * step(0.5, fract(x * 6.0 + step(0.0, fract((z + 7.0) / 15.24) - 0.5) * 0.5))), joint);
+    float jt = abs(fract((z + 7.0) / 15.24) - 0.5) * 15.24; float joint = smoothstep(0.16, 0.14, jt); a = mix(a, vec3(0.040, 0.038, 0.036) * (0.8 + 0.4 * mid), joint * 0.8); a *= 1.0 - 0.75 * smoothstep(0.030, 0.015, jt);   // expansion joint: two plain steel edges and the gap
     vec3 n = texN(ng, vP, uv, q.rg, 1.1 * smoothstep(60.0, 6.0, D) * (1.0 - pud)); float rough = mix(mix(0.46, 0.24, film), 0.035, pud);
     float nv = max(dot(ng, V), 0.01), F = 0.02 + 0.98 * pow(1.0 - nv, 5.0); F *= mix(mix(0.30, 0.62, film), 1.0, pud);
     vec3 E = skyLight(vP, n, ng) + uFill; vec3 c = a * E / PI * (1.0 - F);
@@ -329,7 +329,7 @@ Hide hide(vec3 p) {
 void main() {
   clipMirror();
   #ifdef UPPER
-    if (vR.y <= 0.50 || vR.y > 0.90) discard;
+    if (vR.y <= 0.50 || vR.y > 1.00) discard;
   #else
     if (vR.y > 0.50) discard;
   #endif
@@ -346,7 +346,7 @@ void main() {
   vec3 V = normalize(uEye - vP), nb = normalize(mix(ng, n, 0.22)); float nv = clamp(dot(nb, V), 0.0, 1.0), Fw = (0.030 + 0.30 * pow(1.0 - nv, 3.0)) * mix(0.35, 1.0, wet) * mix(1.0, 1.5, q.nail); vec3 sheen = env(vP, reflect(-V, nb), 0.75) * Fw * s.ao * smoothstep(-0.7, 0.5, nb.y);
   float cloud = smoothstep(uCloud.x, uCloud.y, vP.y + 3.0 * (fbm(vec3(vP.xz * 0.02, vP.y * 0.02 + uTime * 0.03)) - 0.5)), T = exp(-fogDepth(uEye, vP) * uVeil) * smoothstep(12.9, 14.6, uTime), a4 = 1.0;
   #ifdef UPPER
-    a4 = pow(1.0 - smoothstep(0.50, 0.90, vR.y), 1.2) * exp(-3.0 * cloud * cloud);   // the thigh thins out evenly with height; the hip is never seen. Blended, so the bridge behind it stays whole
+    { float up = max(vR.y - 0.50, 0.0) / 0.19, k = smoothstep(0.50, 0.70, vR.y); a4 = exp(-pow(up, 1.4)) * mix(1.0, smoothstep(0.05, 0.95, abs(dot(normalize(vN), normalize(uEye - vP)))), k) * exp(-3.0 * cloud * cloud); }   // the thigh thins out evenly with height; the hip is never seen, and its outline softens away, so it never ends in a shape. Blended, so the bridge behind it stays whole
   #else
     T *= exp(-3.0 * cloud * cloud);
   #endif
