@@ -262,9 +262,11 @@ export class Person3D {
     for (const k of [1, -1]) {
       const sh = new THREE.Group(); sh.position.set(k * s.shX, s.shY, 0); this.torso.add(sh);
       this.part(sh, limb(s.upper, s.armR), s.coat, {shade: cs});
+      this.part(sh, sph(s.armR * 1.22, 1, 1, 1, 16, 12), s.coat, {shade: cs});               // the shoulder joint
       const el = new THREE.Group(); el.position.set(0, -s.upper, 0); sh.add(el);
       this.part(el, limb(s.fore, s.armR * 0.92), s.coat, {shade: cs});
-      const cuff = new THREE.CylinderGeometry(s.armR * 1.02, s.armR * 1.02, 0.03, 12); cuff.translate(0, -s.fore - 0.005, 0); this.part(el, cuff, shadeOf(s.coat));
+      this.part(el, sph(s.armR * 1.04, 1, 1, 1, 14, 10), s.coat, {shade: cs});               // the elbow joint
+      const cuff = new THREE.CylinderGeometry(s.armR * 1.12, s.armR * 1.06, 0.055, 14); cuff.translate(0, -s.fore + 0.012, 0); this.part(el, cuff, shadeOf(s.coat));   // cuff tucked over the wrist
       const hand = new THREE.Group(); hand.position.set(0, -s.fore - 0.045, 0); el.add(hand);
       this.part(hand, sph(0.05, 1, 1.08, 0.88, 14, 10), s.hand);
       this.sh.push(sh); this.el.push(el); this.hand.push(hand);
@@ -350,14 +352,16 @@ export class Person3D {
       const col = new THREE.CylinderGeometry(0.075, 0.085, 0.05, 16, 1, true); col.translate(0, s.neckY - 0.005, 0); this.part(this.torso, col, D.shirt, {side: THREE.DoubleSide});
       const hairB = shellGeo(rx * 1.025, ry * 1.02, rz * 1.025, s.taper, () => 0.0001, hairline(0.3, 0.47, 0.64, 0.04));
       this.part(this.head, hairB, '#6B4A2E', {side: THREE.DoubleSide, t1: -0.3});
-      const hat = new THREE.Group(); hat.position.set(0, ry * 0.52, 0.0); hat.rotation.x = -0.04; this.head.add(hat);
-      const dome = new THREE.SphereGeometry(1, 30, 14, 0, Math.PI * 2, 0, Math.PI / 2); dome.scale(rx * 1.12, 0.17, rz * 1.12); this.part(hat, dome, D.hardhat, {shade: D.hatShade});
-      const brim = lathe([[0, -0.004], [rx * 1.1, -0.004], [rx * 1.28, 0.004], [rx * 1.3, 0.014], [rx * 1.1, 0.02], [0, 0.02]], 1.0, 36); this.part(hat, brim, D.hardhat, {shade: D.hatShade});
-      const peak = new THREE.BoxGeometry(0.2, 0.012, 0.07); peak.translate(0, 0.008, rz * 1.12 + 0.05); this.part(hat, peak, D.hardhat, {shade: D.hatShade});
-      const ridge = new THREE.BoxGeometry(0.035, 0.022, 0.26); ridge.translate(0, 0.165, 0); this.part(hat, ridge, D.hatShade);
-      const strap = new THREE.CylinderGeometry(rx * 1.115, rx * 1.12, 0.03, 30, 1, true); strap.scale(1, 1, rz / rx); strap.translate(0, 0.085, 0); this.part(hat, strap, '#3A2A22', {side: THREE.DoubleSide});
-      for (const q of [-1, 1]) { const g = new THREE.TorusGeometry(0.036, 0.007, 8, 20); g.rotateX(0.35); g.translate(q * 0.05, 0.107, rz * 1.09); this.part(hat, g, '#3A2A22');
-        const lens = new THREE.CircleGeometry(0.031, 20); lens.rotateX(0.35); lens.translate(q * 0.05, 0.107, rz * 1.092); this.part(hat, lens, '#CFE6F0', {side: THREE.DoubleSide}, 'crease'); }
+      const hat = new THREE.Group(); hat.position.set(0, ry * 0.40, 0.0); hat.rotation.x = -0.03; this.head.add(hat);   // the brim rests on the forehead
+      const hr = 1.07, dome = new THREE.SphereGeometry(1, 30, 14, 0, Math.PI * 2, 0, Math.PI / 2); dome.scale(rx * hr, 0.19, rz * hr); this.part(hat, dome, D.hardhat, {shade: D.hatShade});
+      const brim = lathe([[0, -0.006], [rx * hr, -0.006], [rx * 1.2, -0.002], [rx * 1.22, 0.008], [rx * hr, 0.012], [0, 0.012]], 1.0, 36); this.part(hat, brim, D.hardhat, {shade: D.hatShade});   // one brim, merged with the dome
+      const ridge = new THREE.BoxGeometry(0.03, 0.02, 0.24); ridge.translate(0, 0.185, 0); this.part(hat, ridge, D.hatShade);
+      // goggles resting on the front of the dome: a dark strap hugging it and two lenses lying on it
+      const zy = (y: number) => Math.sqrt(Math.max(0.0001, 1 - (y / 0.19) ** 2)), gy = 0.095;
+      const strap = new THREE.CylinderGeometry(rx * hr * zy(gy + 0.012) + 0.003, rx * hr * zy(gy - 0.012) + 0.003, 0.024, 30, 1, true); strap.scale(1, 1, rz / rx); strap.translate(0, gy, 0); this.part(hat, strap, '#3A2A22', {side: THREE.DoubleSide});
+      for (const q of [-1, 1]) { const ang = q * 0.34, rr = rz * hr * zy(gy) * Math.cos(ang) + 0.012;
+        const g = new THREE.TorusGeometry(0.03, 0.0065, 8, 20); g.rotateX(0.5); g.rotateY(ang); g.translate(Math.sin(ang) * rx * hr * zy(gy) * 1.0, gy, rr); this.part(hat, g, '#3A2A22');
+        const lens = new THREE.CircleGeometry(0.0265, 20); lens.rotateX(0.5); lens.rotateY(ang); lens.translate(Math.sin(ang) * rx * hr * zy(gy), gy, rr + 0.002); this.part(hat, lens, '#CFE6F0', {side: THREE.DoubleSide}, 'crease'); }
     } else {
       // the detective: trench coat collar, belt, buttons (double row), side-parted hair, no hat
       for (const q of [-1, 1]) { const c = new THREE.BoxGeometry(0.11, 0.13, 0.03); c.rotateZ(q * 0.35); c.rotateX(-0.35); c.translate(q * 0.09, s.shY + 0.02, 0.08); this.part(this.torso, c, P.trenchShade); }

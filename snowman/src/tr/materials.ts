@@ -20,6 +20,7 @@ export const U = {
   uFogCol: {value: v3(P.navy)},
   uFog: {value: new THREE.Vector3(260, 1500, 0.72)},                   // near, far, max
   uDawn: {value: 0},
+  uTime: {value: 0},
   uMul: {value: new THREE.Vector3(1, 1, 1)},    // day / dusk / night grade of every lit surface (emissive stays untouched)
   uAdd: {value: new THREE.Vector3(0, 0, 0)},
   uInk: {value: v3(P.ink)},
@@ -56,8 +57,14 @@ attribute float aSnow; varying float vSnow;
 #ifdef SMOOTHN
 varying vec3 vN;
 #endif
+#ifdef SNOWSURF
+varying vec3 vLoc;
+#endif
 void main() {
   vUv = uv;
+  #ifdef SNOWSURF
+    vLoc = position;
+  #endif
   #ifdef SMOOTHN
     vN = mat3(modelMatrix) * normal;
   #endif
@@ -78,6 +85,7 @@ const FRAG = /* glsl */ `
 #define MAX_LAMPS ${MAX_LAMPS}
 uniform vec3 cLit; uniform vec3 cShade; uniform vec3 cMid;
 uniform float uBands; uniform float uT1; uniform float uT2;
+uniform float uTime; uniform float uSurfK;
 uniform float uZone; uniform float uEmissive; uniform float uUseIn; uniform float uOpacity; uniform float uFogOn; uniform float uLampOn;
 uniform vec3 uL; uniform vec3 uLIn;
 uniform vec3 uFogCol; uniform vec3 uFog; uniform float uDawn; uniform vec3 uInk; uniform vec3 uMul; uniform vec3 uAdd;
@@ -90,6 +98,9 @@ varying float vSnow; uniform vec3 cSnowL; uniform vec3 cSnowS;
 #endif
 #ifdef SMOOTHN
 varying vec3 vN;
+#endif
+#ifdef SNOWSURF
+varying vec3 vLoc;
 #endif
 #ifdef CHARLIT
 uniform float uCharLit; uniform vec3 uCharWarm; uniform float uCharWarmK;
@@ -187,6 +198,36 @@ vec2 patternW() {
 }
 #endif
 
+#if defined(SANDFIELD) || defined(SNOWSURF)
+float uh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float uh3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float un(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(uh(i), uh(i + vec2(1.0, 0.0)), f.x), mix(uh(i + vec2(0.0, 1.0)), uh(i + vec2(1.0, 1.0)), f.x), f.y); }
+float un3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(uh3(i), uh3(i + vec3(1.,0.,0.)), f.x), mix(uh3(i + vec3(0.,1.,0.)), uh3(i + vec3(1.,1.,0.)), f.x), f.y),
+             mix(mix(uh3(i + vec3(0.,0.,1.)), uh3(i + vec3(1.,0.,1.)), f.x), mix(uh3(i + vec3(0.,1.,1.)), uh3(i + vec3(1.,1.,1.)), f.x), f.y), f.z); }
+#endif
+#ifdef SANDFIELD
+/** the sand's surface: colour drift, three octaves of grain and wind ripples, all in world space (they stay on the ground when the camera moves) */
+vec3 sandDetail(vec3 col) {
+  vec2 q = vec2(vW.x, -vW.z); float dist = length(vV); float fw = max(length(fwidth(q)), 1e-4);
+  float dr = un(q * 0.045) * 0.6 + un(q * 0.16 + 4.3) * 0.4;
+  col = mix(col * vec3(0.965, 0.97, 1.03), col * vec3(1.05, 1.012, 0.93), dr);
+  float g = (un(q * 6.0) - 0.5) * 0.05 * (1.0 - smoothstep(0.3, 0.8, fw * 6.0))
+          + (un(q * 22.0 + 7.0) - 0.5) * 0.07 * (1.0 - smoothstep(0.3, 0.8, fw * 22.0))
+          + (un(q * 70.0 + 13.0) - 0.5) * 0.09 * (1.0 - smoothstep(0.3, 0.8, fw * 70.0));
+  col *= 1.0 + g * uSurfK;
+  float wv = q.y * 1.5 + un(vec2(q.x * 0.22, q.y * 0.5)) * 3.2 + un(q * 0.9) * 0.5;
+  float fwv = max(fwidth(wv), 1e-4), fr = fract(wv), e = 0.5 - abs(fr - 0.5);
+  float ln = 1.0 - smoothstep(0.07, 0.07 + fwv * 1.4, e);
+  float brk = smoothstep(0.35, 0.6, un(vec2(q.x * 0.5, floor(wv) * 3.7)));
+  float vis = (1.0 - smoothstep(0.25, 0.7, fwv)) * (1.0 - smoothstep(14.0, 70.0, dist));
+  col *= 1.0 - 0.11 * ln * brk * vis * uSurfK;
+  float crest = smoothstep(0.55, 0.85, fr) * (1.0 - smoothstep(0.88, 1.0, fr));
+  col = mix(col, col * 1.07, crest * brk * vis * 0.7 * uSurfK);
+  return col;
+}
+#endif
 vec3 dawnify(vec3 c) {
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   vec3 g = mix(vec3(l), c, 0.4) * vec3(0.94, 0.97, 1.03);
@@ -198,6 +239,12 @@ void main() {
     vec3 N = normalize(vN);
   #else
     vec3 N = normalize(cross(dFdx(vW), dFdy(vW)));
+  #endif
+  #ifdef SNOWSURF
+  { vec3 p = vLoc; vec3 e = vec3(0.12, 0.0, 0.0);
+    vec3 g1 = vec3(un3(p * 9.0 + e.xyz) - un3(p * 9.0 - e.xyz), un3(p * 9.0 + e.zxy) - un3(p * 9.0 - e.zxy), un3(p * 9.0 + e.zzx) - un3(p * 9.0 - e.zzx));
+    vec3 g2 = vec3(un3(p * 24.0 + e.xyz) - un3(p * 24.0 - e.xyz), un3(p * 24.0 + e.zxy) - un3(p * 24.0 - e.zxy), un3(p * 24.0 + e.zzx) - un3(p * 24.0 - e.zzx));
+    N = normalize(N + (g1 * 0.9 + g2 * 0.45) * uSurfK); }
   #endif
   vec3 col;
   vec3 tex = vec3(1.0);
@@ -220,6 +267,16 @@ void main() {
     #endif
     #ifdef SNOWFIELD
       col = snowDetail(col, cLit, cMid);
+    #endif
+    #ifdef SANDFIELD
+      col = sandDetail(col);
+    #endif
+    #ifdef SNOWSURF
+    { vec3 p = vLoc; col *= 1.0 + (un3(p * 70.0) - 0.5) * 0.05 * uSurfK;
+      float rim = pow(1.0 - abs(dot(N, normalize(cameraPosition - vW))), 2.2);
+      col = mix(col, cShade * 0.97, rim * 0.5 * uSurfK);
+      float h = uh3(floor(p * 85.0)); float tw = 0.6 + 0.4 * sin(uTime * 1.6 + h * 40.0);
+      if (h > 0.9965 && ndl > 0.15) col = mix(col, vec3(1.0), 0.95 * tw * min(uSurfK, 1.0)); }
     #endif
     #ifdef PATTERN
       { vec2 pw = patternW(); vec3 k = col / max(cLit, vec3(0.02)); col = mix(col, cP2 * k, pw.x); col = mix(col, cP3 * k, pw.y); }
@@ -269,6 +326,10 @@ export type ToonOpts = {
   snowCap?: [string, string];
   /** the snowfield's surface detail (ripples, packed patches, glints) */
   snowField?: string;
+  /** world-space sand detail (grain, ripples, colour drift), strength 0..1 */
+  sandField?: number;
+  /** snowball surface (lumps, grain, glints, rim), strength 0..1.5 */
+  snowSurf?: number;
   /** melt regions (0..3) this surface dissolves in (story.ts meltAt) */
   melt?: number[];
   /** shade from the vertex normals (round 3D characters: one clean terminator, like a ball) instead of flat facets */
@@ -303,6 +364,9 @@ export function toon(o: ToonOpts) {
   if (o.smooth) m.defines.SMOOTHN = '';
   if (o.cutout) m.defines.CUTOUT = '';
   if (o.charLit) { m.defines.CHARLIT = ''; m.uniforms.uCharLit = {value: 1}; m.uniforms.uCharWarm = {value: new THREE.Vector3()}; m.uniforms.uCharWarmK = {value: 0}; }
+  m.uniforms.uSurfK = {value: o.sandField ?? o.snowSurf ?? 0};
+  if (o.sandField !== undefined) m.defines.SANDFIELD = '';
+  if (o.snowSurf !== undefined) m.defines.SNOWSURF = '';
   if (o.snowField) { m.defines.SNOWFIELD = ''; m.uniforms.cRipple = {value: v3(o.snowField)}; }
   if (o.pattern) { m.defines.PATTERN = ''; const q = o.pattern;
     Object.assign(m.uniforms, {uPat: {value: q.kind}, uPatAxis: {value: q.axis ?? 0}, uPatS: {value: q.s}, cP2: {value: v3(q.c2)}, cP3: {value: v3(q.c3 ?? q.c2)}, uPatRot: {value: q.rot ? 1 : 0}}); }

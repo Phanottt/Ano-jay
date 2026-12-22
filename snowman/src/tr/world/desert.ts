@@ -56,7 +56,10 @@ export class Thermometer {
     const b = mesh(sphG(0, 0.03, 0.15, w * 0.34, 1, 0.5, 1, 14), D.mercury, D.mercury, {emissive: true, fog: false}, 'line'); this.g.add(b);
     this.bar = mesh(boxG(-0.011, 0.034, 0, 0.011, 0.04, 1), D.mercury, D.mercury, {emissive: true, fog: false}, 'none'); this.g.add(this.bar);
     for (let i = 0; i <= 6; i++) bx(this.g, w * 0.12, 0.031, 0.25 + ((h - 0.45) * i) / 6, w * 0.4, 0.036, 0.262 + ((h - 0.45) * i) / 6, '#5A4034', '#5A4034', {}, 'none');
-    if (post) bx(this.g, -w * 0.5 + 0.02, -0.03, -0.3, w * 0.5 - 0.02, 0.03, 0.14, D.rock, D.rockShade);   // the post sunk in the sand
+    if (post) { bx(this.g, -w * 0.5 + 0.02, -0.03, -0.3, w * 0.5 - 0.02, 0.03, 0.14, D.rock, D.rockShade);   // the post sunk in the sand
+      const hp = new THREE.IcosahedronGeometry(1, 1); hp.scale(0.3, 0.26, 0.11); hp.translate(0, 0.02, 0.0);
+      this.g.add(mesh(hp, D.sand, D.sandShade, {t1: 0.05, sandField: 0.5}, 'line'));   // a little heap of sand packed round the post
+      bx(this.g, -w * 0.5 + 0.015, -0.02, 0.0, -w * 0.5 + 0.045, 0.02, 0.25, '#7E5230', '#5E3A20'); }
     this.set(1);
   }
   /** f: 0..1 of the scale */
@@ -95,9 +98,18 @@ export class Desert {
     this.buildVehicles();
     this.g.traverse((o) => { if (o.userData.noShadow) return; });
     for (const c of [this.therm.g, this.steel.floor, this.steel.back, this.steel.left, this.steel.right, this.steel.roof, this.steel.front, this.glassWall, this.flatSet, this.dome, ...this.batteries.map((b) => b.g),
-      this.truck, this.pile, this.mound, this.ladder, this.shovel, this.chair, this.crane, this.cordTip, this.tumble, this.moundPanel, ...this.balls]) this.casters.push(c);
+      this.truck, this.pile, this.mound, this.ladder, this.shovel, this.chair, this.crane, this.cordTip, this.tumble, this.cord, ...this.balls]) this.casters.push(c);
   }
 
+  /** a soft dark ellipse on the sand under something (contact shadow / ambient occlusion band) */
+  ao(x: number, y: number, rx: number, ry: number, a = 0.3) {
+    const m = new THREE.ShaderMaterial({transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+      uniforms: {uA: {value: a}, uCol: {value: new THREE.Vector3(0.28, 0.17, 0.08)}},
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform float uA; uniform vec3 uCol; varying vec2 vUv; void main(){ float d = length(vUv - 0.5) * 2.0; if (d > 1.0) discard; gl_FragColor = vec4(uCol, uA * (1.0 - smoothstep(0.35, 1.0, d))); }'});
+    const g = new THREE.PlaneGeometry(rx * 2, ry * 2); g.translate(x, y, 0.014);
+    const mesh2 = new THREE.Mesh(g, m); mesh2.userData.ink = 'none'; mesh2.userData.noShadow = true; mesh2.renderOrder = 2; mesh2.frustumCulled = false; this.g.add(mesh2); return mesh2;
+  }
   // ---------------------------------------------------------------- ground, dunes, rocks, cacti, the painted circle
   private buildGround() {
     const rings = 62, segs = 96, pos: number[] = [], idx: number[] = [];
@@ -112,14 +124,14 @@ export class Desert {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
     g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
     // the centre vertex index 0 is the first ring-0 vertex (all ring-0 vertices coincide at the origin)
-    this.sandPlane = mesh(g, D.sand, D.sandShade, {t1: 0.05}, 'line'); this.groundMat = this.sandPlane.material as THREE.ShaderMaterial; this.g.add(this.sandPlane);
+    this.sandPlane = mesh(g, D.sand, D.sandShade, {t1: 0.05, sandField: 1}, 'line'); this.groundMat = this.sandPlane.material as THREE.ShaderMaterial; this.g.add(this.sandPlane);
     // rock stacks (faceted)
     const r = rng(41);
     for (const [x, y, s] of [[-7.5, 7, 1.2], [8.5, 9.5, 1.5], [-13, -4, 1], [15, 6, 1.1]] as const) {
       const grp = new THREE.Group(); grp.position.set(x, y, groundH(x, y));
       for (let k = 0; k < 3; k++) { const ic = new THREE.IcosahedronGeometry(1, 0); ic.scale(1 - k * 0.25, 0.9 - k * 0.2, 1 - k * 0.2); ic.translate((r() - 0.5) * 0.3, 0, 0);
         const m = mesh(ic, D.rock, D.rockShade); m.scale.setScalar(s * 1.2); m.position.z = 0.5 * s + k * 1.0 * s; m.rotation.set(r(), r(), r()); grp.add(m); }
-      this.g.add(grp); this.casters.push(grp);
+      this.g.add(grp); this.casters.push(grp); this.ao(x, y, 1.9 * s, 1.5 * s, 0.38);
     }
     // cacti
     for (const [x, y, s] of [[-5, 5.5, 1], [6.2, 4.2, 0.8], [-8, -3.5, 0.9], [4.5, -7.8, 0.7]] as const) {
@@ -127,8 +139,19 @@ export class Desert {
       const trunk = mesh(new THREE.CapsuleGeometry(0.22, 1.4, 4, 8), D.cactus, D.cactusShade, {smooth: true, t1: 0}); trunk.rotation.x = Math.PI / 2; trunk.position.z = 0.9; c.add(trunk);
       for (const [dx, h] of [[-0.55, 0.9], [0.5, 1.2]] as const) { const arm = mesh(new THREE.CapsuleGeometry(0.13, 0.5, 4, 8), D.cactus, D.cactusShade, {smooth: true, t1: 0}); arm.rotation.x = Math.PI / 2; arm.position.set(dx, 0, h); c.add(arm);
         const el = mesh(new THREE.CapsuleGeometry(0.12, 0.3, 4, 8), D.cactus, D.cactusShade, {smooth: true, t1: 0}); el.position.set(dx * 1.12, 0, h); el.rotation.x = Math.PI / 2; c.add(el); }
-      c.scale.setScalar(s); this.g.add(c); this.casters.push(c);
+      c.scale.setScalar(s); this.g.add(c); this.casters.push(c); this.ao(x, y, 0.7 * s, 0.55 * s, 0.4);
     }
+    // pebbles, dry grass tufts and soft contact shadows (all on the flat lot, none where the work happens)
+    { const pr2 = rng(123), pebs: THREE.BufferGeometry[] = [], tufts: THREE.BufferGeometry[] = [];
+      const blocked = (x: number, y: number) => (x > -2.9 && x < 3.0 && y > -3.6 && y < 1.8) || Math.hypot(x - 4.6, y + 2.2) < 0.9 || (x > 1.2 && y > -2.2 && y < -0.2 && x < 17) || Math.hypot(x - 2.7, y + 2.8) < 1.0 || Math.hypot(x + 9, y + 3) < 0.9;
+      let n = 0, guard = 0;
+      while (n < 150 && guard++ < 4000) { const x = (pr2() - 0.5) * 22, y = -11 + pr2() * 17; if (blocked(x, y) || Math.hypot(x, y) > 12.5) continue;
+        const r = 0.025 + pr2() * pr2() * 0.07; const g = new THREE.IcosahedronGeometry(r, 0); g.scale(1, 0.75 + pr2() * 0.4, 0.55); g.rotateZ(pr2() * 6); g.translate(x, y, r * 0.3); pebs.push(g); n++; }
+      this.g.add(mesh(mergeAll(pebs), '#CFA06A', '#A07846', {}, 'none')); this.casters.push(this.g.children[this.g.children.length - 1]);
+      let t2 = 0; guard = 0;
+      while (t2 < 60 && guard++ < 4000) { const x = (pr2() - 0.5) * 22, y = -11 + pr2() * 17; if (blocked(x, y) || Math.hypot(x, y) > 12.5) continue;
+        for (let k = 0; k < 4; k++) { const a = (k / 4) * 3 + pr2(), h = 0.12 + pr2() * 0.12; const g = new THREE.ConeGeometry(0.012, h, 4); g.translate(0, 0, h / 2); g.rotateY(0.35 * (k - 1.5)); g.rotateZ(a); g.translate(x, y, 0); tufts.push(g); } t2++; }
+      const tm = mesh(mergeAll(tufts), '#A89A52', '#7E7238', {}, 'none'); tm.userData.noShadow = true; this.g.add(tm); }
     // the painted X-circle (never inked: it is paint)
     const paint = (g: THREE.BufferGeometry) => { const m = new THREE.Mesh(g, toon({lit: D.paint, shade: shadeOf(D.paint), zone: Z.out, offset: 3})); m.userData.ink = 'none'; m.userData.noShadow = true; m.frustumCulled = false; this.g.add(m); return m; };
     const ring = new THREE.RingGeometry(1.0, 1.14, 40); ring.translate(SN[0], SN[1], 0.012); paint(ring);
@@ -253,7 +276,7 @@ export class Desert {
     pts.push(new THREE.Vector3(SOCKET[0] + 0.25, SOCKET[1] - 0.05, 0.3), new THREE.Vector3(SOCKET[0] + 0.55, SOCKET[1] - 0.1, 0.07));
     for (const [x, y] of [[3.6, -1.0], [5.2, -1.6], [6.8, -1.1], [8.4, -0.5], [10, -1.3], [11.4, -1.0], [12.8, -0.8], [14.2, -1.2], [15.6, -0.9]] as const) pts.push(new THREE.Vector3(x, y, gz(x, y)));
     this.cordPath = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.4);
-    const tube = new THREE.TubeGeometry(this.cordPath, 180, 0.032, 7, false);
+    const tube = new THREE.TubeGeometry(this.cordPath, 180, 0.045, 8, false);
     this.cordIdx = tube.index!.count;
     this.cord = mesh(tube, D.cord, '#B8581C', {smooth: true, t1: 0}, 'line'); this.g.add(this.cord);
     const end = pts[pts.length - 1];
@@ -268,7 +291,7 @@ export class Desert {
     for (let i = 0; i < 7; i++) bx(L, -0.25, -0.025, 0.3 + i * 0.33, 0.25, 0.025, 0.34 + i * 0.33, '#8A6A3E', '#5E4528');
     L.position.set(-1.05, -1.65, 0.0); L.rotation.x = -0.22; this.g.add(L);
     // crane hook and cable (it lowers the glass wall)
-    this.cable = mesh(new THREE.CylinderGeometry(0.015, 0.015, 12, 6), '#3A2A22', '#3A2A22', {}, 'none'); this.cable.rotation.x = Math.PI / 2; this.cable.position.z = 6;
+    this.cable = mesh(new THREE.CylinderGeometry(0.03, 0.03, 12, 8), '#3A2A22', '#2A1A14', {}, 'line'); this.cable.rotation.x = Math.PI / 2; this.cable.position.z = 6;
     this.crane.add(this.cable);
     const hk = mesh(new THREE.TorusGeometry(0.11, 0.03, 8, 14, Math.PI * 1.5), D.steelDark, '#3E4650', {}, 'line'); hk.rotation.set(Math.PI / 2, 0, 0); hk.position.z = -0.1; this.hook.add(hk);
     this.crane.add(this.hook); this.crane.position.set(0, -1.1, 0); this.g.add(this.crane);
@@ -276,6 +299,8 @@ export class Desert {
     const hd = mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.3, 8), '#8A6440', '#5E4528', {}, 'line'); hd.rotation.x = Math.PI / 2; hd.position.z = 0.75; this.shovel.add(hd);
     const bl = mesh(boxG(-0.11, -0.012, -0.1, 0.11, 0.012, 0.22), D.steel, D.steelShade, {}, 'line'); this.shovel.add(bl);
     const gr = mesh(new THREE.TorusGeometry(0.05, 0.015, 6, 12, Math.PI), '#8A6440', '#5E4528', {}, 'none'); gr.position.z = 1.42; this.shovel.add(gr);
+    { const cr = new THREE.RingGeometry(0.07, 0.26, 20); cr.translate(0, 0, 0.012); const crm = new THREE.Mesh(cr, toon({lit: '#B98A4A', shade: '#9A6E36', zone: Z.out})); crm.userData.ink = 'none'; crm.userData.noShadow = true; this.shovel.add(crm);
+      for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2, h = new THREE.IcosahedronGeometry(0.06, 0); h.scale(1, 0.8, 0.5); h.translate(Math.cos(a) * 0.21, Math.sin(a) * 0.21, 0.02); this.shovel.add(mesh(h, D.sand, D.sandShade, {sandField: 0.5}, 'none')); } }
     this.g.add(this.shovel);
     // tumbleweed
     const tw = new THREE.IcosahedronGeometry(0.4, 1);
@@ -291,18 +316,20 @@ export class Desert {
     C.position.set(2.7, -2.8, 0); C.rotation.z = 0.25; this.g.add(C);
     // snow pile (L2): a few faceted lumps, plus the chunks that tumble out of the truck
     const pr = rng(9);
-    for (let i = 0; i < 6; i++) { const ic = new THREE.IcosahedronGeometry(1, 0); const m = mesh(ic, D.snow, D.snowShade, {}, 'crease'); const a = (i / 6) * Math.PI * 2;
+    for (let i = 0; i < 6; i++) { const ic = new THREE.IcosahedronGeometry(1, 0); const m = mesh(ic, '#FFF9EE', '#A9C0EC', {snowSurf: 1, t1: -0.4}, 'crease'); const a = (i / 6) * Math.PI * 2;
       m.scale.set(0.8 + pr() * 0.3, 0.8 + pr() * 0.3, 0.7 + pr() * 0.3); m.position.set(Math.cos(a) * 0.45 * (i > 0 ? 1 : 0), Math.sin(a) * 0.45 * (i > 0 ? 1 : 0), 0.55 + (i === 0 ? 0.7 : 0)); m.rotation.set(pr(), pr(), pr()); this.pile.add(m); }
     this.pile.position.set(-1.7, 0.5, 0); this.g.add(this.pile);
-    for (let i = 0; i < 14; i++) { const c = mesh(new THREE.IcosahedronGeometry(0.14 + (i % 3) * 0.04, 0), D.snow, D.snowShade, {}, 'line'); c.userData.noShadow = true; this.chunks.push(c); this.g.add(c); }
-    for (let i = 0; i < 3; i++) { const b = mesh(new THREE.SphereGeometry(1, 20, 14), D.snow, D.snowShade, {smooth: true, t1: -0.1}, 'line'); this.balls.push(b); this.g.add(b); }
+    for (let i = 0; i < 14; i++) { const c = mesh(new THREE.IcosahedronGeometry(0.14 + (i % 3) * 0.04, 0), '#FFF9EE', '#A9C0EC', {snowSurf: 1, t1: -0.4}, 'line'); c.userData.noShadow = true; this.chunks.push(c); this.g.add(c); }
+    for (let i = 0; i < 3; i++) { const b = mesh(new THREE.SphereGeometry(1, 20, 14), '#FFF9EE', '#A9C0EC', {smooth: true, t1: -0.4, snowSurf: 1}, 'line'); this.balls.push(b); this.g.add(b); }
     // sand mound over the freezer (after the storm) and a panel corner poking out of it
-    const mg = new THREE.IcosahedronGeometry(1, 2); const pos = mg.getAttribute('position') as THREE.BufferAttribute; const mr = rng(77);
-    for (let i = 0; i < pos.count; i++) { const k = 1 + (mr() - 0.5) * 0.07; pos.setXYZ(i, pos.getX(i) * 3.6 * k, pos.getY(i) * 3.0 * k, Math.max(pos.getZ(i), -0.2) * 3.5 * k); }
+    const mg = new THREE.IcosahedronGeometry(1, 3); const pos = mg.getAttribute('position') as THREE.BufferAttribute; const mr = rng(77);
+    for (let i = 0; i < pos.count; i++) { const k = 1 + (mr() - 0.5) * 0.045; pos.setXYZ(i, pos.getX(i) * 3.6 * k, pos.getY(i) * 3.0 * k, Math.max(pos.getZ(i), -0.2) * 3.5 * k); }
     mg.computeVertexNormals();
-    const mm = mesh(mg, D.sand, D.sandShade, {t1: 0.05}, 'line'); this.mound.add(mm); this.mound.position.set(0, 0, 0.0); this.g.add(this.mound);
-    const pn = this.makePanel(); pn.position.set(0.3, 0.1, 3.55); pn.rotation.set(0.6, 0.35, 0.2); this.moundPanel.add(pn); this.g.add(this.moundPanel);
+    const mm = mesh(mg, D.sand, D.sandShade, {t1: 0.05, sandField: 0.8, smooth: true}, 'line'); this.mound.add(mm); this.mound.position.set(0, 0, 0.0); this.g.add(this.mound);
+    const pn = this.makePanel(); pn.position.set(0.3, 0.1, 3.55); pn.rotation.set(0.6, 0.35, 0.2); this.moundPanel.add(pn); this.mound.add(this.moundPanel);
     // sand sliding over the dome (L14): a stream of flat orange chips
+    for (const x of BATT_X) this.ao(x, BATT_Y, 0.34, 0.28, 0.4);
+    this.ao(TH_OUT[0], TH_OUT[1], 0.4, 0.3, 0.4); this.ao(2.7, -2.8, 0.7, 0.7, 0.3); this.ao(-1.05, -1.6, 0.4, 0.15, 0.35);
     for (let i = 0; i < 26; i++) { const c = mesh(boxG(-0.07, -0.07, -0.015, 0.07, 0.07, 0.015), D.sand, D.sandShade, {}, 'none'); c.userData.noShadow = true; this.sandSlide.push(c); this.g.add(c); }
   }
 
@@ -341,7 +368,7 @@ export class Desert {
     const bd = this.bed;
     bx(bd, -3.4, -0.95, 0, 0, 0.95, 0.12, D.steel, D.steelShade); bx(bd, -3.4, -1.0, 0.1, 0, -0.9, 1.35, D.truck, D.truckShade); bx(bd, -3.4, 0.9, 0.1, 0, 1.0, 1.35, D.truck, D.truckShade);
     bx(bd, -3.45, -1.0, 0.1, -3.35, 1.0, 1.5, D.truck, D.truckShade);
-    const load = mesh(new THREE.IcosahedronGeometry(1, 1), D.snow, D.snowShade, {}, 'crease'); load.scale.set(1.6, 0.8, 0.45); load.position.set(-1.7, 0, 1.15); load.name = 'load'; bd.add(load);
+    const load = mesh(new THREE.IcosahedronGeometry(1, 1), '#FFF9EE', '#A9C0EC', {snowSurf: 1, t1: -0.4}, 'crease'); load.scale.set(1.6, 0.8, 0.45); load.position.set(-1.7, 0, 1.15); load.name = 'load'; bd.add(load);
     T.add(bd); T.visible = false; this.g.add(T);
   }
 }

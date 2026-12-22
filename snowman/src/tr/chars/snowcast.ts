@@ -27,14 +27,16 @@ export class Snowman {
   base: THREE.Mesh; mid: THREE.Mesh; head = new THREE.Group(); headMesh: THREE.Mesh; faceMesh: THREE.Mesh; faceMat: THREE.ShaderMaterial;
   canvas = document.createElement('canvas'); ctx = this.canvas.getContext('2d')!; tex: THREE.CanvasTexture; key = '';
   nose: Record<string, THREE.Group> = {}; scarf = new THREE.Group(); arms: THREE.Group[] = []; puddle: THREE.Mesh; glint: THREE.Mesh;
+  wet: THREE.Mesh; sheen: THREE.Mesh; puddleWet: THREE.Mesh; crumbs: THREE.Mesh[] = []; ripples: THREE.Mesh[] = []; time = 0;
   S = 0.27;
   static R = [0.42, 0.32, 0.24];
   constructor() {
     const R = Snowman.R;
-    this.base = this.mk(sph(R[0], 1, 1, 1, 30, 20), D.snow, D.snowShade); this.root.add(this.base);
-    this.mid = this.mk(sph(R[1], 1, 1, 1, 28, 18), D.snow, D.snowShade); this.root.add(this.mid);
+    const SN_L = '#FFF9EE', SN_S = '#A9C0EC';
+    this.base = this.mk(sph(R[0], 1, 1, 1, 40, 28), SN_L, SN_S, false, {snowSurf: 1, t1: -0.4}); this.root.add(this.base);
+    this.mid = this.mk(sph(R[1], 1, 1, 1, 36, 24), SN_L, SN_S, false, {snowSurf: 1, t1: -0.4}); this.root.add(this.mid);
     this.root.add(this.head);
-    this.headMesh = this.mk(sph(R[2], 1, 1, 1, 28, 20), D.snow, D.snowShade); this.head.add(this.headMesh);
+    this.headMesh = this.mk(sph(R[2], 1, 1, 1, 36, 26), SN_L, SN_S, false, {snowSurf: 0.9, t1: -0.4}); this.head.add(this.headMesh);
     // the face: a decal on the front half of the head (stone eyes, stone smile, round mouth)
     this.canvas.width = this.canvas.height = 512;
     this.tex = new THREE.CanvasTexture(this.canvas); this.tex.colorSpace = THREE.NoColorSpace; this.tex.anisotropy = 4;
@@ -69,11 +71,21 @@ export class Snowman {
       for (const [y, l, an] of [[-0.3, 0.17, 0.9], [-0.47, 0.12, -0.8]] as const) { const br = new THREE.CylinderGeometry(0.008, 0.013, l, 5); br.translate(0, -l / 2, 0); const m = this.mk(br, D.twig, shadeOf(D.twig)); m.position.set(0, y, 0); m.rotation.z = an * k; a.add(m); }
       this.arms.push(a); this.root.add(a);
     }
-    // the puddle (L3): a flat pale disc with one white glint
-    const pg = new THREE.CircleGeometry(1, 36); pg.rotateX(-Math.PI / 2); pg.translate(0, 0.012, 0);
-    this.puddle = this.mk(pg, '#BFE4EE', '#9FCCDC', true); this.puddle.visible = false; this.root.add(this.puddle);
-    const gl = new THREE.CircleGeometry(0.12, 5); gl.rotateX(-Math.PI / 2); gl.scale(1.6, 1, 0.5); gl.translate(-0.25, 0.02, -0.2);
+    // wet sand round the base (it darkens and grows as he melts), meltwater sheen, snow crumbs
+    const flatDisc = (r: number, y: number) => { const g = new THREE.CircleGeometry(r, 40); g.rotateX(-Math.PI / 2); g.translate(0, y, 0); return g; };
+    this.wet = new THREE.Mesh(flatDisc(1, 0.006), this.own(toon({lit: '#B88A4C', shade: '#9A6E36', zone: 0}))); this.wet.userData.ink = 'none'; this.wet.userData.noShadow = true; this.wet.visible = false; this.root.add(this.wet);
+    this.sheen = new THREE.Mesh(flatDisc(1, 0.011), this.own(toon({lit: '#D6EAF2', shade: '#B8D2E0', zone: 0, opacity: 0.4, depthWrite: false, fog: false}))); this.sheen.userData.ink = 'none'; this.sheen.userData.noShadow = true; this.sheen.visible = false; this.root.add(this.sheen);
+    for (let i = 0; i < 8; i++) { const a = i * 2.4, rr = 0.55 + (i % 4) * 0.16, c = new THREE.IcosahedronGeometry(0.03 + (i % 3) * 0.015, 0); c.translate(Math.cos(a) * rr, 0.025, Math.sin(a) * rr);
+      const m = this.mk(c, '#FFF9EE', '#9DB6E8', true, {snowSurf: 0.5}); m.visible = false; this.crumbs.push(m); }
+    // the puddle (L3): a dark wet ring, water that picks up the sky, two glints, slow ripples, sticks partly sunk
+    this.puddleWet = new THREE.Mesh(flatDisc(1.2, 0.008), this.own(toon({lit: '#A87A3E', shade: '#8A6030', zone: 0}))); this.puddleWet.userData.ink = 'none'; this.puddleWet.userData.noShadow = true; this.puddleWet.visible = false; this.root.add(this.puddleWet);
+    this.puddle = this.mk(flatDisc(1, 0.014), '#BFE0EC', '#9CC4D6', true); this.puddle.visible = false; this.root.add(this.puddle);
+    const gl = new THREE.CircleGeometry(0.12, 5); gl.rotateX(-Math.PI / 2); gl.scale(1.8, 1, 0.45); gl.translate(-0.25, 0.02, -0.2);
     this.glint = new THREE.Mesh(gl, this.own(toon({lit: '#FFFFFF', emissive: true, fog: false}))); this.glint.userData.ink = 'none'; this.puddle.add(this.glint);
+    const gl2 = new THREE.CircleGeometry(0.07, 5); gl2.rotateX(-Math.PI / 2); gl2.scale(1.6, 1, 0.4); gl2.translate(0.3, 0.02, 0.18);
+    const g2m = new THREE.Mesh(gl2, this.glint.material); g2m.userData.ink = 'none'; this.puddle.add(g2m);
+    for (let k = 0; k < 2; k++) { const rg = new THREE.RingGeometry(0.92, 1.0, 40); rg.rotateX(-Math.PI / 2); rg.translate(0, 0.022, 0);
+      const rm = new THREE.Mesh(rg, this.own(toon({lit: '#FFFFFF', emissive: true, opacity: 0.6, depthWrite: false, fog: false}))); rm.userData.ink = 'none'; rm.userData.noShadow = true; this.puddle.add(rm); this.ripples.push(rm); }
     this.root.visible = false;
   }
   private own(m: THREE.ShaderMaterial) { m.uniforms.uL = this.uL; m.uniforms.uMul = this.uMul; m.uniforms.uAdd = this.uAdd; this.mats.push(m); return m; }
@@ -133,13 +145,18 @@ export class Snowman {
     this.arms.forEach((a, i) => {
       const side = i === 0 ? 1 : -1;
       const ground = m;
-      a.position.set(side * R[1] * sx1 * 0.92 * (1 - ground) + side * 0.35 * ground, armY * (1 - ground) + 0.04 * ground, 0.02 * (1 - ground) - 0.1 * ground * side);
+      a.position.set(side * R[1] * sx1 * 0.92 * (1 - ground) + side * 0.35 * ground, armY * (1 - ground) + 0.02 * ground, 0.02 * (1 - ground) - 0.1 * ground * side);
       a.rotation.set(0, 0, side * lerp(0.95 - 0.9 * st.armUp + 0.1 * Math.sin(wob * 2 + i), 1.5, ground));
       a.rotation.x = ground * 1.3 * side; a.visible = true;
     });
     // puddle
-    const pu = smooth(0.12, 1, m); this.puddle.visible = m > 0.15 && st.nose === 'none';
-    this.puddle.scale.set(0.4 + 0.75 * pu, 1, 0.4 + 0.75 * pu);
+    const pu = smooth(0.12, 1, m), pv = m > 0.15 && st.nose === 'none';
+    this.puddle.visible = pv; this.puddleWet.visible = pv; this.puddle.scale.set(0.4 + 0.75 * pu, 1, 0.4 + 0.75 * pu); this.puddleWet.scale.set(0.4 + 0.78 * pu, 1, 0.4 + 0.78 * pu);
+    this.ripples.forEach((r, i) => { const u = (this.time * 0.45 + i * 0.5) % 1; r.scale.set(0.25 + 0.75 * u, 1, 0.25 + 0.75 * u); (r.material as THREE.ShaderMaterial).uniforms.uOpacity.value = 0.55 * (1 - u); });
+    // wet sand and meltwater sheen round the base while he is still standing; crumbs come off him as he melts
+    const wetOn = m > 0.02 && !pv; this.wet.visible = wetOn; this.sheen.visible = wetOn;
+    const wr = 0.55 + 0.7 * smooth(0.02, 0.8, m); this.wet.scale.set(wr, 1, wr); this.sheen.scale.set(wr * 0.82, 1, wr * 0.82);
+    this.crumbs.forEach((c, i) => { c.visible = m > 0.08 + i * 0.07 && !pv; });
     this.root.visible = true;
   }
   light(l: THREE.Vector3, mul: THREE.Vector3, add: THREE.Vector3) { this.uL.value.copy(l).normalize(); this.uMul.value.copy(mul); this.uAdd.value.copy(add); }

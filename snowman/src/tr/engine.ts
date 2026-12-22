@@ -42,7 +42,7 @@ export class Engine {
   frost = new Specks(90, new THREE.Vector3(1.3, 2.0, 1.3), '#DFFBFF', 0.016, new THREE.Vector3(0, 0.12, 0), false, 0.15, 14);
   digBurst = new Burst(90, new THREE.Vector3(-2.2, 0.5, 1.5), new THREE.Vector3(2.4, 0, 1.6), D.sand, 0.05, 1.2, 8, 4, 3.5);
   beams = [new Ribbon(D.amber), new Ribbon(D.amber), new Ribbon(D.amber), new Ribbon(D.amber), new Ribbon(D.amber), new Ribbon(D.cyan)];
-  breath = new Puffs(18, '#C4F5FB'); drips = new Puffs(10, '#BFE4EE'); crumb = new Puffs(1, D.carrot); zs: THREE.Mesh[] = []; arrows: THREE.Mesh[] = []; refl: THREE.Mesh;
+  breath = new Puffs(24, '#C4F5FB'); drips = new Puffs(10, '#BFE4EE'); crumb = new Puffs(1, D.carrot); zs: THREE.Mesh[] = []; arrows: THREE.Mesh[] = []; refl: THREE.Mesh;
   stormWall: THREE.Mesh[] = [];
   shadowMat: THREE.ShaderMaterial; shadows: {src: THREE.Mesh; sh: THREE.Mesh}[] = [];
   panelGlints: THREE.Mesh[] = []; filmBands: THREE.ShaderMaterial[] = [];
@@ -166,6 +166,7 @@ export class Engine {
     }
     const blur: BlurInfo = maxPx > 2.2 * (this.h / 1920) ? {prevVP, nextVP, maxPx: Math.min(maxPx, 240 * (this.h / 1920))} : null;
     const px = this.h / 1920, cp = cam.position;
+    U.uTime.value = t;
     if (t < S.HOOK_END) t = S.HOOK_T + t;   // the hook shows the finished world; the camera above already used the real time
     const f = S.freezerAt(t), d = this.desert;
 
@@ -226,7 +227,7 @@ export class Engine {
     const pl = S.pileAt(t); d.pile.visible = pl.show; d.pile.scale.setScalar(Math.max(0.01, pl.s * 1.2));
     d.chunks.forEach((c, i) => { const p = S.chunkAt(t, i); c.visible = !!p; if (p) c.position.set(...p); });
     const bl = S.ballsAt(t); d.balls.forEach((b, i) => { b.visible = bl[i].show; b.position.set(...bl[i].p); b.scale.setScalar(bl[i].r); });
-    const mo = S.moundAt(t); d.mound.visible = mo > 0.01; d.mound.scale.set(Math.max(0.01, mo), Math.max(0.01, mo), Math.max(0.01, mo)); d.moundPanel.visible = mo > 0.55;
+    const mo = S.moundAt(t); d.mound.visible = mo > 0.01; d.mound.scale.set(Math.max(0.01, mo), Math.max(0.01, mo), Math.max(0.01, mo)); d.moundPanel.visible = mo > 0.35;
     d.ladder.visible = f.ladderShow && mo < 0.01;
     const sv = S.shovelAt(t);
     d.shovel.visible = sv.mode === 'lean' || sv.mode === 'stuck';
@@ -247,7 +248,7 @@ export class Engine {
     const sn = S.snowmanAt(t);
     this.snow.root.visible = sn.show;
     if (sn.show) {
-      this.snow.root.position.copy(B2T(SN[0], SN[1], sn.z)); this.snow.set(sn.st);
+      this.snow.root.position.copy(B2T(SN[0], SN[1], sn.z)); this.snow.time = t; this.snow.set(sn.st);
       const inside = sn.z > 0 ? smooth(14.6, 15.0, t) : 0;
       const outMul = U.uMul.value.clone(), outAdd = U.uAdd.value.clone();
       this.snow.light(U.uL.value.clone().lerp(Lin, inside), outMul.lerp(mulI, inside), outAdd.lerp(addI, inside));
@@ -297,6 +298,7 @@ export class Engine {
         for (let k = 0; k < 3; k++) { const u = (((t - w.a) * 1.1 + k * 0.37) % 1), top = 0.9 + 0.5 * (k % 2), x = SN[0] + (k - 1) * 0.12;
           this.drips.put(n++, B2T(x, SN[1] - 0.3 - 0.1 * k, lerp(top, 0.1, u * u) + (sn.z || 0)), 0.03, 0.9 * (1 - 0.5 * u), cam); } }
     }
+    if (sn.show && sn.st.melt > 0.1 && sn.st.melt < 0.95) { const mouth0 = B2T(SN[0], SN[1], 0.2); for (let k = 0; k < 4; k++) { const u = ((t * 0.5 + k * 0.27) % 1); this.breath.put(20 + k, mouth0.clone().add(new THREE.Vector3(Math.sin(k * 2.1) * 0.5, 0.15 + 0.7 * u, Math.cos(k * 2.1) * 0.5)), 0.05 + 0.08 * u, 0.22 * (1 - u), cam); } }   // faint steam off the wet sand
     if (cm.crumb >= 0) { const u = cm.crumb / 0.7; this.crumb.put(0, B2T(0.65 + 1.2 * u, -1.5 - 0.5 * u, 1.45 + 0.6 * u - 2.2 * u * u + 0.5 * u), 0.03, 1, cam); }
     // z bubbles over the sleeping Builder, arrows on the battery bank
     this.zs.forEach((m, i) => { const u = (t - 44.7 - i * 0.45) / 1.4, on = t > 44.7 && t < 46.15 && u > 0 && u < 1; m.visible = on; if (on) { m.position.copy(B2T(2.75 + 0.18 * i + 0.1 * u, -2.95, 2.1 + 0.8 * u)); m.quaternion.copy(cam.quaternion); m.scale.setScalar(0.3 + 0.1 * i); } });

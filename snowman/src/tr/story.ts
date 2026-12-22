@@ -53,7 +53,7 @@ const K_L15: Key = {t: 52.62, p: [0.77, -1.5, 1.6], at: [SN[0], 0, 1.52], mm: 50
 const K_L16: Key = {t: 53.97, p: [0.25, -1.7, 1.68], at: [SN[0], -0.2, 1.58], mm: 50};
 const K_L17: Key = {t: 58.35, p: [-1.3, -3.7, 2.0], at: [0.5, -0.7, 1.55], mm: 40};
 const K_L17b: Key = {t: 60.12, p: [0.5, -1.7, 1.62], at: [SN[0], -0.2, 1.56], mm: 50};
-const K_L18: Key = {t: 60.5, p: [0.35, -1.45, 2.4], at: [SN[0], -0.3, 1.5], mm: 45};
+const K_L18: Key = {t: 60.5, p: [0.0, -1.55, 2.4], at: [SN[0], -0.3, 1.5], mm: 45};
 const K_L19: Key = {t: 62.5, p: [-1.35, -1.42, 1.5], at: [-1.0, 1.0, 1.2], mm: 35};
 
 export const KEYS: Key[] = [
@@ -409,7 +409,9 @@ export function builderAt(t: number): Actor {
   if (t < 52.8) {
     const d = digAt(t) > 0 ? Math.sin((t - 49.1) * 9) : 0;
     const th = bump(t, 51.8, 52.0, 52.7, 52.8);
-    return mk([-2.4, -3.0, 0], 60, {propR: t < 50.0 ? 'shovel' : 'none', armL: th > 0.5 ? AK : [-1.0, 0.2, 0.9], armR: th > 0.5 ? UP : [-1.0 + 0.5 * d, 0.1, 0.7], lean: 0.3 * (t < 50 ? 0.5 + 0.5 * d : 0), expr: th > 0.5 ? 'smile' : 'calm'});
+    const fx = Math.cos(0.8), fy = Math.sin(0.8), bx0 = -1.55, by0 = -2.85, dig = t < 50.0;
+    return mk([bx0, by0, 0], 46, {propR: dig ? 'shovel' : 'none', armL: AK, armR: th > 0.5 ? UP : AK, lean: 0.28 * (dig ? 0.5 + 0.5 * d : 0), expr: th > 0.5 ? 'smile' : 'calm'},
+      dig ? [bx0 + 0.42 * fx - 0.1, by0 + 0.42 * fy + 0.1, 1.38 + 0.1 * d] : undefined, dig ? [bx0 + 0.6 * fx + 0.08, by0 + 0.6 * fy - 0.08, 1.02 + 0.2 * d] : undefined);
   }
   if (t < 53.95) return HIDE;
   // 16. stone eyes, a stone smile, a carrot, a tiny scarf
@@ -424,7 +426,7 @@ export function builderAt(t: number): Actor {
     else if (t < 56.5) { const u = smooth(55.9, 56.05, t) * (1 - smooth(56.2, 56.45, t)); propR = 'carrot'; rr = [SN[0] + 0.12 - 0.12 * u, SN[1] - 0.52 - 0.1 * (1 - u) + 0.14 * u, 1.55]; }
     else if (t < 57.6) { rr = [SN[0] - 0.12 + 0.1 * Math.sin(t * 5), SN[1] - 0.2, 1.33]; rl = [SN[0] + 0.14, SN[1] - 0.2, 1.31 + 0.02 * Math.sin(t * 5)]; }
     else { rr = [1.15, -0.8, 1.2]; }
-    return mk(bp, 138, {propR, lean: 0.25, expr: 'smile', head: [0.15, 0.1, 0]}, rl, rr);
+    return mk(bp, 138, {propR, lean: 0.12, expr: 'smile', head: [0.25, 0.05, 0]}, rl, rr);
   }
   // 17. steps back to admire (then gasps)
   if (t < 60.42) {
@@ -437,7 +439,7 @@ export function builderAt(t: number): Actor {
     const pull = bump(t, 60.55, 60.8, 60.95, 61.1), press = bump(t, 61.1, 61.25, 61.4, 61.6);
     const propR: Pose3['propR'] = t < 61.2 ? 'carrot' : t < 61.55 ? 'plastic' : 'none';
     const rr: V | undefined = t < 61.6 ? [SN[0] + 0.1 * (1 - pull) + 0.02, SN[1] - 0.3 - 0.35 * (1 - Math.max(pull, press)), 1.55] : [1.15, -0.8, 1.2];
-    return mk([1.15, -0.6, FREEZER.th], 138, {propR, lean: 0.25, expr: t > 61.6 ? 'uneasy' : 'calm', head: [t > 61.6 ? -0.4 : 0, 0.05, 0]}, undefined, rr);
+    return mk([1.2, -0.75, FREEZER.th], 138, {propR, lean: 0.1, expr: t > 61.6 ? 'uneasy' : 'calm', head: [t > 61.6 ? -0.4 : 0, 0.05, 0]}, undefined, rr);
   }
   // 19-20. stands back, pleased (thumbs-up in the reflection)
   if (t < 72.6) { const th = bump(t, 69.8, 70.0, 71.6, 71.8); return mk([-1.2, -2.7, 0], 90, {armL: AK, armR: th > 0.5 ? UP : AK, expr: 'smile'}); }
