@@ -38,7 +38,7 @@ Stages 1 and 2 are approved, and from Stage 3A the stomp, collapse and fall. Kee
 ## DO THIS NEXT (my words)
 "Final fixes can you make the firing of missle behave how an jet fires a missle. And also question is it hard for you to add running people when the explosions starts. Also i want the ending to be the pov drops on the bridge then gets smashed byta piece of the bridge or car then goes dark for a bit then make the video a loop. So first you wake up complaining about the traffic taking too long so you go out then continue with the scene plus the fixes."
 All of it is built and approved. My answer to the preview: "yes add the running people and start the final render do it in another chat".
-So: the runners are in the film (on by default in `render.mjs`), and the 1080p 60 fps final render is approved. Render, mux, measure sync in the encoded file, then give me the MP4, a WAV and a source zip with a README.
+Done: the final render (1080p, 60 fps, quality 8, runners in, about 5.5 h) is `stills/final/titan-bridge-1080p60.mp4`, with `titan-bridge-sound.wav` and a source zip beside it. Joined by `scripts/master.mjs`. Measured in the encoded file: sound equal to the mix to within one sample; contact flash on frame 1524 and the blow crossing 10% of full scale at 25.4001 s; picture black from frame 1844; first and last frames black, no audio jump at the join. Nothing is left to do unless I ask.
 ## The last round (stage 5)
 - Two clocks: the scene clock (every key in the code, `cues.json`, the times in this file) starts at -3. Film time = scene time + `LEAD` (3 s); `render.mjs --at/--from/--to` use film time. Film length 32 s; the clock still reaches zero at `CONTACT` 22.4.
 - Opening, -3 to 3 s, `src/film/car.js`: `lids` (eyelids, drawn in `FRAG_FINAL`), wake keys in `KEYS`, `SLAP` (hand on the wheel). The queue stands still now (`V0` 0).
@@ -54,8 +54,7 @@ So: the runners are in the film (on by default in `render.mjs`), and the 1080p 6
 - Sound: `cry()` in `audio/mix.py` is the titan; the other new sounds are recordings.
 ## Where that work stands
 - Timing: look up 3.98-4.58, hold to 4.88, turn to the latch to 5.48, lean, duck and rise 5.66-7.15, walk 6.55-11.
-- Sound: made by `audio/mix.py` because the vase zip never arrived; `scripts/master.mjs` is still an unadapted vase copy. -17.5 LUFS, 3 dB under the vase master, so the blow keeps its punch; limiter ceiling -1.6 dB. No sound was checked by ear, only by measurement. Missing: a real steel cable snapping (stand-in: a metal hit and a forced metal door).
-- Stage 4 still owes: finished mix, sync in the final file, a WAV and a source zip with a README.
+- Sound: made by `audio/mix.py` because the vase zip never arrived. -17.5 LUFS, 3 dB under the vase master, so the blow keeps its punch; limiter ceiling -1.6 dB. No sound was checked by ear, only by measurement. Missing: a real steel cable snapping (stand-in: a metal hit and a forced metal door).
 - Walk: `KEYS` (eye and gaze), `ROUTE`, `pace`, `STRIDE` in car.js. 1.50 m/s plus a soft bob, about 2 m/s for a moment while getting out, ends on `approved(11)`. `PARK` is now (-1.6, 0, 2.95). The door swings half shut as we pass it. `node sim/check-walk.mjs`: pace, jumps, clearances; `node sim/check-exit.mjs`: eye to body and door. The camera from frame 264 on was checked equal to the old one.
 - Tension: `FELT` in index.js (all thuds and steps before the blow) drives `uThud`: puddle rings in `FRAG_ROAD`, trembling cables in `VERT_ROPE` (picture only, the bake is untouched).
 - Upper leg: drawn as its own blended part (`UPPER`, stage.add `fade`) that thins out slowly from the knee (0.50 of the body height) into the fog, hips never drawn; ankle blend in `VERT_LEG`.
@@ -63,6 +62,7 @@ So: the runners are in the film (on by default in `render.mjs`), and the 1080p 6
 - `out/` is not in the repo. The old frames are in `stills/stage3a/preview-28s-q4.mp4`. Preview: `node scripts/render.mjs film --width=640 --quality=4 --dir=out/preview` (26 min for all 28 s; `--from`, `--to` for a part; it joins the chunks). Cues: `node scripts/cues.mjs`.
 - Final render (approved): `node scripts/render.mjs film --quality=Q` (1080p, 60 fps are the defaults; about 7 h at quality 8 for 32 s, scaled up from an estimate on a few frames). It picks up again where it stopped; push finished chunks, the container can be reclaimed.
 ## Known problems
+- Final film: in the last few frames before the smash the edges of the falling car still show fine stepped copies (8 samples are too few for that speed).
 - Car bodies don't crumple; cars under the sole ignore the foot; cables snap and deck strips let go at set times.
 - The cars are CC-BY and need the credit in `CREDITS.md`.
 - Raised leg, 19.5-21.7 s: seen end-on, the bent knee still reads as a rounded top; the thigh fades out behind it. At 18 s the fade still ends in a faint soft top above the cable.

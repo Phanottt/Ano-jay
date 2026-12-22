@@ -11,7 +11,7 @@ A 32 second looping first-person film, 1920x1080, 60 fps, with sound. Everything
 Run these in this folder:
 1. `npm install`
 2. `python3 audio/mix.py` makes `out/mix.wav` from `cues.json`
-3. `node scripts/render.mjs film --quality=8` draws all 1920 frames. This takes many hours. If it stops, run it again: it skips the pieces that are finished.
+3. `node scripts/render.mjs film --quality=8` draws all 1920 frames. This took about 5.5 hours on 4 cores without a graphics card. If it stops, run it again: it skips the pieces that are finished.
 4. `node scripts/master.mjs` joins picture and sound into `out/titan-bridge-1080p60.mp4`
 
 Quick test: `node scripts/render.mjs film --fps=24 --width=640 --quality=4 --dir=out/preview`. Single pictures: `node scripts/render.mjs stills --at=25.4,27.5 --quality=8`. `--people=0` leaves the runners out. After a change in the code, delete `out/chunks-60` or use a new `--dir`.
