@@ -2,7 +2,7 @@
 Work in the repo folder `golden-gate-titan-3d/`, branch `claude/admiring-bohr-b1e1l6`. Not in the repo, so I attach them again: `titan_reference.mp4` (controls shots, camera, layout, timing; not its blocky models or flat look), `QUALITY.md` (still checklist in section 9) and `vase-drop-source.zip` (unzip to `vase-drop/`, never edit; needed for the Stage 4 sound).
 
 ## Status
-- Stage 1 is **approved**. Stage 2: the leg now clears the cables; the new 21.5 s still and quality 4 preview of 20-25 s are in `stills/stage2/`, waiting for my OK. Next after that: the full-size render of 20-25 s.
+- Stage 1 is **approved**. Stage 2: the leg now clears the cables; the new 21.5 s still and quality 4 preview of 20-25 s are in `stills/stage2/`, seen by me. My fixes are under DO THIS NEXT.
 - Approved, do not change or redo: the look, framing, models, lighting, fog, materials, hands, cabin and dust of the stills at 3, 18, 21.5 and 23.5 s, except the fixes under "Known problems".
 - My corrections: the communication rules below; at 21.5 s a darker, clearer thigh and a higher knee; at 18 s one dominant leg; orange-red near cables, only the far tower grey; less haze and more contrast near the camera; rougher, wetter titan skin; foot and ankle readable through the dust at 23.5 s.
 
@@ -46,6 +46,17 @@ Work in the repo folder `golden-gate-titan-3d/`, branch `claude/admiring-bohr-b1
 - `npm install`, then stills: `node scripts/render.mjs stills --at=22.4,23.5 --quality=4 --width=640 --dir=out/draft`
 - Bake: `node sim/bridge-break.mjs`, then `node sim/check.mjs`
 - Test shot: `node scripts/render.mjs film --from=20 --to=25 --quality=16` writes resumable 24-frame chunks to `out/chunks-24/`. It keeps chunks that exist, so use a new `--dir` or delete them after a change. Joining chunks is not written yet. `npm run sound` and `npm run master` don't work yet.
+## DO THIS NEXT (my words)
+Keep the cars, road, fog, bridge, foot timing and 22.4 s contact. Fix only these:
+1. Impact: debris, a dust burst and a short pale flash start on the contact frame, not 0.3 s later. Add a fast ground-level dust ring and a ripple through the deck toward the camera.
+2. Reaction: when the ripple arrives, near cars bounce on their suspension, slide slightly and rock to rest. The camera gets a hard jolt, drops, then recovers unsteadily. Add swinging cables and lamp posts.
+3. Punch-through: the foot breaks the deck and sinks below road level by 23.2 s. Cracks spread toward us, and the deck visibly sags and tilts by 24.5 s, with the far cars starting to slide.
+4. Debris: check gravity, scale and playback speed. Pieces must arc and fall, not hover. Large chunks tumble slowly.
+5. Skin: dark grey-brown, not black. Replace the white streak lines with broad, soft wet highlights. Show separate toes, nails and creases. The standing leg needs the same skin, faded only by fog.
+6. Raised leg, 20.5-22 s: keep the thigh faintly visible so it clearly connects the knee to the body.
+Then render the 21.5 s and 23.5 s stills at quality 16, and a new 640x360, quality 4 preview of 20-26 s. Send those and stop. No full-quality video yet.
+- Where to look: debris start times `bits` and `launch()`, ripple `wave()`, slab kick `free()` and speed caps in `sim/bridge-break.mjs`; release times `releaseAt()` and `SNAP` in `src/shared/deck.js`; foot depth `STOMP.ankle`, leg fog `VEIL` and `roughen()` in `src/scene/titan.js`; jolt `STEPS` and `body()` in `src/film/timeline.js`; `FRAG_TITAN` and `FRAG_DUST` in `src/engine/glsl.js`; thigh cloud `uCloud` in `src/scene/index.js`. Lamp posts ride rigidly on deck pieces (`VERT_DECK`).
+- After a bake run `sim/check.mjs` and `sim/check-leg.mjs`: the leg must stay clear of every cable and hanger.
 ## Known problems
 - Fixed: the leg no longer passes through the cables. `node sim/check-leg.mjs from=13 to=28` measures both legs against every cable and hanger on every frame. Run it after any change to the titan keys or the bake.
 - The bake covers the 24.5-28 s collapse, but nothing after 25 s has been looked at. The camera fall doesn't exist yet.
