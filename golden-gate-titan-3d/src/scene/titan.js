@@ -1,7 +1,7 @@
 // The titan's legs: hand-set keys for hip, ankle and foot, solved to four bones per leg.
 import * as THREE from 'three';
 const V = (a) => new THREE.Vector3(...a);
-export const SCALE = 105, REST = [[0.100, 0.850, -0.005], [0.140, 0.462, -0.022], [0.173, 0.080, -0.052], [0.205, 0.018, 0.058]];
+export const SCALE = 130, REST = [[0.100, 0.850, -0.005], [0.140, 0.462, -0.022], [0.173, 0.080, -0.052], [0.205, 0.018, 0.058]];
 const L1 = V(REST[0]).distanceTo(V(REST[1])) * SCALE, L2 = V(REST[1]).distanceTo(V(REST[2])) * SCALE;
 export function keyed(K, t) { // [[t, [values]], ...] smooth through every key (Catmull-Rom on uneven times)
   if (t <= K[0][0]) return K[0][1]; const n = K.length - 1; if (t >= K[n][0]) return K[n][1]; let i = 0; while (t > K[i + 1][0]) i++;
@@ -16,20 +16,42 @@ export function solve({ hip, ankle, yaw, foot = [0, 0], toe = 0, side, knee = 0 
   const f = new THREE.Vector3(Math.sin((yaw + knee) * D), 0.0, Math.cos((yaw + knee) * D)), pole = f.clone().addScaledVector(d, -f.dot(d)).normalize(), c = (L1 * L1 + len * len - L2 * L2) / (2 * L1 * len), K = H.clone().addScaledVector(d, L1 * c).addScaledVector(pole, L1 * Math.sqrt(Math.max(0, 1 - c * c)));
   const q = (from, to, i, j) => { const F0 = new THREE.Vector3(0, 0, 1), R = basis(J[j].clone().sub(J[i]), F0), T = basis(to.clone().sub(from), pole.clone().multiplyScalar(0.999).addScaledVector(d, -1e-3)); return new THREE.Quaternion().setFromRotationMatrix(T.multiply(R.transpose())); };
   const q0 = q(H, K, 0, 1), q1 = q(K, A2, 1, 2), qf = new THREE.Quaternion().setFromEuler(new THREE.Euler(foot[1] * D, (yaw + foot[0]) * D, 0, 'YXZ')), T = A2.clone().add(J[3].clone().sub(J[2]).multiplyScalar(SCALE).applyQuaternion(qf)), qt = qf.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), toe * D));
-  return { pos: [H, K, A2, T], quat: [q0, q1, qf, qt] };
+  const qb = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.05, yaw * D, 0, 'YXZ'));   // the body above the hip stays upright
+  return { pos: [H, K, A2, T, H], quat: [q0, q1, qf, qt, qb], over: d.dot(A.clone().sub(H)) - len };
 }
-export const legUniforms = (side) => ({ uJ: { value: REST.map(V) }, uT: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uQ: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uSide: { value: side }, uScale: { value: SCALE } });
+export const legUniforms = (side) => ({ uJ: { value: [...REST, REST[0]].map(V) }, uT: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector3()) }, uQ: { value: [0, 1, 2, 3, 4].map(() => new THREE.Vector4()) }, uSide: { value: side }, uScale: { value: SCALE } });
 export function applyLeg(u, s) { s.pos.forEach((p, i) => u.uT.value[i].copy(p)); s.quat.forEach((q, i) => u.uQ.value[i].set(q.x, q.y, q.z, q.w)); }
 
 // ---- the walk. Times in seconds; contact at 22.4 exactly.
-const YAW = -36;
-const STOMP = { // the leg that breaks the bridge
-  hip: [[13, [66, 84, -128]], [16, [58, 83, -118]], [18, [51, 82, -109]], [20, [45, 82, -101]], [21.5, [37, 84, -92], { stop: 1 }], [22.0, [36, 85, -90], { stop: 1 }], [22.4, [27, 75, -80]], [22.8, [22, 69, -76]], [24, [18, 66, -73]], [28, [16, 65, -71]]],
-  ankle: [[13, [60, 0, -124]], [16, [56, 1, -116]], [18, [52, 3, -106]], [20, [42, 12, -92]], [21.5, [12, 37, -62], { stop: 1 }], [22.0, [9, 40, -59], { stop: 1 }], [22.4, [1.0, 8.4, -49]], [22.55, [0.2, 4.5, -48]], [23, [-0.4, 1.5, -47.5]], [28, [-0.6, -3, -47]]],
-  foot: [[13, [0, 0, 0]], [20, [0, 10, 0]], [21.5, [4, 34, -8]], [22.0, [4, 26, -10]], [22.3, [4, -4, -14]], [22.4, [4, 0, 0]], [23, [4, 5, -10]], [28, [4, 8, -12]]],
+export const YAW = -36, SOLE = 0.08614;                 // SOLE: ankle height over the lowest point of the sole, unscaled
+const DOWN = [1.0, -54];                          // where the ankle comes down; from contact on it only sinks
+const Y0 = SOLE * SCALE;
+const STOMP = { // the leg that breaks the bridge: planted, slow lift, a hang, then down in 0.4 s
+  hip: [[13, [82, 95, -176]], [16, [68, 95, -150]], [17.6, [60, 96, -138]], [18.6, [58, 96, -136]], [20, [55, 94.5, -133]], [21.45, [45, 94.5, -127]], [21.85, [42, 95, -124.5]], [22.15, [36, 95, -114]], [22.4, [28, 89.5, -100]], [22.7, [21.5, 82, -90]], [23.2, [18.5, 78.5, -86]], [24.2, [17.5, 78, -85]], [25.2, [16.5, 75, -84]], [28, [15.5, 70, -82]]],
+  ankle: [[13, [84, 2, -172]], [16, [66, 6, -146]], [17.6, [56, 0, -126], { stop: 1 }], [19.7, [56, 0, -126], { stop: 1 }], [20.35, [47, 13, -114]], [21.0, [25, 30, -82]], [21.45, [13, 37.5, -63.5]], [21.7, [11.4, 39.2, -61.6]], [21.95, [10.2, 38.2, -60.6]], [22.15, [6.6, 29.5, -57.6]], [22.4, [DOWN[0], Y0, DOWN[1]]], [22.46, [DOWN[0], Y0 - 2.2, DOWN[1]]], [22.6, [DOWN[0], Y0 - 3.2, DOWN[1]]], [23.0, [DOWN[0], Y0 - 3.7, DOWN[1]]], [24.0, [DOWN[0], Y0 - 4.0, DOWN[1]]], [25.0, [DOWN[0], Y0 - 6.0, DOWN[1]]], [28, [DOWN[0], Y0 - 13, DOWN[1]]]],
+  foot: [[13, [0, 0, 0]], [19.7, [0, 0, 0]], [20.2, [0, 16, -10]], [21.0, [3, 32, -12]], [21.5, [4, 33, -8]], [21.9, [4, 28, -9]], [22.2, [4, 6, -6]], [22.36, [4, 0, 0]], [22.4, [4, 0, 0], { stop: 1 }], [22.8, [4, 2.5, 0]], [28, [4, 4, 0]]],
 };
-const STAND = {
-  hip: [[13, [84, 84, -128]], [16, [76, 83, -118]], [18, [69, 82, -110]], [20, [63, 81, -104]], [22, [57, 80, -100]], [22.8, [46, 72, -92]], [28, [42, 69, -88]]],
-  ankle: [[13, [82, 1, -128]], [16, [66, 2, -110]], [18, [60, 0, -104]], [28, [59, 0, -103]]], foot: [[13, [6, 0, 0]], [28, [6, 0, 0]]],
+const STAND = { // takes one last step out from behind the other leg, then carries the weight
+  hip: [[13, [92, 95, -196]], [16, [78, 95, -168]], [18, [67, 95, -150]], [19.6, [66, 94.5, -126]], [20.4, [67.5, 92.5, -119]], [21.6, [67, 93.5, -115]], [22.0, [63, 93.5, -111]], [22.4, [54, 88, -97]], [22.8, [46, 80.5, -84]], [23.4, [43, 77.5, -79]], [25.2, [41, 75, -77]], [28, [40, 71, -75]]],
+  ankle: [[13, [96, 0, -198]], [16, [80, 0, -170], { stop: 1 }], [18, [68, 1, -147]], [18.8, [70, 9, -127]], [19.6, [72, -4, -113], { stop: 1 }], [22.35, [72, -4, -113], { stop: 1 }], [23.2, [71.4, 1.5, -112.4], { stop: 1 }], [28, [71.4, 2.2, -112.4]]],
+  foot: [[13, [6, 0, 0]], [18.0, [6, 6, 0]], [18.8, [6, 14, -6]], [19.6, [6, 0, 0], { stop: 1 }], [22.35, [6, 0, 0], { stop: 1 }], [23.2, [6, 14, -14], { stop: 1 }], [28, [6, 16, -16]]],
 };
-export function titanAt(t) { const f = (L, side, knee) => { const [a, b, c] = keyed(L.foot, t); return solve({ hip: keyed(L.hip, t), ankle: keyed(L.ankle, t), yaw: YAW, foot: [a, b], toe: c, side, knee }); }; return { stomp: f(STOMP, -1, 4), stand: f(STAND, 1, -4), veil: keyed([[13, [2.6]], [15.5, [1.7]], [18, [1.12]], [20, [0.95]], [21.5, [0.85]], [22.5, [0.6]], [28, [0.55]]], t)[0] }; }
+const VEIL = [[13, [2.6, 3.2]], [15.5, [1.7, 2.6]], [18, [0.92, 1.75]], [19.4, [0.85, 1.2]], [20.4, [0.75, 0.95]], [21.5, [0.52, 0.80]], [22.5, [0.42, 0.62]], [28, [0.42, 0.62]]];
+// a slow breath of weight on the standing side while the other foot hangs in the air
+const sway = (t) => { const k = Math.exp(-(((t - 21.4) / 1.0) ** 2)); return [0.7 * k * Math.sin(t * 2.1), 0.45 * k * Math.sin(t * 3.1 + 1), 0]; };
+export function titanAt(t) {
+  const s = sway(t), f = (L, side, knee) => { const [a, b, c] = keyed(L.foot, t); return solve({ hip: keyed(L.hip, t).map((v, i) => v + s[i]), ankle: keyed(L.ankle, t), yaw: YAW, foot: [a, b], toe: c, side, knee }); }, [v0, v1] = keyed(VEIL, t);
+  return { stomp: f(STOMP, -1, 4), stand: f(STAND, 1, -4), veil: [v0, v1] };
+}
+// The scan is a calm human leg. Here it gets heavier muscle, cords and knots, and carries on above the hip into the cloud.
+export function roughen(g) {
+  const S = g.meta.stride, v = g.raw, n = g.meta.verts, h3 = (x, y, z) => { let a = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1440662683)) | 0; a = Math.imul(a ^ (a >>> 13), 1274126177); return ((a ^ (a >>> 16)) >>> 0) / 4294967296; };
+  const N = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = [x - i, y - j, z - k].map((q) => q * q * (3 - 2 * q)); let s = 0; for (let c = 0; c < 8; c++) { const a = c & 1, b = (c >> 1) & 1, d = c >> 2; s += h3(i + a, j + b, k + d) * (a ? f[0] : 1 - f[0]) * (b ? f[1] : 1 - f[1]) * (d ? f[2] : 1 - f[2]); } return s; }, rg = (...p) => 1 - Math.abs(N(...p) * 2 - 1);
+  const height = (x, y, z) => { const wx = x + 0.02 * N(x * 16, y * 9, z * 16 + 5), wz = z + 0.02 * N(x * 16 + 9, y * 9, z * 16), up = Math.min(1, Math.max(0, (y - 0.07) / 0.06)), kn = Math.exp(-(((y - 0.465) / 0.05) ** 2)), an = Math.exp(-(((y - 0.10) / 0.035) ** 2));
+    return up * (0.0105 * (rg(wx * 21, y * 4.2, wz * 21) - 0.55) + 0.0045 * (rg(wx * 40 + 3, y * 8, wz * 40) - 0.55)) + 0.0030 * (kn + an) * (rg(wx * 34, y * 40 + 9 * N(x * 20, y * 6, z * 20), wz * 34) - 0.5) + 0.0014 * (N(x * 48, y * 40, z * 48) - 0.5) + (1 - up) * 0.0026 * (rg(wx * 60, y * 30, wz * 26) - 0.5); };
+  for (let i = 0; i < n; i++) { const o = i * S, k = Math.min(1, Math.max(0, (v[o + 1] - 0.70) / 0.10)), w = k * k * (3 - 2 * k), dx = v[o] - 0.099, dz = v[o + 2] - 0.021, L = Math.hypot(dx / 0.092, dz / 0.092) || 1; // a plain, full thigh where the scan was cut off
+    v[o] += (0.099 + dx / L - v[o]) * w; v[o + 2] += (0.021 + dz / L - v[o + 2]) * w; { const nx = dx, nz = dz, m = Math.hypot(nx, nz) || 1; v[o + 3] += (nx / m - v[o + 3]) * w; v[o + 4] *= 1 - w; v[o + 5] += (nz / m - v[o + 5]) * w; } }
+  for (let i = 0; i < n; i++) { const o = i * S, x = v[o], y = v[o + 1], z = v[o + 2], h = height(x, y, z), e = 0.002, gx = (height(x + e, y, z) - h) / e, gy = (height(x, y + e, z) - h) / e, gz = (height(x, y, z + e) - h) / e, a = v[o + 3], b = v[o + 4], c = v[o + 5], d = gx * a + gy * b + gz * c; let nx = a - (gx - d * a) * 0.8, ny = b - (gy - d * b) * 0.8, nz = c - (gz - d * c) * 0.8; const L = Math.hypot(nx, ny, nz) || 1; v[o] = x + a * h; v[o + 1] = y + b * h; v[o + 2] = z + c * h; v[o + 3] = nx / L; v[o + 4] = ny / L; v[o + 5] = nz / L;
+    if (y > 0.80) { const u = (y - 0.80) / 0.069; v[o + 1] = 0.80 + u * 0.52 + b * h; v[o] = 0.098 + (v[o] - 0.098) * (1 + 0.30 * u) - 0.02 * u; v[o + 2] = 0.021 + (v[o + 2] - 0.021) * (1 + 0.30 * u) - 0.02 * u; } }
+  g.attributes.position.data.needsUpdate = true; return g;
+}

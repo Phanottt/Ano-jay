@@ -11,7 +11,7 @@ export const DEFAULT_LOOK = {
   exposure: 0.42, sky: 1.0, spec: 1, fill: [0.02, 0.022, 0.024], fogCol: [0.765, 0.880, 0.985], sun: [0.35, 0.78, -0.42], sunny: 0.9,
   fog: [0.0072, 55, 0.0010, 0.85], ceiling: [1.8, 60, 125], halo: 0.006,          // density at the road, height scale, floor density, drift; extra depth above a height
   near: [11, 0, -5], wide: [58, 0, -44],                                          // half size, x and z of the two shadow maps
-  vignette: 0.16, grain: 0.012, contrast: 0.22, toe: 0.55, tint: [1, 1, 1], fade: 1,
+  vignette: 0.16, grain: 0.012, contrast: 0.30, toe: 0.55, tint: [1, 1, 1], fade: 1,
 };
 
 export class Stage {
@@ -39,18 +39,19 @@ export class Stage {
     this.mBright = fs(G.FRAG_BRIGHT, { uTex: u(this.rtAcc.texture), uPx: u(new THREE.Vector2()), uExposure: u(1) }); this.mBlur = fs(G.FRAG_BLUR, { uTex: u(null), uDir: u(new THREE.Vector2()) });
     this.mFinal = fs(G.FRAG_FINAL, { uTex: u(this.rtAcc.texture), uGlow: u(this.rtB[0].texture), uGlow2: u(this.rtB[2].texture), uExposure: u(1), uVignette: u(0), uGrain: u(0), uSeed: u(0), uFade: u(1), uContrast: u(0), uToe: u(1), uRes: this.U.uRes, uTint: u(new V3(1, 1, 1)) });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mFinal); this.quad.frustumCulled = false; this.qScene = new THREE.Scene(); this.qScene.add(this.quad);
-    const sky = this.mesh(new THREE.PlaneGeometry(2, 2), G.VERT_SKY, G.FRAG_SKY, {}, {}, { depthWrite: false }); sky.renderOrder = -10; this.scene.add(sky);
+    const sky = this.mesh(new THREE.PlaneGeometry(2, 2), G.VERT_SKY, G.FRAG_SKY, {}, {}, { depthWrite: false }); sky.renderOrder = 4; this.scene.add(sky);
   }
   group() { const s = new THREE.Scene(); s.matrixWorldAutoUpdate = false; return s; }
   mesh(geometry, vert, frag, uni, defines = {}, o = {}) { const head = G.HEAD + Object.entries(defines).map(([k, v]) => `#define ${k} ${v}\n`).join(''); const m = new THREE.Mesh(geometry, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: head + G.VERT_COMMON + vert, fragmentShader: head + G.LIGHTING + frag, uniforms: { ...this.U, ...uni }, side: THREE.DoubleSide, ...o })); m.frustumCulled = false; m.matrixAutoUpdate = false; return m; }
 
   // xf: Transforms. shadow: true | false | 'only'. mirror: seen in the wet road. glass: blended after everything solid.
-  add({ geometry, frag, xf = null, instances = 0, uniforms = {}, shadow = true, mirror = true, glass = false, defines = {}, vert = null, order = 0 }) {
+  add({ geometry, frag, xf = null, instances = 0, uniforms = {}, shadow = true, mirror = true, glass = false, defines = {}, vert = null, order = 0, depthFrag = G.FRAG_PRE }) {
     const uni = { ...uniforms }, item = { xf }; if (xf) uni.uXf = { value: xf.texture }; if (instances) defines = { ...defines, INSTANCED: 1 }; vert ??= xf ? G.VERT_RIGID : G.VERT_WORLD;
     if (instances) { const g = new THREE.InstancedBufferGeometry(); g.index = geometry.index; for (const k in geometry.attributes) g.setAttribute(k, geometry.attributes[k]); g.instanceCount = instances; geometry = g; }
-    if (shadow !== 'only') { item.mesh = this.mesh(geometry, vert, frag, uni, defines, glass ? { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor } : {}); item.mesh.renderOrder = glass ? 5 + order : order; this.scene.add(item.mesh); if (!mirror) this.mirrorHidden.push(item.mesh); }
+    if (shadow !== 'only') { item.mesh = this.mesh(geometry, vert, frag, uni, defines, glass ? { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor } : {}); item.mesh.renderOrder = glass ? 5 + order : order; this.scene.add(item.mesh); if (!mirror) this.mirrorHidden.push(item.mesh);
+      if (!glass) { item.pre = this.mesh(geometry, vert, frag, uni, defines, { colorWrite: false }); item.pre.material.fragmentShader = G.HEAD + depthFrag; item.pre.renderOrder = -20 + order; this.scene.add(item.pre); item.mesh.material.depthWrite = false; if (!mirror) this.mirrorHidden.push(item.pre); } }   // depth first, so every pixel is shaded once
     if (shadow) { const head = G.HEAD + Object.keys(defines).map((k) => `#define ${k} 1\n`).join(''); item.shadow = new THREE.Mesh(geometry, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: head + G.VERT_COMMON + vert, fragmentShader: head + G.FRAG_DEPTH, uniforms: { ...this.S, ...uni }, side: THREE.DoubleSide, colorWrite: false })); item.shadow.frustumCulled = false; item.shadow.matrixAutoUpdate = false; this.shadowScene.add(item.shadow); }
-    item.uniforms = uni; item.on = true; item.show = (on) => { item.on = on; if (item.mesh) item.mesh.visible = on; if (item.shadow) item.shadow.visible = on; }; this.items.push(item); return item;
+    item.uniforms = uni; item.on = true; item.show = (on) => { item.on = on; if (item.mesh) item.mesh.visible = on; if (item.pre) item.pre.visible = on; if (item.shadow) item.shadow.visible = on; }; this.items.push(item); return item;
   }
   touch(scene) { scene.traverse((o) => { if (o.material) o.material.uniformsNeedUpdate = true; }); }
 

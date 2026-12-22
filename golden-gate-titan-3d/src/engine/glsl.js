@@ -14,6 +14,7 @@ precision highp sampler2DShadow;
 `;
 
 export const VERT_COMMON = /* glsl */ `
+invariant gl_Position;
 uniform mat4 uView; uniform mat4 uProj;
 in vec3 position; in vec3 normal; in vec2 aUv; in vec2 aInfo;
 out vec3 vP; out vec3 vN; out vec3 vR; out vec2 vUv; flat out vec2 vInfo; flat out vec4 vTint; flat out vec4 vParam;
@@ -40,19 +41,36 @@ void main() {
   #endif
   put(qrot(q, p * a.w) + a.xyz, qrot(q, normal));
 }`;
+// Things that ride on a piece of deck: modelled in place, moved by what the piece has done since. uXf spare = the piece's rest centre
+export const VERT_DECK = /* glsl */ `
+uniform sampler2D uXf; in float aId;
+void main() { int id = int(aId + 0.5); vec4 a = texelFetch(uXf, ivec2(0, id), 0), q = texelFetch(uXf, ivec2(1, id), 0); vec3 c = texelFetch(uXf, ivec2(3, id), 0).xyz; vTint = vec4(1.0); vParam = vec4(0.0); put(qrot(q, position - c) + a.xyz, qrot(q, normal)); }`;
+// Cables: rings on a smooth curve through simulated points. position = ring offset and place on the chain
+export const VERT_ROPE = /* glsl */ `
+uniform sampler2D uXf; uniform float uFray; in vec2 aRope;
+vec3 pt(float i) { return texelFetch(uXf, ivec2(0, int(aRope.x + clamp(i, 0.0, aRope.y - 1.0) + 0.5)), 0).xyz; }
+void main() {
+  vTint = vec4(1.0); vParam = vec4(0.0); float n = aRope.y - 1.0, u = position.z, e = clamp(u, 0.0, n), i = min(floor(e), n - 1.0), f = e - i; vec3 a = pt(i), b = pt(i + 1.0), p = i > 0.5 ? pt(i - 1.0) : 2.0 * a - b, q = i + 1.5 < n ? pt(i + 2.0) : 2.0 * b - a;
+  vec3 m0 = (b - p) * 0.5, m1 = (q - a) * 0.5; float f2 = f * f, f3 = f2 * f; vec3 c = (2.0 * f3 - 3.0 * f2 + 1.0) * a + (f3 - 2.0 * f2 + f) * m0 + (3.0 * f2 - 2.0 * f3) * b + (f3 - f2) * m1, t = normalize((6.0 * f2 - 6.0 * f) * a + (3.0 * f2 - 4.0 * f + 1.0) * m0 + (6.0 * f - 6.0 * f2) * b + (3.0 * f2 - 2.0 * f) * m1);
+  float out_ = u - e; c += t * out_ * length(b - a); vec3 x = normalize(vec3(1.0, 0.0, 0.0) - t * t.x), y = cross(t, x); vec2 o = position.xy; if (abs(out_) > 0.0 && uFray < 0.5) { o = vec2(0.0); c = a + (b - a) * f; }
+  vec3 w = c + x * o.x + y * o.y; put(w, normalize(x * normal.x + y * normal.y)); vR = vec3(a.xy * 0.0 + position.xy, 0.0) + vec3(aRope.x, aUv.y * 1.0, u * 2.0);
+}`;
 export const VERT_WORLD = /* glsl */ `void main() { vTint = vec4(1.0); vParam = vec4(0.0); put(position, normal); }`;
 // The titan's leg: four bones, each with its rest joint, position and turn.
 export const VERT_LEG = /* glsl */ `
-uniform vec3 uJ[4]; uniform vec3 uT[4]; uniform vec4 uQ[4]; uniform float uSide; uniform float uScale;
+uniform vec3 uJ[5]; uniform vec3 uT[5]; uniform vec4 uQ[5]; uniform float uSide; uniform float uScale;
 void main() {
   vec3 p = position; vTint = vec4(1.0); vParam = vec4(0.0);
   float a = smoothstep(0.415, 0.52, p.y + (p.z + 0.02) * 0.35), b = smoothstep(0.045, 0.115, p.y - (p.z + 0.05) * 0.30), c = smoothstep(0.050, 0.078, p.z - (p.x - 0.2) * 0.25);
-  float w[4]; w[0] = a; w[1] = (1.0 - a) * b; w[2] = (1.0 - a) * (1.0 - b) * (1.0 - c); w[3] = (1.0 - a) * (1.0 - b) * c;
+  float up = smoothstep(0.64, 1.10, p.y), w[5]; w[4] = up; w[0] = a * (1.0 - up); w[1] = (1.0 - a) * b; w[2] = (1.0 - a) * (1.0 - b) * (1.0 - c); w[3] = (1.0 - a) * (1.0 - b) * c;
   vec3 P = vec3(0.0), N = vec3(0.0);
-  for (int i = 0; i < 4; i++) { vec3 d = (p - uJ[i]) * uScale, n = normal; d.x *= uSide; n.x *= uSide; P += w[i] * (uT[i] + qrot(uQ[i], d)); N += w[i] * qrot(uQ[i], n); }
+  for (int i = 0; i < 5; i++) { vec3 d = (p - uJ[i]) * uScale, n = normal; d.x *= uSide; n.x *= uSide; P += w[i] * (uT[i] + qrot(uQ[i], d)); N += w[i] * qrot(uQ[i], n); }
   put(P, normalize(N));
 }`;
 
+// the depth pass that comes before the shaded one; it must drop the same pixels
+export const FRAG_PRE = /* glsl */ `in vec3 vP; uniform float uFlip; void main() { if (uFlip < 0.0 && vP.y < 0.0) discard; }`;
+export const FRAG_PRE_CAR = /* glsl */ `in vec3 vP; in vec2 vUv; flat in vec2 vInfo; uniform float uFlip; uniform sampler2DArray uCarA; void main() { if (uFlip < 0.0 && vP.y < 0.0) discard; if (int(vInfo.x + 0.5) == 3 && texture(uCarA, vec3(vUv, vInfo.y)).r < 0.35) discard; }`;
 export const FRAG_DEPTH = /* glsl */ `void main() {}`;
 
 export const LIGHTING = /* glsl */ `
@@ -80,7 +98,7 @@ float fogDepth(vec3 a, vec3 b) {
   vec3 d = b - a; float L = length(d), y0 = max(a.y, -40.0), dy = abs(b.y) - y0, H = uFog.y, k = dy / H;
   float t = uFog.x * exp(-(y0) / H) * (abs(k) < 1e-3 ? 1.0 : (1.0 - exp(-k)) / k) + uFog.z;
   float n = 0.0; for (int i = 0; i < 3; i++) { vec3 q = a + d * (0.22 + 0.33 * float(i)); n += vnoise(vec3(q.x * 0.030 + uTime * 0.05, q.y * 0.045, q.z * 0.030 + uTime * 0.09)); }
-  return L * t * mix(1.0, 0.45 + 1.1 * n / 3.0, smoothstep(15.0, 60.0, L) * uFog.w) + uFog2.x * smoothstep(uFog2.y, uFog2.z, abs(b.y)) * smoothstep(20.0, 90.0, L);
+  return L * (0.28 + 0.80 * smoothstep(5.0, 120.0, L)) * t * mix(1.0, 0.45 + 1.1 * n / 3.0, smoothstep(15.0, 60.0, L) * uFog.w) + uFog2.x * smoothstep(uFog2.y, uFog2.z, abs(b.y)) * smoothstep(20.0, 90.0, L);
 }
 // light scattered towards the eye along the view ray by each lamp: the glow of brake lights in fog
 vec3 halo(vec3 a, vec3 b) {
@@ -88,7 +106,8 @@ vec3 halo(vec3 a, vec3 b) {
   for (int i = 0; i < 12; i++) { if (i >= uLn) break; vec3 q = uLp[i].xyz - a; float m = dot(q, d), h = sqrt(max(dot(q, q) - m * m, 0.0) + 0.012); s += uLc[i].rgb * (atan((L - m) / h) + atan(m / h)) / (h * (1.0 + h * h * 3.0)); }
   return s * uFog2.w;
 }
-vec3 air(vec3 c, vec3 p) { float T = exp(-fogDepth(uEye, p)); vec3 d = normalize(p - uEye); d.y = abs(d.y); return c * T + sky(d, 1.0) * (1.0 - T) + halo(uEye, p); }
+vec3 airK(vec3 c, vec3 p, float k) { float T = exp(-fogDepth(uEye, p) * k); vec3 d = normalize(p - uEye); d.y = abs(d.y); return c * T + sky(d, 1.0) * (1.0 - T) + halo(uEye, p); }
+vec3 air(vec3 c, vec3 p) { return airK(c, p, 1.0); }
 
 float shadow(sampler2DShadow m, vec4 h, float texel, float bias) {
   vec3 c = h.xyz / h.w * 0.5 + 0.5; if (c.x < 0.01 || c.y < 0.01 || c.x > 0.99 || c.y > 0.99 || c.z > 1.0) return -1.0;
@@ -174,43 +193,55 @@ void main() {
     for (int i = 0; i < 2; i++) { vec2 g = vec2(e - R * (2.6 + 4.6 * float(i)), (fract(q.y / sp + 0.5 * float(i)) - 0.5) * sp); r = max(r, sqrt(max(1.0 - dot(g, g) / (R * R), 0.0)) * R * 0.6); }
     float m = abs(fract(q.y / 3.8) - 0.5) * 3.8; vec2 g = vec2(abs(m - 0.10) , (fract(q.x / sp) - 0.5) * sp); r = max(r, sqrt(max(1.0 - dot(g, g) / (R * R), 0.0)) * R * 0.6); seam = smoothstep(0.012, 0.004, m);
     h = r + smoothstep(0.17, 0.165, m) * 0.012;
-  } else if (st > 1.5) h = 0.010 * sin(q.y * 6.28318 / 0.075 + q.x * 6.28318 * 6.0);   // wire rope
-  float a = fbm(vP * 0.55), b = fbm(vec3(vP.xz * 3.1, vP.y * 0.35)), c = fbm(vP * 7.0);
+  } else if (st > 1.5) { float ph = q.y / 0.30 + q.x * 6.0; h = 0.004 * sin(ph * 6.28318) * smoothstep(0.45, 0.12, fwidth(ph)); }   // wire rope
+  float a = fbm(vR * 0.55), b = fbm(vec3(vR.xz * 3.1, vR.y * 0.35)), c = fbm(vR * 7.0);
   float rust = smoothstep(0.60, 0.72, a * 0.45 + b * 0.35 + c * 0.28 + seam * 0.10 + h * 2.0);
-  vec3 paint = mix(vec3(0.60, 0.082, 0.030), vec3(0.46, 0.066, 0.028), a) * (0.80 + 0.35 * b) * mix(1.0, 0.75, smoothstep(0.45, 0.65, c));
-  vec3 rt = lin(tri(uRust, vP * 0.6, ng)); vec3 alb = mix(paint, rt * vec3(0.75, 0.55, 0.45), rust * 0.85);
+  vec3 paint = mix(vec3(0.80, 0.092, 0.020), vec3(0.62, 0.070, 0.018), a) * (0.86 + 0.30 * b) * mix(1.0, 0.75, smoothstep(0.45, 0.65, c));
+  vec3 rt = lin(tri(uRust, vR * 0.6, ng)); vec3 alb = mix(paint, rt * vec3(0.75, 0.55, 0.45), rust * 0.85);
   n = bump(ng, vP, (h + (c - 0.5) * 0.004 + rust * 0.0015) * det);
-  Surf s = surf(alb, mix(0.36, 0.75, rust) + 0.1 * c, n); s.coat = 0.25 * (1.0 - rust); s.f0 = vec3(0.045);
-  o = vec4(air(shade(vP, n, s), vP), 1.0);
+  Surf s = surf(alb, mix(0.36, 0.75, rust) + 0.1 * c, n); s.coat = 0.12 * (1.0 - rust); s.f0 = vec3(0.030);
+  o = vec4(airK(shade(vP, n, s) + alb * uFogCol * uSkyGain * 0.085, vP, mix(0.50, 1.0, smoothstep(70.0, 165.0, D))), 1.0);
 }`;
 
 // ---- roadway: asphalt with standing water, worn paint; kerbs and footways in concrete
 export const FRAG_ROAD = /* glsl */ `
-uniform sampler2D uAsph, uAsphN, uConc, uConcN, uMirror; uniform mat4 uVPm; uniform vec4 uHole;
+uniform sampler2D uAsph, uAsphN, uConc, uConcN, uMirror; uniform mat4 uVPm; 
+#ifdef DECK
+uniform sampler2D uDeb, uDebN; uniform sampler2D uRust;
+#endif
 float line(float x, float c, float w) { float f = fwidth(x); return smoothstep(w + f, w - f, abs(x - c)); }
 void main() {
-  vec3 ng = faceN(), V = normalize(uEye - vP); float x = vP.x, z = vP.z, D = length(uEye - vP);
-  vec3 hv = vP - vec3(uHole.x, 0.0, uHole.y); float rim = length(hv.xz * vec2(1.0, 0.75)) + 3.2 * (vnoise(vec3(vP.xz * 0.35, 1.0)) - 0.5) + 1.2 * (vnoise(vec3(vP.xz * 1.4, 4.0)) - 0.5); if (rim < uHole.z) discard;
+  vec3 ng = faceN(), V = normalize(uEye - vP); float x = vR.x, z = vR.z, D = length(uEye - vP);
+  #ifdef DECK
+    if (vInfo.x > 0.5) { clipMirror(); Surf s; if (vInfo.x > 1.5) s = surf(vec3(0.16, 0.075, 0.040) * (0.6 + 0.8 * vnoise(vR * 30.0)), 0.7, ng); else { vec3 nr = normalize(cross(dFdx(vR), dFdy(vR))), q = tri(uDebN, vR * 0.9, nr); float m = fbm(vR * 5.0); vec3 c = mix(lin(tri(uDeb, vR * 0.7, nr)), lin(tri(uConc, vR * 0.5, nr)), 0.4) * vec3(1.0, 0.96, 0.89) * 1.5 * (0.75 + 0.5 * m); s = surf(c, 0.85, bump(ng, vP, (m - 0.5) * 0.12 + (q.r - 0.5) * 0.02)); } o = vec4(air(shade(vP, ng, s), vP), 1.0); return; }
+  #endif
+  float flatness = smoothstep(0.30, 0.02, abs(vP.y - vR.y)) * smoothstep(0.975, 0.999, ng.y);
+  
+  #ifdef DECK
+  if (abs(x) < 10.951) {
+  #else
   if (ng.y > 0.7 && abs(x) < 10.95) {
-    vec2 uv = vP.xz / 3.2, uv2 = mat2(0.8, -0.6, 0.6, 0.8) * vP.xz / 7.3; vec3 a = lin(mix(texture(uAsph, uv).rgb, texture(uAsph, uv2).rgb, 0.45)), q = mix(texture(uAsphN, uv).rgb, texture(uAsphN, uv2).rgb, 0.45);
-    float big = fbm(vec3(vP.xz * 0.22, 3.0)), mid = fbm(vec3(vP.xz * 1.3, 8.0)), lane = abs(fract((x + 21.6) / 3.6) - 0.5) * 3.6, rut = exp(-pow((lane - 0.85) / 0.30, 2.0));
+  #endif
+
+    vec2 uv = vR.xz / 3.2, uv2 = mat2(0.8, -0.6, 0.6, 0.8) * vR.xz / 7.3; vec3 a = lin(mix(texture(uAsph, uv).rgb, texture(uAsph, uv2).rgb, 0.45)), q = mix(texture(uAsphN, uv).rgb, texture(uAsphN, uv2).rgb, 0.45);
+    float big = fbm(vec3(vR.xz * 0.22, 3.0)), mid = fbm(vec3(vR.xz * 1.3, 8.0)), lane = abs(fract((x + 21.6) / 3.6) - 0.5) * 3.6, rut = exp(-pow((lane - 0.85) / 0.30, 2.0));
     float hgt = dot(a, vec3(2.2)) + (mid - 0.5) * 0.5, pud = smoothstep(0.50, 0.66, big * 0.75 + rut * 0.16 + mid * 0.22), film = smoothstep(0.25, 0.75, big + 0.25 * mid + rut * 0.1);
     a *= mix(0.62, 0.36, film) * (0.85 + 0.3 * mid) * mix(1.0, 0.86, rut);
-    float crack = abs(vnoise(vec3(vP.xz * 0.9, 20.0)) - 0.5) + 0.35 * abs(vnoise(vec3(vP.xz * 4.0, 30.0)) - 0.5); crack = smoothstep(0.022, 0.008, crack) * step(0.52, vnoise(vec3(vP.xz * 0.13, 40.0))) * smoothstep(30.0, 8.0, D); a *= 1.0 - 0.7 * crack;
+    float crack = abs(vnoise(vec3(vR.xz * 0.9, 20.0)) - 0.5) + 0.35 * abs(vnoise(vec3(vR.xz * 4.0, 30.0)) - 0.5); crack = smoothstep(0.022, 0.008, crack) * step(0.52, vnoise(vec3(vR.xz * 0.13, 40.0))) * smoothstep(30.0, 8.0, D); a *= 1.0 - 0.7 * crack;
     // paint: double yellow, dashed lanes, white edges
-    float wear = smoothstep(0.24, 0.42, fbm(vec3(vP.xz * 5.0, 12.0)) + (0.2 - min(hgt, 0.4)) * 0.18), y2 = max(line(x, -0.17, 0.065), line(x, 0.17, 0.065)), dash = smoothstep(0.0, 0.04, abs(fract(z / 9.0) - 0.5) - 0.32 );
+    float wear = smoothstep(0.24, 0.42, fbm(vec3(vR.xz * 5.0, 12.0)) + (0.2 - min(hgt, 0.4)) * 0.18), y2 = max(line(x, -0.17, 0.065), line(x, 0.17, 0.065)), dash = smoothstep(0.0, 0.04, abs(fract(z / 9.0) - 0.5) - 0.32 );
     float w = max(max(line(abs(x), 3.6, 0.055), line(abs(x), 7.2, 0.055)) * dash, line(abs(x), 10.6, 0.06)); a = mix(a, vec3(0.62, 0.30, 0.018) * (0.75 + 0.4 * mid), y2 * wear * 0.92); a = mix(a, vec3(0.50, 0.50, 0.47) * (0.75 + 0.4 * mid), w * wear * 0.9);
     float jt = abs(fract((z + 7.0) / 15.24) - 0.5) * 15.24; float joint = smoothstep(0.16, 0.14, jt); a = mix(a, vec3(0.05, 0.045, 0.04) * (0.6 + 0.8 * step(0.5, fract(x * 6.0 + step(0.0, fract((z + 7.0) / 15.24) - 0.5) * 0.5))), joint);
-    vec3 n = texN(vec3(0.0, 1.0, 0.0), vP, uv, q.rg, 1.1 * smoothstep(60.0, 6.0, D) * (1.0 - pud)); float rough = mix(mix(0.46, 0.24, film), 0.035, pud);
-    float nv = max(dot(vec3(0.0, 1.0, 0.0), V), 0.01), F = 0.02 + 0.98 * pow(1.0 - nv, 5.0); F *= mix(mix(0.30, 0.62, film), 1.0, pud);
+    vec3 n = texN(ng, vP, uv, q.rg, 1.1 * smoothstep(60.0, 6.0, D) * (1.0 - pud)); float rough = mix(mix(0.46, 0.24, film), 0.035, pud);
+    float nv = max(dot(ng, V), 0.01), F = 0.02 + 0.98 * pow(1.0 - nv, 5.0); F *= mix(mix(0.30, 0.62, film), 1.0, pud);
     vec3 E = skyLight(vP, n, ng) + uFill; vec3 c = a * E / PI * (1.0 - F);
     // the mirrored scene, smeared by roughness: a new direction in every sub-frame
     vec4 h = uVPm * vec4(vP, 1.0); vec2 m = h.xy / h.w * 0.5 + 0.5; float r1 = fract(rnd(gl_FragCoord.xy) + uJit * 0.7548777), r2 = fract(rnd(gl_FragCoord.yx + 57.0) + uJit * 0.5698403), g = sqrt(-2.0 * log(max(r1, 1e-3)));
-    float rip = (vnoise(vec3(vP.xz * 9.0, uTime * 1.5)) - 0.5) * 0.010; m += vec2(cos(6.2831853 * r2) * 0.14, sin(6.2831853 * r2) * 0.55) * g * rough * mix(0.25, 1.0, nv * 4.0) * 0.5 + n.xz * vec2(0.06, -0.10) * (1.0 - pud) + rip;
-    c += texture(uMirror, clamp(m, vec2(0.002), vec2(0.998))).rgb * F + lamps(vP, vec3(0.0, 1.0, 0.0), V, max(rough, 0.25), vec3(0.03), a) * (1.0 - F);
+    float rip = (vnoise(vec3(vR.xz * 9.0, uTime * 1.5)) - 0.5) * 0.010; m += vec2(cos(6.2831853 * r2) * 0.14, sin(6.2831853 * r2) * 0.55) * g * rough * mix(0.25, 1.0, nv * 4.0) * 0.5 + n.xz * vec2(0.06, -0.10) * (1.0 - pud) + rip;
+    vec3 mir = env(vP, reflect(-V, n), rough); if (flatness > 0.0) mir = mix(mir, texture(uMirror, clamp(m, vec2(0.002), vec2(0.998))).rgb, flatness); c += mir * F + lamps(vP, ng, V, max(rough, 0.25), vec3(0.03), a) * (1.0 - F);
     o = vec4(air(c, vP), 1.0); return;
   }
-  vec3 w = abs(ng); vec2 uv = (w.y > 0.6 ? vP.xz : w.x > 0.6 ? vP.zy : vP.xy) / 2.4; vec3 a = lin(texture(uConc, uv).rgb) * 0.62, q = texture(uConcN, uv).rgb; float st = fbm(vec3(vP.xz * 0.8, vP.y * 3.0)); a *= 0.55 + 0.7 * st;
+  vec3 w = abs(ng); vec2 uv = (w.y > 0.6 ? vR.xz : w.x > 0.6 ? vR.zy : vR.xy) / 2.4; vec3 a = lin(texture(uConc, uv).rgb) * 0.62, q = texture(uConcN, uv).rgb; float st = fbm(vec3(vR.xz * 0.8, vR.y * 3.0)); a *= 0.55 + 0.7 * st;
   Surf s = surf(a, 0.45 + 0.3 * st, texN(ng, vP, uv, q.rg, 0.9)); o = vec4(air(shade(vP, ng, s), vP), 1.0);
 }`;
 
@@ -227,7 +258,7 @@ void main() {
 
 // ---- the titan: wet, weathered hide over muscle. vR is the unscaled body, so detail stays put as the leg moves
 export const FRAG_TITAN = /* glsl */ `
-uniform float uVeil; float gPx;
+uniform float uVeil, uScale; uniform vec2 uCloud; float gPx;
 float ridge(vec3 p) { return 1.0 - abs(vnoise(p) * 2.0 - 1.0); }
 float keep(float freq) { return smoothstep(1.1, 0.35, freq * gPx); }          // drop detail finer than a pixel
 struct Hide { float h, strand, fold, crack, vein; };
@@ -235,22 +266,22 @@ Hide hide(vec3 p) {
   Hide q; vec3 w = p + 0.012 * (vec3(vnoise(p * 28.0), vnoise(p * 28.0 + 19.0), vnoise(p * 28.0 + 41.0)) - 0.5);
   float knee = exp(-pow((p.y - 0.46) / 0.055, 2.0)), ank = exp(-pow((p.y - 0.095) / 0.035, 2.0)), foot = smoothstep(0.10, 0.05, p.y), toe = smoothstep(0.06, 0.10, p.z) * foot;
   q.strand = ridge(vec3(w.x * 44.0, w.y * 5.0, w.z * 44.0)) * 0.65 + ridge(vec3(w.x * 100.0, w.y * 11.0, w.z * 100.0)) * 0.35 * keep(100.0);
-  q.fold = pow(ridge(vec3(w.x * 14.0, w.y * 80.0, w.z * 14.0)), 2.0) * (knee + ank) * keep(80.0) + pow(ridge(vec3(w.x * 22.0, w.y * 60.0, w.z * 120.0)), 2.0) * toe * keep(120.0);
+  q.fold = pow(ridge(vec3(w.x * 38.0, w.y * 74.0 + 5.0 * vnoise(p * 24.0), w.z * 38.0)), 2.0) * (knee + ank) * keep(80.0) + pow(ridge(vec3(w.x * 22.0, w.y * 60.0, w.z * 120.0)), 2.0) * toe * keep(120.0);
   q.crack = pow(ridge(w * vec3(70.0, 48.0, 70.0)), 3.0) * 0.6 * keep(70.0) + pow(ridge(w * vec3(150.0, 110.0, 150.0)), 3.0) * 0.4 * keep(150.0);
   q.vein = smoothstep(0.62, 0.99, ridge(vec3(w.x * 15.0, w.y * 7.0, w.z * 15.0) + 1.1 * vnoise(p * 22.0))) * smoothstep(0.02, 0.10, p.y);
-  q.h = q.strand * 0.0052 * (1.0 - foot) - q.fold * 0.0040 - q.crack * 0.0030 + q.vein * 0.0011 + vnoise(p * 380.0) * 0.0005 * keep(380.0) + vnoise(p * 30.0) * 0.004; return q;
+  q.h = q.strand * 0.0062 * (1.0 - foot) - q.fold * 0.0050 - q.crack * 0.0026 + q.vein * 0.0050 + vnoise(p * 380.0) * 0.0005 * keep(380.0) + vnoise(p * 30.0) * 0.004; return q;
 }
 void main() {
   clipMirror(); vec3 ng = faceN(), p = vR; float D = length(uEye - vP); gPx = length(fwidth(p)) * 0.7; Hide q = hide(p);
   // gradient in the body's own space, then carried to the world through the screen: smooth, no 2x2 blocks
   float e = max(gPx * 0.8, 0.0006); vec3 g = vec3(hide(p + vec3(e, 0.0, 0.0)).h, hide(p + vec3(0.0, e, 0.0)).h, hide(p + vec3(0.0, 0.0, e)).h) - q.h; g /= e;
-  vec3 px = dFdx(p), py = dFdy(p), wx = dFdx(vP), wy = dFdy(vP), a = cross(wy, ng), b = cross(ng, wx); float det = dot(wx, a); vec3 n = normalize(ng - clamp(sign(det) * (dot(g, px) * a + dot(g, py) * b) / max(abs(det), 1e-9) * 105.0, -1.1, 1.1));
+  vec3 px = dFdx(p), py = dFdy(p), wx = dFdx(vP), wy = dFdy(vP), a = cross(wy, ng), b = cross(ng, wx); float det = dot(wx, a); vec3 n = normalize(ng - clamp(sign(det) * (dot(g, px) * a + dot(g, py) * b) / max(abs(det), 1e-9) * uScale, -1.5, 1.5));
   float m = fbm(p * 13.0), m2 = fbm(p * vec3(50.0, 12.0, 50.0));
-  vec3 alb = mix(vec3(0.150, 0.085, 0.062), vec3(0.290, 0.180, 0.135), m); alb = mix(alb, vec3(0.120, 0.038, 0.028), smoothstep(0.45, 0.72, m2) * 0.7); alb = mix(alb, vec3(0.075, 0.045, 0.052), q.vein * 0.5);
-  alb *= mix(1.0, 0.35, clamp(q.crack + q.fold * 0.5, 0.0, 1.0)) * (0.35 + 0.95 * q.strand); float nail = smoothstep(0.112, 0.118, p.z) * smoothstep(0.012, 0.018, p.y) * step(0.6, vN.y); alb = mix(alb, vec3(0.20, 0.17, 0.12), nail * 0.7);
-  float run = smoothstep(0.50, 0.70, vnoise(vec3(p.x * 80.0, p.y * 4.0 + uTime * 0.02, p.z * 80.0)));                        // water running down
-  Surf s = surf(alb * mix(1.0, 0.7, run), mix(0.74, 0.50, run), n); s.ao = (1.0 - 0.5 * clamp(q.crack + q.fold * 0.5, 0.0, 1.0)) * mix(0.72, 1.0, smoothstep(-0.6, 0.6, ng.y));
-  float cloud = smoothstep(58.0, 106.0, vP.y + 9.0 * (fbm(vec3(vP.xz * 0.05, vP.y * 0.05 + uTime * 0.03)) - 0.5)), T = exp(-fogDepth(uEye, vP) * uVeil - 5.5 * cloud * cloud); vec3 d = normalize(vP - uEye); d.y = abs(d.y); o = vec4(shade(vP, n, s) * T + sky(d, 0.0) * (1.0 - T) + halo(uEye, vP), 1.0);
+  vec3 alb = mix(vec3(0.150, 0.085, 0.062), vec3(0.290, 0.180, 0.135), m); alb = mix(alb, vec3(0.120, 0.038, 0.028), smoothstep(0.45, 0.72, m2) * 0.7); alb = mix(alb, vec3(0.075, 0.045, 0.052), q.vein * 0.75);
+  alb *= mix(1.0, 0.22, clamp(q.crack * 0.6 + q.fold * 0.8, 0.0, 1.0)) * (0.35 + 0.95 * q.strand); float nail = smoothstep(0.112, 0.118, p.z) * smoothstep(0.012, 0.018, p.y) * step(0.6, vN.y); alb = mix(alb, vec3(0.20, 0.17, 0.12), nail * 0.7);
+  float run = smoothstep(0.42, 0.66, vnoise(vec3(p.x * 80.0, p.y * 4.0 + uTime * 0.02, p.z * 80.0)));                        // water running down
+  Surf s = surf(alb * mix(1.0, 0.7, run), mix(0.62, 0.30, run), n); s.f0 = vec3(mix(0.036, 0.052, run)); s.ao = (1.0 - 0.5 * clamp(q.crack + q.fold * 0.5, 0.0, 1.0)) * mix(0.72, 1.0, smoothstep(-0.6, 0.6, ng.y)) * mix(1.0, 0.55, smoothstep(0.78, 1.0, p.y));   // the body above shades the hip
+  float cloud = smoothstep(uCloud.x, uCloud.y, vP.y + 9.0 * (fbm(vec3(vP.xz * 0.05, vP.y * 0.05 + uTime * 0.03)) - 0.5)), T = exp(-fogDepth(uEye, vP) * uVeil - 4.0 * cloud * cloud); vec3 d = normalize(vP - uEye); d.y = abs(d.y); o = vec4(shade(vP, n, s) * T + sky(d, 0.0) * (1.0 - T) + halo(uEye, vP), 1.0);
 }`;
 
 // ---- the car's cabin
@@ -316,15 +347,15 @@ float N(vec3 x) { return texture(uN3, x / 64.0).r; }
 float dens(vec3 p) {
   vec3 q = p - uAt.xyz; float a = uAge, r = length(q.xz), g = 1.0 - exp(-a * 1.5);
   vec3 w = q * 0.21 + vec3(0.0, -a * 0.9, 0.0) - normalize(vec3(q.x, 0.3, q.z)) * a * 0.35; float n = N(w) * 0.5 + N(w * 2.1 + 5.0) * 0.27 + N(w * 4.7 + 9.0) * 0.15 + N(w * 10.1 + 2.0) * 0.08;
-  float R = 5.0 + 17.0 * g, ring = exp(-pow((r - R * 0.72) / (2.0 + 5.0 * g), 2.0)) * exp(-max(q.y, 0.0) / (1.0 + 5.5 * g)), col = exp(-pow(r / (4.5 + 5.0 * g), 2.0)) * smoothstep(4.0 + 26.0 * g, 0.0, q.y), wisp = exp(-pow(r / (R * 1.15), 2.0)) * exp(-abs(q.y - 7.0 * g) / (3.0 + 7.0 * g)) * 0.45;
-  n = smoothstep(0.30, 0.68, n); float e = (ring * 1.1 + col * 0.9 + wisp) * smoothstep(-6.0, 0.0, q.y); return max(e * 1.35 - (1.0 - n) * 0.95, 0.0) * 1.3 * smoothstep(0.0, 0.12, a) * uAt.w;
+  float R = 11.0 + 12.0 * g, ring = exp(-pow((r - R * 0.72) / (2.0 + 5.0 * g), 2.0)) * exp(-max(q.y, 0.0) / (1.0 + 5.5 * g)), col = exp(-pow(r / (4.5 + 5.0 * g), 2.0)) * smoothstep(4.0 + 26.0 * g, 0.0, q.y), wisp = exp(-pow(r / (R * 1.15), 2.0)) * exp(-abs(q.y - 7.0 * g) / (3.0 + 7.0 * g)) * 0.45;
+  float fl = exp(-a * 7.0); ring *= 1.0 + 1.6 * fl; ring *= 1.0 - 0.90 * smoothstep(15.0, 8.0, abs(q.x + 1.0)) * smoothstep(-9.0, 2.0, q.z) * smoothstep(0.15, 0.7, a); float shin = smoothstep(6.0, 14.0, length(vec2(q.x - 4.0, (q.z + 9.0) * 0.8))); n = smoothstep(0.30, 0.68, n); float e = (ring * 1.1 + col * 0.20 * shin + wisp * (0.25 + 0.75 * shin)) * smoothstep(-6.0, 0.0, q.y); return max(e * 1.35 - (1.0 - n) * 0.95, 0.0) * 1.3 * smoothstep(0.0, 0.035, a) * uAt.w;
 }
 void main() {
   vec4 a = uInv * vec4(vUv * 2.0 - 1.0, 0.5, 1.0); vec3 d = normalize(a.xyz / a.w - uEye); float z = texture(uDepth, vUv).r; vec4 h = uInv * vec4(vUv * 2.0 - 1.0, z * 2.0 - 1.0, 1.0); float L = z >= 0.9999 ? 400.0 : length(h.xyz / h.w - uEye);
   vec3 c = uAt.xyz + vec3(0.0, 9.0, 0.0) - uEye; float R = 36.0, b = dot(c, d), e = b * b - dot(c, c) + R * R; o = vec4(0.0); if (e < 0.0) return; e = sqrt(e); float t0 = max(b - e, 0.5), t1 = min(b + e, L); if (t1 <= t0) return;
   const int S = 14; float dt = (t1 - t0) / float(S), T = 1.0; vec3 C = vec3(0.0); float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uJit * 0.61803399);
   for (int i = 0; i < S; i++) {
-    vec3 p = uEye + d * (t0 + (float(i) + j) * dt); float s = dens(p); if (s > 0.002) { float up = dens(p + vec3(-0.8, 2.6, 0.6)) + dens(p + vec3(-1.6, 6.0, 1.0)); float k = 1.0 - exp(-s * dt * 0.42); vec3 l = mix(vec3(0.24, 0.195, 0.155), vec3(1.02, 0.92, 0.80), exp(-up * 1.5)) * uSkyGain * dot(uFogCol, vec3(0.333)) * 0.98; C += T * k * l; T *= 1.0 - k; if (T < 0.02) break; }
+    vec3 p = uEye + d * (t0 + (float(i) + j) * dt); float s = dens(p); if (s > 0.002) { float up = dens(p + vec3(-0.8, 2.6, 0.6)) + dens(p + vec3(-1.6, 6.0, 1.0)); float k = 1.0 - exp(-s * dt * 0.36); vec3 l = mix(vec3(0.24, 0.195, 0.155), vec3(1.02, 0.92, 0.80), exp(-up * 1.5)) * uSkyGain * dot(uFogCol, vec3(0.333)) * 0.98; C += T * k * l; T *= 1.0 - k; if (T < 0.02) break; }
   }
   float f = 1.0 - exp(-uFogD.x * max(t0, 20.0)); float A = 1.0 - T; o = vec4(mix(C, uFogCol * uSkyGain * A, f), A);
 }`;

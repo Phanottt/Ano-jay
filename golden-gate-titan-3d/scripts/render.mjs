@@ -26,7 +26,7 @@ if (process.send) { // worker: one browser, takes jobs until there are none
 } else {
   let list = [];
   if (mode === 'stills') { const dir = path.resolve(ROOT, arg.dir ?? 'out/stills'); fs.mkdirSync(dir, { recursive: true }); list = arg.at.split(',').map((s) => ({ still: true, frame: Math.round(+s * fps), frames: 1, file: path.join(dir, `t${s}.png`) })); } else {
-    const dir = path.join(ROOT, arg.dir ?? `out/chunks-${fps}`), SIZE = 24, a0 = Math.round(+(arg.from ?? 0) * fps), b0 = Math.round(+(arg.to ?? SECONDS) * fps); fs.mkdirSync(dir, { recursive: true });
+    const dir = path.join(ROOT, arg.dir ?? `out/chunks-${fps}`), SIZE = +(arg.chunk ?? 24), a0 = Math.round(+(arg.from ?? 0) * fps), b0 = Math.round(+(arg.to ?? SECONDS) * fps); fs.mkdirSync(dir, { recursive: true });
     for (let a = a0; a < b0; a += SIZE) { const b = Math.min(b0, a + SIZE) - 1, file = path.join(dir, `${String(a).padStart(4, '0')}-${String(b).padStart(4, '0')}.mp4`); if (!fs.existsSync(file)) list.push({ range: [a, b], frames: b - a + 1, file }); }
   }
   const total = list.reduce((s, j) => s + j.frames, 0), t0 = Date.now(); if (!total) { console.log('nothing to render'); process.exit(0); }

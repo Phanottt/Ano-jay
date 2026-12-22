@@ -1,14 +1,12 @@
-// Thin layer over the official ammo.js build: worlds, hollow vase shapes, state recording, contact log.
+// Thin layer over the official ammo.js build: worlds, state recording, contact log. 1 unit = 1 m.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { massProperties } from '../../src/shared/profile.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const OUT = path.resolve(here, '../../public/sim'); fs.mkdirSync(OUT, { recursive: true });
-export const G = 98.1;            // 1 unit = 10 cm, so g = 98.1 units / s^2
-export const DENSITY = 2.4;       // kg per unit^3 (porcelain, 2.4 g/cm^3)
+export const G = 9.81;
 
 export async function loadAmmo() {
   const file = path.resolve(here, '../../vendor/ammo/ammo.wasm.js');
@@ -63,7 +61,7 @@ export class World {
       const m = D.getManifoldByIndexInternal(k), c = m.getNumContacts(); if (!c) continue;
       let sum = 0, bx = 0, by = 0, bz = 0, nx = 0, ny = 0, nz = 0, best = -1, live = 0;
       for (let i = 0; i < c; i++) {
-        const p = m.getContactPoint(i); if (p.getDistance() > 0.02) continue; live++;
+        const p = m.getContactPoint(i); if (p.getDistance() > 0.05) continue; live++;
         const j = p.getAppliedImpulse(); sum += j;
         if (j > best) { best = j; const w = p.get_m_positionWorldOnB(); bx = w.x(); by = w.y(); bz = w.z(); const u = p.get_m_normalWorldOnB(); nx = u.x(); ny = u.y(); nz = u.z(); }
       }
@@ -99,9 +97,6 @@ export class Recorder {
 }
 export const writeJson = (name, o) => fs.writeFileSync(path.join(OUT, name + '.json'), JSON.stringify(o));
 
-export const MASS = massProperties(DENSITY);
-
-export { vaseHulls, solidHulls } from '../../src/shared/hulls.js';
 export function compound(w, hulls, margin = 0.02) {
   const c = new w.A.btCompoundShape(true), t = new w.A.btTransform(); t.setIdentity(); for (const h of hulls) c.addChildShape(t, w.hull(h, margin)); return c;
 }

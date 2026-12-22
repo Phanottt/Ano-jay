@@ -13,11 +13,14 @@ export async function model(base, name) {
 }
 // keep the triangles whose kind passes, sharing the vertices
 export function pick(g, test) { const I = g.index.array, S = g.meta.stride, out = []; for (let i = 0; i < I.length; i += 3) if (test(g.raw[I[i] * S + 8])) out.push(I[i], I[i + 1], I[i + 2]); const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(out); return h; }
+// a lighter copy for things a few pixels tall: corners closer than e metres become one
+export function coarse(g, e) { const S = g.meta.stride, v = g.raw, map = new Map(), id = new Uint32Array(g.meta.verts); for (let i = 0; i < id.length; i++) { const o = i * S, k = [v[o], v[o + 1], v[o + 2]].map((x) => Math.round(x / e)).join() + `,${Math.round(v[o + 3])},${Math.round(v[o + 4])},${Math.round(v[o + 5])},${v[o + 8]},${v[o + 9]}`; if (!map.has(k)) map.set(k, i); id[i] = map.get(k); }
+  const I = g.index.array, out = [], h = new THREE.BufferGeometry(), q = (i) => [0, 1, 2].map((c) => Math.round(v[i * S + c] / e)).join(); for (let i = 0; i < I.length; i += 3) { const a = id[I[i]], b = id[I[i + 1]], c = id[I[i + 2]], A = q(a), B = q(b), C = q(c); if (A !== B && B !== C && A !== C) out.push(a, b, c); } for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(new THREE.BufferAttribute(new Uint32Array(out), 1)); return Object.assign(h, { meta: g.meta, raw: v }); }
 export function canvasTexture(w, h, draw) { const c = new OffscreenCanvas(w, h), x = c.getContext('2d'); x.translate(0, h); x.scale(1, -1); draw(x, w, h); const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; t.minFilter = THREE.LinearMipmapLinearFilter; return t; }
 // a growing mesh of boxes and tubes
 export class Builder {
-  constructor() { this.p = []; this.n = []; this.u = []; this.k = []; this.i = []; }
-  quad(P, n, U, k) { const b = this.p.length / 3; P.forEach((p, j) => { this.p.push(...p); this.n.push(...(Array.isArray(n[0]) ? n[j] : n)); this.u.push(...U[j]); this.k.push(...k); }); this.i.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+  constructor() { this.p = []; this.n = []; this.u = []; this.k = []; this.i = []; this.d = []; this.id = -1; }
+  quad(P, n, U, k) { const b = this.p.length / 3; P.forEach((p, j) => { this.p.push(...p); this.n.push(...(Array.isArray(n[0]) ? n[j] : n)); this.u.push(...U[j]); this.k.push(...k); this.d.push(this.id); }); this.i.push(b, b + 1, b + 2, b, b + 2, b + 3); }
   // beam from a to b; w along side axis, d across it. uv in metres (across, along); info = [half width, style]
   beam(a, b, w, d, side = [1, 0, 0], style = 0, rivets = true, w2 = w, d2 = d) {
     const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), t = B.clone().sub(A), L = t.length(); t.normalize(); const y = new THREE.Vector3(...side).cross(t).normalize(), x = t.clone().cross(y), c = (O, i, j, W, D) => O.clone().addScaledVector(x, (i * W) / 2).addScaledVector(y, (j * D) / 2).toArray(), s = [[1, 1, -1, 1], [-1, 1, -1, -1], [-1, -1, 1, -1], [1, -1, 1, 1]], N = [y, x.clone().negate(), y.clone().negate(), x];
@@ -26,8 +29,10 @@ export class Builder {
   }
   tube(P, r, m = 10, style = 1) {
     const V = P.map((p) => new THREE.Vector3(...p)), b = this.p.length / 3; let len = 0;
-    V.forEach((v, i) => { const t = V[Math.min(i + 1, V.length - 1)].clone().sub(V[Math.max(i - 1, 0)]).normalize(), a = new THREE.Vector3(Math.abs(t.x) > 0.9 ? 0 : 1, Math.abs(t.x) > 0.9 ? 1 : 0, 0).cross(t).normalize(), c = t.clone().cross(a), R = Array.isArray(r) ? r[i] : r; if (i) len += v.distanceTo(V[i - 1]); for (let j = 0; j <= m; j++) { const w = (j / m) * Math.PI * 2, n = a.clone().multiplyScalar(Math.cos(w)).addScaledVector(c, Math.sin(w)); this.p.push(...v.clone().addScaledVector(n, R).toArray()); this.n.push(...n.toArray()); this.u.push((j / m) * Math.PI * 2 * R, len); this.k.push(0, style); } });
+    V.forEach((v, i) => { const t = V[Math.min(i + 1, V.length - 1)].clone().sub(V[Math.max(i - 1, 0)]).normalize(), a = new THREE.Vector3(Math.abs(t.x) > 0.9 ? 0 : 1, Math.abs(t.x) > 0.9 ? 1 : 0, 0).cross(t).normalize(), c = t.clone().cross(a), R = Array.isArray(r) ? r[i] : r; if (i) len += v.distanceTo(V[i - 1]); for (let j = 0; j <= m; j++) { const w = (j / m) * Math.PI * 2, n = a.clone().multiplyScalar(Math.cos(w)).addScaledVector(c, Math.sin(w)); this.p.push(...v.clone().addScaledVector(n, R).toArray()); this.n.push(...n.toArray()); this.u.push((j / m) * Math.PI * 2 * R, len); this.k.push(0, style); this.d.push(this.id); } });
     for (let i = 0; i + 1 < V.length; i++) for (let j = 0; j < m; j++) { const q = b + i * (m + 1) + j; this.i.push(q, q + 1, q + m + 2, q, q + m + 2, q + m + 1); }
   }
+  // split into what stands still and what rides on a piece of deck
+  parts() { const all = this.build(), I = this.i, a = [], b = []; for (let i = 0; i < I.length; i += 3) (this.d[I[i]] < 0 ? a : b).push(I[i], I[i + 1], I[i + 2]); all.setAttribute('aId', new THREE.BufferAttribute(new Float32Array(this.d), 1)); return [a, b].map((x) => { const g = new THREE.BufferGeometry(); for (const k in all.attributes) g.setAttribute(k, all.attributes[k]); g.setIndex(x); return g; }); }
   build() { const g = new THREE.BufferGeometry(), A = (n, a, k) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), k)); A('position', this.p, 3); A('normal', this.n, 3); A('aUv', this.u, 2); A('aInfo', this.k, 2); g.setIndex(this.i); return g; }
 }

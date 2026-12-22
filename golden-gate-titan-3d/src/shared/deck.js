@@ -1,0 +1,43 @@
+// The roadway cut into convex pieces before the blow: small near the foot, large slabs further out. Units: metres, seconds.
+import { CONTACT } from '../film/timeline.js';
+export const Z0 = 14, Z1 = -118, EDGE = 10.95, OUT = 14.95, ROAD_T = 0.55;
+export const FOOT = { ankle: [1.0, -54], dir: [Math.sin((-32 * Math.PI) / 180), Math.cos((-32 * Math.PI) / 180)], heel: -7.6, toe: 24.3, half: 7.6 };
+export const footMid = [FOOT.ankle[0] + FOOT.dir[0] * 8, FOOT.ankle[1] + FOOT.dir[1] * 8];
+// distance from the sole's outline on the road (negative under the foot)
+export function footDist(x, z) { const a = FOOT.heel + 5.5, b = FOOT.toe - 5.5, dx = x - FOOT.ankle[0], dz = z - FOOT.ankle[1], u = Math.min(b, Math.max(a, dx * FOOT.dir[0] + dz * FOOT.dir[1])); return Math.hypot(dx - FOOT.dir[0] * u, dz - FOOT.dir[1] * u) - 6.6; }
+const rand = (seed) => { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+// when a piece loses its floor beams and hangers. Until then it is part of the bridge that still stands
+export function releaseAt(x, z, r = 0.5) {
+  const d = footDist(x, z); if (d < 3.5) return CONTACT - 0.004; if (d < 10 && z < -22) return CONTACT + 0.01 + d * 0.012 + 0.10 * r;
+  if (z < footMid[1]) return 24.15 + Math.max(0, -64 - z) * 0.040 + 0.3 * r;                      // far side, running away from us
+  if (z < -8.5) return 24.45 + (z + 34) * 0.050 + 0.22 * r;                                      // near side, coming towards us
+  return 26.0 + (z + 8.5) * 0.012 + 0.05 * r;                                                    // our own section
+}
+function clip(P, nx, nz, d, tag) { // keep nx*x + nz*z <= d. P: [[x, z, tag of the edge that starts here]]
+  const o = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], da = nx * a[0] + nz * a[1] - d, db = nx * b[0] + nz * b[1] - d; if (da <= 0) { o.push(a); if (db > 0) { const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, tag]); } } else if (db <= 0) { const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2]]); } } return o;
+}
+const centroid = (P) => { let A = 0, x = 0, z = 0; P.forEach((a, i) => { const b = P[(i + 1) % P.length], c = a[0] * b[1] - b[0] * a[1]; A += c; x += (a[0] + b[0]) * c; z += (a[1] + b[1]) * c; }); return [x / (3 * A), z / (3 * A), Math.abs(A) / 2]; };
+export function makeDeck({ seed = 5 } = {}) {
+  const R = rand(seed), sites = [], gap = (x, z) => { const d = Math.max(0, footDist(x, z)); return Math.min(4.8, 1.05 + d * 0.085 + Math.max(0, d - 12) * 0.12); };
+  for (let k = 0; k < 90000; k++) { const x = (R() * 2 - 1) * EDGE, z = Z1 + (Z0 - Z1) * R(), g = gap(x, z); if (sites.every((s) => (s[0] - x) ** 2 + (s[1] - z) ** 2 > g * g)) sites.push([x, z, 0]); }
+  for (const s of [-1, 1]) for (let z = Z0 - 1.9; z > Z1; z -= 3.81) sites.push([s * (12.95 + (R() - 0.5) * 0.8), z + (R() - 0.5) * 0.9, s]);
+  let cells; for (let it = 0; it < 2; it++) {
+    cells = sites.map((s, i) => { const x0 = s[2] === 0 ? -EDGE : s[2] < 0 ? -OUT : EDGE, x1 = s[2] === 0 ? EDGE : s[2] < 0 ? -EDGE : OUT; let P = [[x0, Z1, -1], [x1, Z1, -2], [x1, Z0, -3], [x0, Z0, -4]];
+      sites.map((q, j) => [j, q[2] === s[2] && j !== i ? (q[0] - s[0]) ** 2 + (q[1] - s[1]) ** 2 : 1e9]).filter((q) => q[1] < 400).sort((a, b) => a[1] - b[1]).slice(0, 26).forEach(([j]) => { const q = sites[j], nx = q[0] - s[0], nz = q[1] - s[1]; P = clip(P, nx, nz, (q[0] ** 2 + q[1] ** 2 - s[0] ** 2 - s[1] ** 2) / 2, j); }); return { P, side: s[2] }; });
+    if (it === 0) cells.forEach((c, i) => { const m = centroid(c.P); if (sites[i][2] === 0) { sites[i][0] = m[0] * 0.6 + sites[i][0] * 0.4; sites[i][1] = m[1] * 0.6 + sites[i][1] * 0.4; } });
+  }
+  const f = (v) => +v.toFixed(4), out = cells.map(({ P, side }) => { const Q = P.filter((a, i) => { const b = P[(i + 1) % P.length]; return Math.hypot(a[0] - b[0], a[1] - b[1]) > 1e-3; }), m = centroid(Q), top = side ? 0.2 : 0, bot = side ? -0.45 : -ROAD_T; return { side, top, bot, area: f(m[2]), c: [f(m[0]), (top + bot) / 2, f(m[1])], poly: Q.map((a) => [f(a[0]), f(a[1]), a[2]]), t: f(releaseAt(m[0], m[1], R())) }; });
+  const bonds = []; out.forEach((c, i) => c.poly.forEach((a, k) => { const b = c.poly[(k + 1) % c.poly.length], L = Math.hypot(a[0] - b[0], a[1] - b[1]); if (a[2] > i && L > 0.12) bonds.push({ a: i, b: a[2], p: [(a[0] + b[0]) / 2, c.c[1], (a[1] + b[1]) / 2], len: L });
+    if (c.side && a[2] < 0 && Math.abs(Math.abs(a[0]) - EDGE) < 1e-3 && Math.abs(Math.abs(b[0]) - EDGE) < 1e-3) out.forEach((q, j) => { if (q.side) return; q.poly.forEach((u, m) => { const v = q.poly[(m + 1) % q.poly.length]; if (Math.abs(u[0] - a[0]) > 1e-3 || Math.abs(v[0] - a[0]) > 1e-3) return; const lo = Math.max(Math.min(a[1], b[1]), Math.min(u[1], v[1])), hi = Math.min(Math.max(a[1], b[1]), Math.max(u[1], v[1])); if (hi - lo > 0.12) bonds.push({ a: i, b: j, p: [a[0], -0.2, (lo + hi) / 2], len: hi - lo }); }); }); }));
+  return { cells: out, bonds };
+}
+export const inside = (P, x, z) => { let s = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], c = (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]); if (Math.abs(c) < 1e-9) continue; if (s && Math.sign(c) !== s) return false; s = Math.sign(c); } return true; };
+export const cellAt = (cells, x, z) => cells.findIndex((c) => Math.abs(c.c[0] - x) < 8 && Math.abs(c.c[2] - z) < 8 && inside(c.poly, x, z));
+
+// ---- cables and hangers as chains of points
+export const SNAP = { '-1': 22.52, 1: 22.58 }, BREAK = { '-1': -37.5, 1: -34 }, HOLD = -13;
+export function makeRopes(cableY, CABLE_X, TOWER_Z, PANEL) {
+  const ropes = []; for (const s of [-1, 1]) { const x = s * CABLE_X, B = BREAK[s], P = (z) => [x, cableY(z), z], near = [], far = []; for (let z = 70; z > HOLD + 0.1; z -= 4.15) near.push(P(z)); const n = Math.round((HOLD - B) / 1.75); const held = near.length; for (let i = 0; i <= n; i++) near.push(P(HOLD + ((B - HOLD) * i) / n));
+    const m = Math.round((B - TOWER_Z) / 2.3); for (let i = 0; i <= m; i++) far.push(P(B + ((TOWER_Z - B) * i) / m)); ropes.push({ kind: 'near', s, r: 0.47, pts: near, held }, { kind: 'far', s, r: 0.47, pts: far, held: 0 });
+    for (let z = 53.34; z > TOWER_Z + 6; z -= PANEL) { const k = Math.min(8, Math.max(3, Math.round(cableY(z) / 3.4))), top = cableY(z) - 0.2, bot = 0.4; ropes.push({ kind: 'hanger', s, z, r: 0.047, pts: Array.from({ length: k + 1 }, (_, i) => [x, top + ((bot - top) * i) / k, z]) }); } } return ropes;
+}
