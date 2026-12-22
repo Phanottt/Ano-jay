@@ -9,10 +9,9 @@
   },
   "scripts": {
     "studio": "remotion studio src/remotion/index.jsx",
-    "sound:fetch": "node audio/fetch.mjs",
-    "sound": "node audio/cues.mjs && python3 audio/mix.py && node scripts/master.mjs audio",
-    "render": "node scripts/render.mjs film",
-    "master": "node scripts/master.mjs film"
+    "sound": "node scripts/cues.mjs && python3 audio/mix.py",
+    "render": "node scripts/render.mjs film --quality=8",
+    "master": "node scripts/master.mjs"
   },
   "dependencies": {
     "@remotion/bundler": "^4.0.551",
