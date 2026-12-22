@@ -1,43 +1,30 @@
-// One continuous camera take. Keys are written in the script's Blender coordinates (X east, Y north, Z up) with a look-at
-// point (or an explicit yaw / pitch) and a lens in mm (36 mm sensor width... height-fit: 28 mm outdoors, 35 mm in rooms,
-// 50 mm close-ups). Position, yaw, pitch and lens each run through a monotone cubic (no overshoot), so every move eases
-// into its stops and the whips stay inside their 16 frames.
+// The camera holds still and makes one eased move per story beat. Positions are in the script's Blender coordinates (X east,
+// Y north, Z up): position, look-at point and a lens in mm (36 mm sensor, height-fit). Each move runs position, look-at and
+// lens through the same smootherstep curve, so they start and stop together. No whips, no shake, no roll.
 import * as THREE from 'three';
-import {pchip} from './math';
+import {lerp, smoother} from './math';
 
 type V = [number, number, number];
-export type Key = {t: number; p: V; at?: V; yaw?: number; pitch?: number; mm: number; stop?: boolean; spin?: 1 | -1};
+export type Pose = {p: V; at: V; mm: number};
+/** move from the previous pose to `to` between t0 and t1; `via` bows the path (quadratic Bezier) to stay clear of someone.
+    t0 == t1 is a change of framing that must be covered by a full-frame effect (the sandstorm). */
+export type Move = {t0: number; t1: number; to: Pose; via?: V; row?: number};
 export type CamState = {p: THREE.Vector3; yaw: number; pitch: number; fov: number; mm: number};
 
 /** vertical field of view for a focal length, with the 36 mm frame width fitted to the 9:16 frame height */
 export const fovOf = (mm: number) => 2 * Math.atan(18 / mm) * 180 / Math.PI;
 
-export function makeCam(keys: Key[]) {
-  // yaw/pitch from look-at points, yaw unwrapped key to key (spin forces the long way round)
-  const yaws: number[] = [], pitches: number[] = [];
-  keys.forEach((k, i) => {
-    let yaw: number, pitch: number;
-    if (k.at) {
-      const dx = k.at[0] - k.p[0], dy = k.at[1] - k.p[1], dz = k.at[2] - k.p[2];
-      yaw = Math.atan2(dy, dx) * 180 / Math.PI; pitch = Math.atan2(dz, Math.hypot(dx, dy)) * 180 / Math.PI;
-    } else { yaw = k.yaw!; pitch = k.pitch!; }
-    if (k.yaw !== undefined && k.at) yaw = k.yaw;
-    if (k.pitch !== undefined && k.at) pitch = k.pitch;
-    if (i > 0) {
-      const prev = yaws[i - 1];
-      while (yaw - prev > 180) yaw -= 360;
-      while (yaw - prev < -180) yaw += 360;
-      if (k.spin === 1 && yaw < prev) yaw += 360;
-      if (k.spin === -1 && yaw > prev) yaw -= 360;
-    }
-    yaws.push(yaw); pitches.push(pitch);
-  });
-  const ts = keys.map((k) => k.t), stop = keys.map((k) => !!k.stop);
-  const fx = pchip(ts, keys.map((k) => k.p[0]), stop), fy = pchip(ts, keys.map((k) => k.p[1]), stop), fz = pchip(ts, keys.map((k) => k.p[2]), stop);
-  const fyaw = pchip(ts, yaws, stop), fpitch = pchip(ts, pitches, stop), fmm = pchip(ts, keys.map((k) => k.mm), stop);
+export function makeCam(start: Pose, moves: Move[]) {
   return (t: number): CamState => {
-    const mm = fmm(t);
-    return {p: new THREE.Vector3(fx(t), fy(t), fz(t)), yaw: fyaw(t), pitch: fpitch(t), mm, fov: fovOf(mm)};
+    let from = start, to = start, u = 0, via: V | undefined;
+    for (const m of moves) {
+      if (t < m.t0) break;
+      from = to; to = m.to; via = m.via; u = m.t1 > m.t0 ? smoother(m.t0, m.t1, t) : 1;
+    }
+    const at = [0, 1, 2].map((i) => lerp(from.at[i], to.at[i], u));
+    const p = [0, 1, 2].map((i) => (via ? lerp(lerp(from.p[i], via[i], u), lerp(via[i], to.p[i], u), u) : lerp(from.p[i], to.p[i], u)));
+    const dx = at[0] - p[0], dy = at[1] - p[1], dz = at[2] - p[2], mm = lerp(from.mm, to.mm, u);
+    return {p: new THREE.Vector3(p[0], p[1], p[2]), yaw: (Math.atan2(dy, dx) * 180) / Math.PI, pitch: (Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI, mm, fov: fovOf(mm)};
   };
 }
 

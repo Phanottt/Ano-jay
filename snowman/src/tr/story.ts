@@ -1,7 +1,7 @@
 // "How to keep a snowman alive in the desert" as a pure function of time (seconds), timed to the real voice-over (vo.ts).
 // One continuous take that loops: the last frame is frame 0 (the thermometer insert). Blender coordinates (X east, Y north, Z up).
 // Site: the snowman stands on the painted X at SN = (0.7, 0); the freezer box spans x -1.5..1.5, y -0.75..1.25 (front wall at y = -0.75).
-import {type Key, makeCam, type CamState} from './camera';
+import {type Move, type Pose, makeCam, type CamState} from './camera';
 import {clamp, impulse, inv, lerp, plin, psmooth, smooth, smoother, stepResp} from './math';
 import {TOTAL, WORDS} from './vo';
 import {pose, type Arm, type Pose3} from './chars/cast3d';
@@ -18,157 +18,81 @@ WORDS.forEach((w) => { (byLine[w[3]] ??= []).push(w[1]); });
 export const W = (line: number, k: number) => byLine[line - 1][k];   // start of the k-th word of line (1-based)
 
 // ------------------------------------------------------------------ camera
-const H = (t: number, o: Partial<Key> = {}): Key => ({t, p: [0, -7, 3.2], at: [0, 0.25, 1.1], mm: 28, ...o});
-/** frame 0 and the last frame: the finished snowman, close (payoff first); the film cuts to the thermometer at HOOK_END */
+/** frame 0 and the last frame: the thermometer standing in the sand */
 export const HOOK_END = 0, HOOK_T = 73.0;   // for t < HOOK_END the world is shown as it is at HOOK_T + t (the finished state)
-const START: Key = {t: 0, p: [4.6, -4.4, 1.95], at: [4.6, -2.2, 0.85], mm: 40};
+const P = (p: V, at: V, mm: number): Pose => ({p, at, mm});
+const START = P([4.6, -4.4, 1.95], [4.6, -2.2, 0.85], 40);
+const HOME = P([0, -7, 3.2], [0, 0.25, 1.1], 28);                      // the lot: snowman, X, house
+const BALLS = P([0.2, -5.2, 2.1], [0.55, -0.2, 0.8], 32);
+const TRUCK = P([-1.2, -11.0, 3.4], [-1.4, 0, 1.2], 28);
+const SNOW = P([0.7, -3.9, 0.6], [SN[0], 0, 0.95], 24);
+const WALL = P([-0.9, -3.8, 1.9], [-0.5, -0.4, 1.5], 38);
+const BOX = P([0, -7, 3.2], [0, 0.25, 1.1], 30);
+const GLASS = P([0.85, -3.0, 1.55], [SN[0], 0, 1.4], 45);
+const SUN_IN = P([0.75, -3.1, 1.55], [SN[0], 0, 1.4], 72);
+const PLANT = P([-0.1, -3.0, 0.9], [-0.35, 0, 0.45], 66);
+const FILM = P([-1.55, -3.4, 2.7], [-0.7, -0.9, 1.8], 35);
+const HOUSE = P([0.2, -7.0, 3.0], [0.2, 0.2, 1.4], 28);
+const PLUG = P([3.0, -1.9, 1.0], [SOCKET[0], SOCKET[1], 0.65], 50);
+const CORD = P([1.0, -8.0, 6.0], [8, -1, 0.6], 24);
+const CORD2 = P([1.3, -8.25, 6.15], [8.5, -1, 0.6], 24);
+const ROOF = P([1.8, -3.2, 4.5], [0, 0.25, 2.6], 32);
+const ROOF2 = P([0.6, -3.4, 4.0], [0, 0.25, 2.8], 32);
+const SUN = P([0, -6.0, 2.4], [0, -1.03, 5.75], 24);                   // pitch 34 deg, straight north
+const TEMP = P([0, -5.3, 1.6], [-0.05, 0.6, 1.25], 36);             // thermometer and snowman through the glass
+const BATT = P([-0.3, -6.2, 2.0], [-0.35, -1.0, 0.85], 31);
+const LAPSE = P([0.1, -6.9, 3.2], [0, 0.25, 1.1], 29);
+const HAT = P([0.4, -9.5, 0.7], [0.3, -6.2, 1.4], 24);
+const DUNE = P([0, -7.2, 3.2], [0, 0.25, 1.5], 28);
+const FACE = P([0.77, -1.5, 1.6], [SN[0], 0, 1.52], 50);
+const DRESS = P([0.1, -2.9, 1.7], [0.9, -0.1, 1.48], 36);
+const CAMEL = P([-1.6, -4.6, 2.2], [0.6, -0.9, 1.5], 38);
+const SHOCK = P([0.15, -3.4, 1.85], [SN[0], -0.2, 1.56], 88);
+const FINAL = P([0.1, -7.0, 3.3], [0, 0.1, 1.55], 30);                 // snowman, thermometer, glass, roof panels
+const PORTRAIT = P([0.7, -1.7, 1.65], [SN[0], -0.2, 1.56], 50);
 
-const ypOf = (k: Key): [number, number] => {
-  if (!k.at) return [k.yaw!, k.pitch!];
-  const dx = k.at[0] - k.p[0], dy = k.at[1] - k.p[1], dz = k.at[2] - k.p[2];
-  return [k.yaw ?? (Math.atan2(dy, dx) * 180) / Math.PI, k.pitch ?? (Math.atan2(dz, Math.hypot(dx, dy)) * 180) / Math.PI];
-};
-/** whip-pan cut between frames n and n+1 (60 fps): spin away from key a, cut, land spinning into key b */
-const whip = (a: Key, b: Key, n: number, deg = 75, to: Partial<Key> = {}): Key[] => {
-  const tc = n / 60 + 0.005, [ya, pa] = ypOf(a), [yb, pb] = ypOf(b);
-  return [{t: tc, p: a.p, yaw: ya + deg, pitch: pa, mm: a.mm}, {t: tc + 0.004, p: b.p, yaw: yb - deg, pitch: pb, mm: b.mm, spin: 1, ...to}];
-};
-const fr = (s: number) => Math.round(s * 60);
-
-const K_L2a: Key = {t: 8.8, p: [-0.4, -3.1, 1.05], at: [SN[0], 0, 0.95], mm: 40, stop: true};
-const K_L2b: Key = {t: 8.95, p: [4.4, -1.8, 0.9], at: [-1.8, 0.3, 0.95], mm: 35};
-const K_L2bE: Key = {t: 11.5, p: [5.4, -4.8, 1.6], at: [-0.5, 0.2, 1.0], mm: 36, stop: true};
-const K_L3: Key = {t: 11.7, p: [0.7, -3.9, 0.6], at: [0.7, 0, 0.95], mm: 24};
-const K_L3E: Key = {t: 13.6, p: [0.7, -3.75, 0.6], at: [0.7, 0, 0.95], mm: 24};
-const K_L5: Key = {t: 15.8, p: [-2.3, -1.65, 1.72], at: [-0.62, -1.0, 1.7], mm: 50};
-const K_L6: Key = {t: 17.52, p: [-2.6, -3.8, 1.5], at: [-0.4, -0.9, 1.5], mm: 32};
-const K_L8: Key = {t: 23.4, p: [-1.55, -3.4, 2.7], at: [-0.7, -0.9, 1.8], mm: 35};
-const K_L9: Key = {t: 27.35, p: [3.0, -1.9, 1.0], at: [SOCKET[0], SOCKET[1], 0.65], mm: 50};
-const K_L10: Key = {t: 31.2, p: [1.8, -3.2, 4.5], at: [0, 0.25, 2.6], mm: 32};
-const K_TI: Key = {t: 35.62, p: [-0.95, -1.45, 1.2], at: [-1.0, 1.1, 1.2], mm: 55};
-const K_L12: Key = {t: 41.5, p: [-2.6, -3.3, 0.85], at: [-1.4, -1.0, 0.7], mm: 35};
-const K_ST: Key = {t: 46.4, p: [0.4, -9.5, 0.7], at: [0.3, -6.2, 1.4], mm: 24};
-const K_MOUND: Key = {t: 48.45, p: [0, -7.2, 2.2], at: [0, 0.1, 1.6], mm: 24};
-const K_L15: Key = {t: 52.62, p: [0.77, -1.5, 1.6], at: [SN[0], 0, 1.52], mm: 50};
-const K_L16: Key = {t: 53.97, p: [0.25, -1.7, 1.68], at: [SN[0], -0.2, 1.58], mm: 50};
-const K_L17: Key = {t: 58.35, p: [-1.3, -3.7, 2.0], at: [0.5, -0.7, 1.55], mm: 40};
-const K_L17b: Key = {t: 60.12, p: [0.5, -1.7, 1.62], at: [SN[0], -0.2, 1.56], mm: 50};
-const K_L18: Key = {t: 60.5, p: [0.0, -1.55, 2.4], at: [SN[0], -0.3, 1.5], mm: 45};
-const K_L19: Key = {t: 62.5, p: [-1.35, -1.42, 1.5], at: [-1.0, 1.0, 1.2], mm: 35};
-
-export const KEYS: Key[] = [
-  START,
-  {t: 1.0, p: [4.66, -4.4, 1.96], at: [4.66, -2.2, 0.86], mm: 40},
-  // 1b the surroundings: pull away from the thermometer, over the dunes and rocks to the east, across the cacti to the west, down onto the lot
-  {t: 1.7, p: [4.9, -5.4, 2.4], at: [6.5, 0.5, 1.4], mm: 32},
-  {t: 2.5, p: [5.2, -6.4, 2.9], at: [9.0, 4.5, 1.8], mm: 28},
-  {t: 3.3, p: [2.8, -7.0, 3.5], at: [-3.0, 6.0, 1.7], mm: 26},
-  {t: 4.1, p: [1.0, -6.9, 3.3], at: [0.4, 0.3, 1.0], mm: 28},
-  {t: 5.2, p: [0.3, -7.0, 3.2], at: [0.2, 0.25, 1.1], mm: 28},
-  H(6.35, {stop: true}),
-  // 2a descend and push in on the stack
-  {t: 7.3, p: [0.1, -4.6, 1.8], at: [SN[0], -0.2, 0.7], mm: 32},
-  {t: 8.2, p: [-0.3, -3.3, 1.0], at: [SN[0], -0.2, 0.7], mm: 36},
-  // one moving camera: from the stack, round the front of the lot to the truck (no cut)
-  {...K_L2a, t: 8.5, stop: false},
-  {t: 9.0, p: [3.4, -4.8, 1.3], at: [-0.4, 0.3, 1.0], mm: 36},
-  {...K_L2b, t: 9.7},
-  {t: 10.1, p: [4.5, -2.3, 1.1], at: [-1.9, 0.3, 1.0], mm: 34},
-  {t: 10.8, p: [5.0, -4.0, 1.4], at: [-0.9, 0.2, 1.0], mm: 36},
-  // 3 knee height, straight on: eased round from the truck to the snowman
-  {...K_L2bE, t: 11.2, stop: false},
-  {...K_L3, t: 12.1}, K_L3E,
-  // 4 whip onto H, slow dolly in
-  ...whip(K_L3E, H(13.8), fr(13.7), 75),
-  H(13.8),
-  // 5 the dolly-in ends beside the guy at the wall, then one pull back shows him and the box
-  {t: 15.5, p: [-0.9, -3.8, 1.9], at: [-0.5, -0.4, 1.5], mm: 38},
-  {t: 16.6, p: [-1.2, -5.0, 2.5], at: [-0.2, 0, 1.4], mm: 32},
-  H(17.35, {mm: 30}),
-  // 6 glass wall: the camera glides on from H along the front (no cut)
-  {t: 18.1, p: [-2.4, -4.0, 1.6], at: [-0.4, -0.9, 1.5], mm: 32},
-  {t: 18.6, p: [-0.6, -3.6, 1.5], at: [0.1, -0.6, 1.4], mm: 36}, {t: 19.1, p: [0.4, -2.5, 1.5], at: [SN[0], 0, 1.45], mm: 44},
-  // 7 the sun pours in: close and slow, then tilt down to the plant
-  {t: 21.0, p: [0.5, -1.95, 1.5], at: [SN[0], 0, 1.4], mm: 50},
-  {t: 21.4, p: [0.3, -1.9, 1.2], at: [-0.1, 0, 0.95], mm: 45},
-  {t: 22.3, p: [0.0, -1.8, 0.55], at: [-0.35, 0, 0.4], mm: 40, stop: true},
-  // 8 mirror film: behind the shoulder on the ladder, then follow the reflected beam up
-  {t: 23.1, p: [0.0, -1.8, 0.55], at: [-0.35, 0, 0.4], mm: 40},
-  {...K_L8, t: 24.2},
-  {t: 25.5, p: [-1.45, -3.3, 2.65], at: [-0.65, -0.9, 1.75], mm: 35},
-  {t: 26.1, p: [0.2, -4.8, 1.8], at: [2.2, -2.2, 3.4], mm: 32},
-  {t: 26.8, p: [0.3, -6.2, 2.9], at: [0.6, 0, 1.6], mm: 28},
-  H(27.15, {stop: true}),
-  // 9 power: plug close-up, pull back along the cord to a high wide
-  ...whip(H(27.15, {stop: true}), K_L9, fr(27.28), 70),
-  K_L9, {t: 28.2, p: [2.95, -1.9, 1.0], at: [SOCKET[0], SOCKET[1], 0.65], mm: 50},
-  {t: 28.9, p: [2.2, -5.5, 3.8], at: [5.0, -1.0, 0.5], mm: 30},
-  {t: 29.8, p: [1.0, -8, 6.0], at: [8, -1, 0.6], mm: 24},
-  {t: 31.0, p: [1.6, -8.5, 6.3], at: [9, -1, 0.6], mm: 24, stop: true},
-  // 10 solar panels on the roof; tilt up to the sun; whip to the thermometer inside
-  ...whip({t: 31.0, p: [1.6, -8.5, 6.3], at: [9, -1, 0.6], mm: 24}, K_L10, fr(31.12), 70),
-  K_L10, {t: 32.6, p: [1.4, -3.0, 4.2], at: [0, 0.25, 2.6], mm: 32}, {t: 33.7, p: [0.6, -3.4, 4.0], at: [0, 0.25, 2.8], mm: 32},
-  {t: 34.5, p: [0.1, -6.0, 2.4], yaw: 90, pitch: 30, mm: 24},
-  {t: 35.4, p: [0.0, -6.0, 2.4], yaw: 90, pitch: 38, mm: 24, stop: true},
-  ...whip({t: 35.4, p: [0.0, -6.0, 2.4], yaw: 90, pitch: 38, mm: 24}, K_TI, fr(35.55), 75),
-  K_TI, {t: 36.5, p: [-0.95, -1.5, 1.2], at: [-1.0, 1.1, 1.2], mm: 55},
-  {t: 37.15, p: [0.4, -2.7, 1.6], at: [SN[0], 0, 1.3], mm: 40, stop: true},
-  // 11 night: H locked with a creep
-  ...whip({t: 37.15, p: [0.4, -2.7, 1.6], at: [SN[0], 0, 1.3], mm: 40}, H(37.58), fr(37.5), 75),
-  H(37.58), H(41.3, {p: [0.1, -6.9, 3.2]}),
-  // 12 batteries: truck along the row, then H for the time-lapse
-  ...whip(H(41.3, {p: [0.1, -6.9, 3.2]}), K_L12, fr(41.38), 70),
-  K_L12, {t: 42.85, p: [-0.4, -3.3, 0.85], at: [0.8, -1.0, 0.7], mm: 35},
-  ...whip({t: 42.85, p: [-0.4, -3.3, 0.85], at: [0.8, -1.0, 0.7], mm: 35}, H(43.05), fr(42.95), 70),
-  H(43.05), H(46.2, {p: [0.1, -6.9, 3.2], mm: 29}),
-  // 13 sandstorm: look back, the wall hits, whip with the wind onto the mound
-  ...whip(H(46.2, {p: [0.1, -6.9, 3.2], mm: 29}), K_ST, fr(46.3), 80),
-  K_ST, {t: 46.95, p: [0.4, -9.5, 0.7], yaw: 90, pitch: 4, mm: 24},
-  {t: 47.4, p: [0.4, -9.5, 0.7], yaw: -92, pitch: 5, mm: 24}, {t: 47.95, p: [0.4, -9.5, 0.7], yaw: -92, pitch: 5, mm: 24},
-  ...whip({t: 47.95, p: [0.4, -9.5, 0.7], yaw: -92, pitch: 5, mm: 24}, K_MOUND, fr(48.35), 90),
-  K_MOUND, {t: 48.95, p: [0, -7.0, 2.2], at: [0, 0.1, 1.6], mm: 24},
-  // 14 curve the roof
-  ...whip({t: 48.95, p: [0, -7.0, 2.2], at: [0, 0.1, 1.6], mm: 24}, H(49.08, {p: [-0.3, -6.6, 2.9]}), fr(49.02), 70),
-  H(49.08, {p: [-0.3, -6.6, 2.9]}), {t: 50.7, p: [0.2, -7.5, 3.4], at: [0, 0.25, 1.4], mm: 30},
-  {t: 51.3, p: [1.1, -6.3, 3.7], at: [0, 0.25, 2.9], mm: 36}, H(52.1),
-  // 15 extreme close-up on the blank face (held on purpose): a quick eased push in from H
-  {...K_L15, t: 52.95}, {t: 53.4, p: [0.74, -1.4, 1.6], at: [SN[0], 0, 1.52], mm: 52}, {t: 53.9, p: [0.74, -1.38, 1.6], at: [SN[0], 0, 1.52], mm: 52, stop: true},
-  // 16 the face: push in on the eyes, glide down to the nose, pull back to the scarf
-  ...whip({t: 53.9, p: [0.74, -1.38, 1.6], at: [SN[0], 0, 1.52], mm: 52, stop: true}, K_L16, fr(53.92), 60),
-  K_L16, {t: 55.4, p: [0.3, -1.5, 1.65], at: [SN[0], -0.2, 1.57], mm: 56}, {t: 56.0, p: [0.35, -1.5, 1.5], at: [SN[0], -0.25, 1.5], mm: 50},
-  {t: 56.8, p: [0.4, -2.0, 1.65], at: [SN[0], 0, 1.5], mm: 44}, {t: 57.7, p: [0.5, -2.3, 1.7], at: [SN[0], 0, 1.45], mm: 40},
-  // 17 camel: one eased glide round to over-the-shoulder, a quick pan to the shocked face (no cuts)
-  {...K_L17, t: 58.75},
-  {t: 59.6, p: [-1.2, -3.6, 2.0], at: [0.5, -0.7, 1.55], mm: 40},
-  {...K_L17b, t: 60.3},
-  {t: 60.55, p: [0.52, -1.65, 1.62], at: [SN[0], -0.2, 1.56], mm: 50},
-  // 18 swap the carrot, look back at the camel, glide on along the front
-  {...K_L18, t: 61.0},
-  {t: 61.45, p: [0.35, -1.45, 2.3], at: [SN[0], -0.3, 1.5], mm: 45},
-  {t: 61.75, p: [-0.4, -1.4, 1.8], at: [0.7, -0.3, 1.5], mm: 40}, {t: 62.1, p: [-0.4, -1.4, 1.75], at: [0.85, -1.7, 1.5], mm: 40},
-  // 19 the checklist: truck along the front, rise over the roof, tilt down to the face
-  {...K_L19, t: 62.9},
-  {t: 63.8, p: [-0.2, -1.42, 1.5], at: [0.2, 1.0, 1.4], mm: 35}, {t: 64.8, p: [0.6, -2.6, 3.5], at: [0, 0.25, 2.6], mm: 32},
-  {t: 66.5, p: [0.9, -3.0, 3.9], at: [0, 0.25, 2.8], mm: 34}, {t: 67.4, p: [0.8, -1.9, 1.7], at: [SN[0], -0.2, 1.55], mm: 50},
-  // 20 the portrait, the wink, then the lift and swoop back to frame 0
-  {t: 68.4, p: [0.7, -1.7, 1.65], at: [SN[0], -0.2, 1.56], mm: 50, stop: true}, {t: 71.6, p: [0.72, -1.68, 1.65], at: [SN[0], -0.2, 1.56], mm: 50},
-  {t: 72.5, p: [3.2, -3.8, 3.0], at: [4.2, -2.2, 1.2], mm: 36},
-  {...START, t: LOOP},
+export const MOVES: Move[] = [
+  {t0: 1.0, t1: 3.6, to: HOME, row: 1},
+  {t0: 6.8, t1: 7.8, to: BALLS, row: 2},
+  {t0: 8.8, t1: 9.9, to: TRUCK, row: 2},
+  {t0: 11.3, t1: 12.2, to: SNOW, row: 3},
+  {t0: 13.2, t1: 14.2, to: HOME},                                       // replaces the 13.7 whip
+  {t0: 14.8, t1: 15.7, to: WALL, row: 4},
+  {t0: 15.8, t1: 17.2, to: BOX},
+  {t0: 17.5, t1: 19.2, to: GLASS, row: 5},
+  {t0: 19.4, t1: 20.8, to: SUN_IN},
+  {t0: 20.9, t1: 21.9, to: PLANT, row: 6},
+  {t0: 23.0, t1: 24.1, to: FILM, via: [0.1, -3.3, 1.5], row: 7},
+  {t0: 25.4, t1: 26.6, to: HOUSE, row: 8},
+  {t0: 27.0, t1: 27.9, to: PLUG, row: 9},
+  {t0: 28.2, t1: 29.6, to: CORD, row: 10},
+  {t0: 29.65, t1: 30.55, to: CORD2},
+  {t0: 30.6, t1: 31.5, to: ROOF, row: 11},
+  {t0: 31.55, t1: 33.35, to: ROOF2},
+  {t0: 33.4, t1: 34.6, to: SUN, row: 12},
+  {t0: 35.2, t1: 36.2, to: TEMP, row: 13},
+  {t0: 36.8, t1: 37.8, to: HOME, row: 13},
+  {t0: 41.1, t1: 42.0, to: BATT, row: 14},
+  {t0: 42.4, t1: 43.3, to: HOME, row: 14},
+  {t0: 43.4, t1: 45.8, to: LAPSE},
+  {t0: 45.9, t1: 46.8, to: HAT, row: 15},
+  {t0: 48.0, t1: 48.0, to: DUNE, row: 15},                             // under the storm's full-frame fade
+  {t0: 52.0, t1: 53.0, to: FACE, row: 18},
+  {t0: 53.7, t1: 54.5, to: DRESS, row: 19},
+  {t0: 57.7, t1: 58.9, to: CAMEL, row: 20},
+  {t0: 59.4, t1: 60.3, to: SHOCK, row: 21},
+  {t0: 61.5, t1: 62.6, to: FINAL, row: 23},
+  {t0: 66.4, t1: 67.4, to: PORTRAIT, row: 25},
+  {t0: 71.5, t1: 73.9, to: START, via: [1.6, -5.2, 3.0], row: 26},
 ];
-const camBase = makeCam(KEYS);
+const camBase = makeCam(START, MOVES);
 
-/** decaying jolts (deg): [time, strength] */
+/** the panels land on the roof */
 export const PANEL_T = [31.55, 31.95, 32.35, 32.75, 33.1, 33.45];
-const SHAKES: [number, number][] = [[10.56, 0.5], [14.2, 0.35], [14.5, 0.35], [14.55, 0.3], [14.92, 0.5], [15.32, 0.6], [16.5, 0.15], [16.75, 0.15], [18.55, 0.5], ...PANEL_T.map((x) => [x + 0.12, 0.16] as [number, number]),
-  [47.92, 0.9], [50.66, 0.5], [56.05, 0.3], [59.88, 0.5], [61.4, 0.2], [8.85, 0.2]];
 /** thumbnails: a stills-only camera override */
 export const OVERRIDE: {cam: ((t: number) => CamState) | null} = {cam: null};
 export function camAt(t: number): CamState {
-  if (OVERRIDE.cam) return OVERRIDE.cam(t);
-  const s = camBase(t);
-  let dp = 0, dy = 0;
-  for (const [t0, a] of SHAKES) { const u = t - t0; if (u < 0 || u > 0.6) continue; const e = Math.exp(-u / 0.12) * a; dp += e * Math.sin(u * 71); dy += e * 0.6 * Math.sin(u * 53 + 1); }
-  s.pitch += dp; s.yaw += dy; return s;
+  return OVERRIDE.cam ? OVERRIDE.cam(t) : camBase(t);
 }
 export function nearAt(t: number) {
   const close = [[0, 3], [15.7, 17.3], [19, 23.3], [27.3, 29], [35.5, 37.2], [52.5, 58], [60, 62.4], [62.4, 64.4], [67, 74]];
