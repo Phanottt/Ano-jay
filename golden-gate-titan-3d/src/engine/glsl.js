@@ -567,3 +567,15 @@ void main() {
 export const FRAG_JET = /* glsl */ `
 void main() { clipMirror(); vec3 ng = faceN(); float k = vInfo.x; Surf s = surf(k > 2.5 ? vec3(0.03) : k > 0.5 ? vec3(0.012) : vec3(0.105, 0.115, 0.125) * (0.85 + 0.3 * vnoise(vR * vec3(1.5, 1.5, 4.0))), k > 0.5 && k < 1.5 ? 0.08 : 0.42, ng);
   if (k > 1.5 && k < 2.5) s.emit = vec3(6.0, 2.6, 0.9); vec3 c = shade(vP, ng, s); float T = exp(-fogDepth(uEye, vP) * 0.42); vec3 d = normalize(vP - uEye); d.y = abs(d.y); o = vec4(c * T + sky(d, 0.0) * (1.0 - T), 1.0); }`;
+
+// Runners: a stored run cycle, blended between two of its frames. uXf: place + size, turn, coat colour, [place in the cycle, skin, trousers]
+export const VERT_PEOPLE = /* glsl */ `
+uniform sampler2D uXf, uRun; uniform vec2 uRunSize;
+vec4 at(int v, int f, int n) { int rows = int(uRunSize.x); return texelFetch(uRun, ivec2(v % 2048, (f * 2 + n) * rows + v / 2048), 0); }
+void main() { int id = gl_InstanceID, v = int(aInfo.x + 0.5), F = int(uRunSize.y); vec4 a = texelFetch(uXf, ivec2(0, id), 0), q = texelFetch(uXf, ivec2(1, id), 0); vTint = texelFetch(uXf, ivec2(2, id), 0); vParam = texelFetch(uXf, ivec2(3, id), 0);
+  float f = fract(vParam.x) * float(F); int i = int(f) % F, j = (i + 1) % F; f = fract(f); vec4 p0 = at(v, i, 0); vec3 p = mix(p0.xyz, at(v, j, 0).xyz, f), n = mix(at(v, i, 1).xyz, at(v, j, 1).xyz, f);
+  put(qrot(q, p * a.w) + a.xyz, qrot(q, n)); vR = at(v, 0, 0).xyz; vInfo = vec2(p0.w, float(id)); }`;
+export const FRAG_PEOPLE = /* glsl */ `
+void main() { clipMirror(); vec3 ng = faceN(); int k = int(vInfo.x + 0.5); float f = fbm(vR * 14.0); vec3 a;
+  if (k == 1) a = vTint.rgb * (0.7 + 0.6 * f); else if (k == 2) a = mix(vec3(0.020, 0.028, 0.050), vec3(0.070, 0.060, 0.048), step(0.55, vParam.z)) * (0.7 + 0.6 * f); else if (k == 3) a = vec3(0.018); else if (k == 4) a = mix(vec3(0.012, 0.009, 0.007), vec3(0.10, 0.060, 0.030), vParam.y * vParam.y) * (0.6 + 0.8 * f); else a = mix(vec3(0.42, 0.25, 0.18), vec3(0.12, 0.062, 0.038), vParam.y);
+  Surf s = surf(a, k == 0 ? 0.50 : k == 3 ? 0.35 : 0.82, bump(ng, vP, (f - 0.5) * (k == 1 || k == 2 ? 0.02 : 0.0))); if (k == 1 || k == 2) s.f0 = vec3(0.028); o = vec4(air(shade(vP, ng, s), vP), 1.0); }`;

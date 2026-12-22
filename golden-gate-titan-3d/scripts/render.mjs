@@ -1,6 +1,6 @@
 // Renders the Remotion composition with several browsers side by side.
 //   node scripts/render.mjs stills --at=3,18,21.5 [--quality=16] [--width=1920] [--dir=out/stills]   -> one image per second mark
-//   node scripts/render.mjs film [--from=20 --to=25] [--fps=60] [--quality=16] [--jobs=4]            -> chunks that a stopped render picks up again
+//   node scripts/render.mjs film [--from=20 --to=25] [--fps=60] [--quality=16] [--jobs=4] [--people=1]  -> chunks that a stopped render picks up again
 import { execFileSync, fork } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,7 +12,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), [
 const quality = +(arg.quality ?? 16), fps = +(arg.fps ?? FPS), width = +(arg.width ?? WIDTH), jobs = +(arg.jobs ?? 4), serveUrl = path.join(ROOT, 'out', mode === 'stills' ? '.bundle-stills' : '.bundle');
 const local = '/opt/pw-browsers/chromium', shared = { ...(fs.existsSync(local) ? { browserExecutable: local, chromeMode: 'chrome-for-testing' } : {}), chromiumOptions: { gl: 'angle' }, timeoutInMilliseconds: 280000 };
 if (process.send) { // worker: one browser, takes jobs until there are none
-  const puppeteerInstance = await openBrowser('chrome', { ...shared, forceDeviceScaleFactor: 1 }), inputProps = { quality, fps, width }, composition = await selectComposition({ serveUrl, id: 'Titan', inputProps, puppeteerInstance, ...shared });
+  const puppeteerInstance = await openBrowser('chrome', { ...shared, forceDeviceScaleFactor: 1 }), inputProps = { quality, fps, width, people: arg.people === '1' }, composition = await selectComposition({ serveUrl, id: 'Titan', inputProps, puppeteerInstance, ...shared });
   process.on('message', async (job) => {
     if (!job) { await puppeteerInstance.close({ silent: true }); process.exit(0); }
     const t = Date.now(), onBrowserLog = (l) => { if (l.type === 'error' && !/404/.test(l.text)) console.log('browser:', l.text.slice(0, 1500)); };
