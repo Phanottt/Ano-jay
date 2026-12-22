@@ -24,6 +24,9 @@ void put(vec3 w, vec3 n) { vP = w; vN = n; vR = position; vUv = aUv; vInfo = aIn
 // Rigid things: transforms in a 4xN float texture (position + scale, quaternion, tint + brake lights, spare).
 export const VERT_RIGID = /* glsl */ `
 uniform sampler2D uXf;
+#ifdef CAR_BODY
+uniform vec3 uAxle;
+#endif
 void main() {
   #ifdef INSTANCED
     int id = gl_InstanceID;
@@ -34,6 +37,11 @@ void main() {
   #endif
   vec4 a = texelFetch(uXf, ivec2(0, id), 0), q = texelFetch(uXf, ivec2(1, id), 0); vTint = texelFetch(uXf, ivec2(2, id), 0); vParam = texelFetch(uXf, ivec2(3, id), 0);
   vec3 p = position;
+  #ifdef CAR_BODY
+    // the springs: the body moves on its wheels, the wheels stay where the road is
+    float off = min(length(vec2(p.z - uAxle.x, p.y - uAxle.z)), length(vec2(p.z - uAxle.y, p.y - uAxle.z))), sprung = max(smoothstep(uAxle.z * 1.0, uAxle.z * 1.18, off), smoothstep(uAxle.z * 2.0, uAxle.z * 2.3, p.y));
+    p.y -= vParam.y * sprung;
+  #endif
   #ifdef HANDS
     float cloth = smoothstep(-0.118, -0.128, p.y);                         // the sleeve starts just behind the wrist
     p += normal * cloth * (0.0065 + 0.0035 * sin(p.y * 210.0 + sin(p.x * 70.0) * 2.0 + p.z * 60.0) * smoothstep(-0.13, -0.17, p.y));
@@ -70,6 +78,7 @@ void main() {
 
 // the depth pass that comes before the shaded one; it must drop the same pixels
 export const FRAG_PRE = /* glsl */ `in vec3 vP; uniform float uFlip; void main() { if (uFlip < 0.0 && vP.y < 0.0) discard; }`;
+export const FRAG_PRE_TITAN = /* glsl */ `in vec3 vP; in vec3 vR; uniform float uFlip; void main() { if (vR.y > 0.70 || (uFlip < 0.0 && vP.y < 0.0)) discard; }`;
 export const FRAG_PRE_CAR = /* glsl */ `in vec3 vP; in vec2 vUv; flat in vec2 vInfo; uniform float uFlip; uniform sampler2DArray uCarA; void main() { if (uFlip < 0.0 && vP.y < 0.0) discard; if (int(vInfo.x + 0.5) == 3 && texture(uCarA, vec3(vUv, vInfo.y)).r < 0.35) discard; }`;
 export const FRAG_DEPTH = /* glsl */ `void main() {}`;
 
@@ -199,7 +208,7 @@ void main() {
   vec3 paint = mix(vec3(0.80, 0.092, 0.020), vec3(0.62, 0.070, 0.018), a) * (0.86 + 0.30 * b) * mix(1.0, 0.75, smoothstep(0.45, 0.65, c));
   vec3 rt = lin(tri(uRust, vR * 0.6, ng)); vec3 alb = mix(paint, rt * vec3(0.75, 0.55, 0.45), rust * 0.85);
   n = bump(ng, vP, (h + (c - 0.5) * 0.004 + rust * 0.0015) * det);
-  Surf s = surf(alb, mix(0.36, 0.75, rust) + 0.1 * c, n); s.coat = 0.12 * (1.0 - rust); s.f0 = vec3(0.030);
+  if (st > 3.5) alb = mix(vec3(0.085, 0.090, 0.098), vec3(0.16, 0.075, 0.035), rust); Surf s = surf(alb, mix(0.36, 0.75, rust) + 0.1 * c, n); s.coat = 0.12 * (1.0 - rust); s.f0 = vec3(st > 3.5 ? 0.20 : 0.030);
   o = vec4(airK(shade(vP, n, s) + alb * uFogCol * uSkyGain * 0.085, vP, mix(0.50, 1.0, smoothstep(70.0, 165.0, D))), 1.0);
 }`;
 
@@ -278,10 +287,11 @@ void main() {
   vec3 px = dFdx(p), py = dFdy(p), wx = dFdx(vP), wy = dFdy(vP), a = cross(wy, ng), b = cross(ng, wx); float det = dot(wx, a); vec3 n = normalize(ng - clamp(sign(det) * (dot(g, px) * a + dot(g, py) * b) / max(abs(det), 1e-9) * uScale, -1.5, 1.5));
   float m = fbm(p * 13.0), m2 = fbm(p * vec3(50.0, 12.0, 50.0));
   vec3 alb = mix(vec3(0.150, 0.085, 0.062), vec3(0.290, 0.180, 0.135), m); alb = mix(alb, vec3(0.120, 0.038, 0.028), smoothstep(0.45, 0.72, m2) * 0.7); alb = mix(alb, vec3(0.075, 0.045, 0.052), q.vein * 0.75);
-  alb *= mix(1.0, 0.22, clamp(q.crack * 0.6 + q.fold * 0.8, 0.0, 1.0)) * (0.35 + 0.95 * q.strand); float nail = smoothstep(0.112, 0.118, p.z) * smoothstep(0.012, 0.018, p.y) * step(0.6, vN.y); alb = mix(alb, vec3(0.20, 0.17, 0.12), nail * 0.7);
+  alb *= mix(1.0, 0.22, clamp(q.crack * 0.6 + q.fold * 0.8, 0.0, 1.0)) * (0.35 + 0.95 * q.strand); float nail = vUv.x; alb = mix(alb, vec3(0.50, 0.42, 0.30) * (0.75 + 0.5 * vnoise(vec3(p.x * 900.0, p.y * 90.0, p.z * 90.0))), nail * 0.92); alb *= 1.0 - 0.86 * vUv.y;
   float run = smoothstep(0.42, 0.66, vnoise(vec3(p.x * 80.0, p.y * 4.0 + uTime * 0.02, p.z * 80.0)));                        // water running down
-  Surf s = surf(alb * mix(1.0, 0.7, run), mix(0.62, 0.30, run), n); s.f0 = vec3(mix(0.036, 0.052, run)); s.ao = (1.0 - 0.5 * clamp(q.crack + q.fold * 0.5, 0.0, 1.0)) * mix(0.72, 1.0, smoothstep(-0.6, 0.6, ng.y)) * mix(1.0, 0.55, smoothstep(0.78, 1.0, p.y));   // the body above shades the hip
-  float cloud = smoothstep(uCloud.x, uCloud.y, vP.y + 9.0 * (fbm(vec3(vP.xz * 0.05, vP.y * 0.05 + uTime * 0.03)) - 0.5)), T = exp(-fogDepth(uEye, vP) * uVeil - 4.0 * cloud * cloud); vec3 d = normalize(vP - uEye); d.y = abs(d.y); o = vec4(shade(vP, n, s) * T + sky(d, 0.0) * (1.0 - T) + halo(uEye, vP), 1.0);
+  Surf s = surf(alb * mix(1.0, 0.7, run), mix(mix(0.62, 0.30, run), 0.20, nail), n); s.f0 = vec3(mix(0.036, 0.052, run)); s.ao = (1.0 - 0.5 * clamp(q.crack + q.fold * 0.5, 0.0, 1.0)) * mix(0.72, 1.0, smoothstep(-0.6, 0.6, ng.y)) * mix(1.0, 0.55, smoothstep(0.78, 1.0, p.y));   // the body above shades the hip
+  float gone = smoothstep(0.545, 0.665, vR.y + 0.075 * (fbm(vec3(vR.x * 26.0, vR.y * 14.0 + uTime * 0.10, vR.z * 26.0)) - 0.5) * 2.0);   // the fog swallows everything above mid-thigh
+  float cloud = smoothstep(uCloud.x, uCloud.y, vP.y + 9.0 * (fbm(vec3(vP.xz * 0.05, vP.y * 0.05 + uTime * 0.03)) - 0.5)), T = exp(-fogDepth(uEye, vP) * uVeil - 4.0 * cloud * cloud) * (1.0 - gone) * smoothstep(12.9, 14.6, uTime); vec3 d = normalize(vP - uEye); d.y = abs(d.y); o = vec4(shade(vP, n, s) * T + sky(d, 0.0) * (1.0 - T) + halo(uEye, vP), 1.0);
 }`;
 
 // ---- the car's cabin

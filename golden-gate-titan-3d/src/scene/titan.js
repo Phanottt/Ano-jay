@@ -44,6 +44,20 @@ export function titanAt(t) {
   return { stomp: f(STOMP, -1, 4), stand: f(STAND, 1, -4), veil: [v0, v1] };
 }
 // The scan is a calm human leg. Here it gets heavier muscle, cords and knots, and carries on above the hip into the cloud.
+// The five toes on the rest foot: [web x, z], [nail x, z], half width
+const TOES = [[[0.214, 0.092], [0.222, 0.1235], 0.0150], [[0.2338, 0.089], [0.2448, 0.1155], 0.0092], [[0.250, 0.083], [0.257, 0.1035], 0.0084], [[0.260, 0.072], [0.2645, 0.0885], 0.0074], [[0.265, 0.061], [0.268, 0.0725], 0.0062]];
+// draws the toes apart, and marks nails (uv.x) and the dark of gaps and joint creases (uv.y)
+function toes(g) {
+  const S = g.meta.stride, v = g.raw, n = g.meta.verts, sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < n; i++) { const o = i * S, x = v[o], y = v[o + 1], z = v[o + 2]; v[o + 6] = 0; v[o + 7] = 0; if (y > 0.05 || z < 0.05) continue;
+    let best = null; for (const [a, b, w] of TOES) { const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz), s = ((x - a[0]) * dx + (z - a[1]) * dz) / (L * L), side = ((x - a[0]) * dz - (z - a[1]) * dx) / L, off = Math.abs(side) / w; if (s > -0.25 && off < 1.8 && (!best || off < best.off)) best = { s, side, off, w, ux: dz / L, uz: -dx / L, L }; }
+    if (!best) continue; const { s, side, off, w, ux, uz, L } = best, root = sm(-0.05, 0.35, s), k = 0.34 * root; v[o] -= ux * side * k; v[o + 2] -= uz * side * k;
+    const edge = sm(0.55, 1.05, off) * sm(-0.2, 0.2, s), crease = (Math.exp(-(((s - 0.50) / 0.06) ** 2)) + Math.exp(-(((s - 0.08) / 0.07) ** 2))) * (off < 1.2 ? 1 : 0), nl = ((s - 0.97) * L) / (w * 0.95), nail = v[o + 4] > 0.35 ? sm(1.15, 0.85, Math.hypot(nl, side / (w * 0.68))) : 0;
+    const rim = v[o + 4] > 0.2 ? Math.exp(-(((Math.hypot(nl, side / (w * 0.68)) - 1.18) / 0.16) ** 2)) : 0;
+    v[o + 6] = nail; v[o + 7] = Math.min(1, edge * 0.95 + crease * 0.75 + rim * 0.9) * (1 - nail);
+  }
+  g.attributes.aUv && (g.attributes.aUv.data.needsUpdate = true);
+}
 export function roughen(g) {
   const S = g.meta.stride, v = g.raw, n = g.meta.verts, h3 = (x, y, z) => { let a = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1440662683)) | 0; a = Math.imul(a ^ (a >>> 13), 1274126177); return ((a ^ (a >>> 16)) >>> 0) / 4294967296; };
   const N = (x, y, z) => { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), f = [x - i, y - j, z - k].map((q) => q * q * (3 - 2 * q)); let s = 0; for (let c = 0; c < 8; c++) { const a = c & 1, b = (c >> 1) & 1, d = c >> 2; s += h3(i + a, j + b, k + d) * (a ? f[0] : 1 - f[0]) * (b ? f[1] : 1 - f[1]) * (d ? f[2] : 1 - f[2]); } return s; }, rg = (...p) => 1 - Math.abs(N(...p) * 2 - 1);
@@ -53,5 +67,5 @@ export function roughen(g) {
     v[o] += (0.099 + dx / L - v[o]) * w; v[o + 2] += (0.021 + dz / L - v[o + 2]) * w; { const nx = dx, nz = dz, m = Math.hypot(nx, nz) || 1; v[o + 3] += (nx / m - v[o + 3]) * w; v[o + 4] *= 1 - w; v[o + 5] += (nz / m - v[o + 5]) * w; } }
   for (let i = 0; i < n; i++) { const o = i * S, x = v[o], y = v[o + 1], z = v[o + 2], h = height(x, y, z), e = 0.002, gx = (height(x + e, y, z) - h) / e, gy = (height(x, y + e, z) - h) / e, gz = (height(x, y, z + e) - h) / e, a = v[o + 3], b = v[o + 4], c = v[o + 5], d = gx * a + gy * b + gz * c; let nx = a - (gx - d * a) * 0.8, ny = b - (gy - d * b) * 0.8, nz = c - (gz - d * c) * 0.8; const L = Math.hypot(nx, ny, nz) || 1; v[o] = x + a * h; v[o + 1] = y + b * h; v[o + 2] = z + c * h; v[o + 3] = nx / L; v[o + 4] = ny / L; v[o + 5] = nz / L;
     if (y > 0.80) { const u = (y - 0.80) / 0.069; v[o + 1] = 0.80 + u * 0.52 + b * h; v[o] = 0.098 + (v[o] - 0.098) * (1 + 0.30 * u) - 0.02 * u; v[o + 2] = 0.021 + (v[o + 2] - 0.021) * (1 + 0.30 * u) - 0.02 * u; } }
-  g.attributes.position.data.needsUpdate = true; return g;
+  toes(g); g.attributes.position.data.needsUpdate = true; return g;
 }

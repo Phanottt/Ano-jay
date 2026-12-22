@@ -9,10 +9,25 @@ export function footDist(x, z) { const a = FOOT.heel + 5.5, b = FOOT.toe - 5.5, 
 const rand = (seed) => { let s = seed >>> 0; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 // when a piece loses its floor beams and hangers. Until then it is part of the bridge that still stands
 export function releaseAt(x, z, r = 0.5) {
+  if (x > 0.2 && x < 4.2 && z > -9.6 && z < -2.5) return (z > -6.4 ? 25.15 : 25.40) + 0.06 * r;      // a bite out of the road under the yellow car's nose
   const d = footDist(x, z); if (d < 3.5) return CONTACT - 0.004; if (d < 10 && z < -22) return CONTACT + 0.01 + d * 0.012 + 0.10 * r;
-  if (z < footMid[1]) return 24.15 + Math.max(0, -64 - z) * 0.040 + 0.3 * r;                      // far side, running away from us
-  if (z < -8.5) return 24.45 + (z + 34) * 0.050 + 0.22 * r;                                      // near side, coming towards us
-  return 26.0 + (z + 8.5) * 0.012 + 0.05 * r;                                                    // our own section
+  if (z < footMid[1]) return 24.20 + Math.max(0, -64 - z) * 0.008 + 0.2 * r;                      // far side
+  if (x > 4.2 && z > -16) return 28.4;                                                            // the right side holds: its broken edge is what we see as we fall
+  if (z < -7) return 24.50 + Math.min(1, Math.max(0, (z + 25) / 18)) * 0.55 + 0.06 * r;        // the deck ahead, coming towards us
+  return x > 4.2 ? 28.4 : 26.0 + 0.05 * r;                                                       // our own section
+}
+// the ripple from the blow, as a height of the road
+export function wave(x, z, t) { const d = Math.hypot(x - footMid[0], z - footMid[1]), s = t - CONTACT - d / 180; return s <= 0 ? 0 : -0.30 * Math.exp(-d / 24) * Math.sin(s * 10) * Math.exp(-s * 2.4) * Math.max(0, Math.min(1, (z - Z1) / 20, (Z0 - z) / 20)); }
+// A car's own short hop as the ripple reaches it: each end leaves the road on its own clock, then the springs take the landing.
+// i: the car's number. Returns height, pitch (nose up +), roll, sideways and forward slide, heading, spring squash (+ down).
+export function hop(i, x, z, t) {
+  const R = rand(1000 + i), d = Math.hypot(x - footMid[0], z - footMid[1]), t0 = CONTACT + d / 180 + 0.07 * R(), h = (0.11 + 0.19 * R()) * Math.min(1, Math.max(0.55, 1 - (d - 45) / 110));
+  const lag = (R() < 0.7 ? 1 : -1) * (0.025 + 0.035 * R()), T = 0.29 + 0.045 * R(), k = 0.55 + 0.45 * R(), rl = (R() - 0.5) * 0.10, sx = (R() - 0.5) * 0.22, sz = (R() - 0.5) * 0.26, yw = (R() - 0.5) * 0.06;
+  const end = (delay, hh) => { const u = (t - t0 - delay) / T; return u > 0 && u < 1 ? 4 * hh * u * (1 - u) : 0; };
+  const f = end(Math.max(0, -lag), lag > 0 ? h : h * k), r = end(Math.max(0, lag), lag > 0 ? h * k : h), u = Math.min(1, Math.max(0, (t - t0) / (T + Math.abs(lag)))), s = t - t0 - T - Math.abs(lag) / 2;
+  const land = s > 0 ? Math.exp(-s * 6.5) * Math.sin(s * 19) : 0;
+  return { y: (f + r) / 2, pitch: Math.atan((f - r) / 2.9) + 0.020 * land * (lag > 0 ? 1 : -1), roll: rl * 4 * u * (1 - u) + 0.3 * rl * land, dx: sx * u, dz: sz * u, yaw: yw * u,
+    squash: s > 0 ? (0.05 + 0.20 * h) * Math.exp(-s * 6.5) * Math.sin(Math.min(s * 19, 1.5708) + Math.max(0, s * 19 - 1.5708)) : -0.045 * Math.sin(Math.PI * u) };
 }
 function clip(P, nx, nz, d, tag) { // keep nx*x + nz*z <= d. P: [[x, z, tag of the edge that starts here]]
   const o = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], da = nx * a[0] + nz * a[1] - d, db = nx * b[0] + nz * b[1] - d; if (da <= 0) { o.push(a); if (db > 0) { const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, tag]); } } else if (db <= 0) { const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2]]); } } return o;

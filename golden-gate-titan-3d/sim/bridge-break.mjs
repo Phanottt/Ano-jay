@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as THREE from 'three';
 import { loadAmmo, World, HitLog, Recorder, writeJson, qmul, qrot, quat, rng } from './lib/world.mjs';
-import { makeDeck, makeRopes, footDist, footMid, cellAt, Z0, Z1, SNAP, HOLD, FOOT } from '../src/shared/deck.js';
+import { makeDeck, makeRopes, footDist, footMid, cellAt, wave as ripple, hop, releaseAt, Z0, Z1, SNAP, HOLD, FOOT } from '../src/shared/deck.js';
 import { cableY, CABLE_X, TOWER_Z, PANEL } from '../src/scene/bridge.js';
 import { traffic, HALFLEN } from '../src/scene/traffic.js';
 import { titanAt, roughen, SCALE, REST } from '../src/scene/titan.js';
@@ -19,7 +19,7 @@ for (const [a, b] of [[70, Z0], [Z1, -340]]) w.add({ shape: box(15, 0.4, (a - b)
 
 // ---- deck
 const { cells, bonds } = makeDeck(), n = cells.length, dBase = w.bodies.length;
-const wave = (c, t) => { const d = Math.hypot(c.c[0] - footMid[0], c.c[2] - footMid[1]), s = t - CONTACT - d / 180; return s <= 0 ? 0 : -num('wave', 0.30) * Math.exp(-d / 24) * Math.sin(s * 10) * Math.exp(-s * 2.4) * Math.min(1, (c.c[2] - Z1) / 20, (Z0 - c.c[2]) / 20); };
+const wave = (c, t) => ripple(c.c[0], c.c[2], t);
 cells.forEach((c) => {
   const k = (p) => { const dx = p[0] - c.c[0], dz = p[1] - c.c[2], L = Math.hypot(dx, dz), q = Math.max(0.3, 1 - 0.065 / L); return [dx * q, dz * q]; }, h = (c.top - c.bot) / 2 - 0.02, P = c.poly.flatMap((p) => { const [x, z] = k(p); return [[x, h, z], [x, -h, z]]; });
   c.mass = c.area * (c.top - c.bot) * CONC; c.shape = w.hull(P, 0.02); c.body = w.add({ shape: c.shape, pos: c.c, kinematic: true, friction: 0.8, restitution: 0.05, group: DECK, mask: CAR | BIT | ROPE }); c.free = false; c.motion = c.body.getMotionState();
@@ -32,7 +32,9 @@ function free(i, t) {
   const c = cells[i], b = c.body, I = new A.btVector3(0, 0, 0); w.world.removeRigidBody(b); c.shape.calculateLocalInertia(c.mass, I); b.setCollisionFlags(b.getCollisionFlags() & ~2); b.setMassProps(c.mass, I); b.updateInertiaTensor(); A.destroy(I); const g = w.gravity; b.setGravity?.(g);
   const v = (wave(c, t) - wave(c, t - 0.002)) / 0.002, d = footDist(c.c[0], c.c[2]), kick = t < 22.7 && d > -1 && d < 7 ? (1 - d / 7) * (2.5 + 5.5 * R()) : 0; const ox = c.c[0] - footMid[0], oz = c.c[2] - footMid[1], L = Math.hypot(ox, oz) || 1;
   b.setLinearVelocity(w.vec((ox / L) * kick * 0.35, v + kick, (oz / L) * kick * 0.35)); b.setAngularVelocity(w.vec((oz / L) * kick * 0.16, 0, (-ox / L) * kick * 0.16)); b.setDamping(0.01, 0.08); b.setActivationState(4);
-  w.world.addRigidBody(b, DECK, STATIC | DECK | CAR | LEG | ROPE | BIT); c.free = true; for (const q of byCell[i]) if (!q.live && !q.done && footDist(cells[q.a].c[0], cells[q.a].c[2]) * 0 === 0) tie(q);
+  const late = c.t > 23.9;                                      // the collapse: pieces come away clean and drop
+  if (late) { b.setLinearVelocity(w.vec((R() - 0.5) * 0.6, -1.6 - 1.2 * R(), (R() - 0.5) * 0.6)); b.setAngularVelocity(w.vec((R() - 0.5) * 1.1, (R() - 0.5) * 0.3, (R() - 0.5) * 1.1)); }
+  w.world.addRigidBody(b, DECK, STATIC | DECK | CAR | LEG | ROPE | BIT); c.free = true; for (const q of byCell[i]) { if (late) { if (q.live) { w.world.removeConstraint(q.c); q.live = false; } q.done = true; } else if (!q.live && !q.done) tie(q); }
 }
 
 // ---- cars: a body and a cabin, 1.0 to 2.2 t
@@ -41,8 +43,31 @@ for (const c of list) {
   const [hw, hh] = H[c.m], hl = HALFLEN[c.m], belt = hh * 0.60, s = new A.btCompoundShape(true), t = new A.btTransform(); t.setIdentity(); const lo = [], hi = [], m = 0.03;
   for (const a of [-1, 1]) for (const b of [-1, 1]) { lo.push([a * (hw * 0.86 - m), m, b * hl * 0.52], [a * (hw * 0.86 - m), m, b * hl * 0.72], [a * (hw - m), 0.36, b * (hl - m)], [a * (hw * 0.96 - m), belt - m, b * (hl * 0.97 - m)]); hi.push([a * hw * 0.92, belt - m, b * hl * 0.60 + 0.15], [a * hw * 0.70, hh - m, b * hl * 0.34 + 0.2]); }
   for (const P of [lo, hi]) s.addChildShape(t, w.hull(P.map((p) => [p[0], p[1] - COM, p[2]]), m)); c.q0 = quat([0, 1, 0], (c.back ? Math.PI : 0) + (c.turn ?? 0)); const M = 620 * hw * hl * (hh > 1.6 ? 1.35 : 1);
-  c.body = w.add({ shape: s, mass: M, pos: [c.x, COM, c.b], quat: c.q0, friction: 0.72, restitution: 0.08, damping: [0.01, 0.12], group: CAR, mask: STATIC | DECK | CAR | LEG | BIT | ROPE, nosleep: true, ccd: 1 });
+  c.body = w.add({ shape: s, mass: M, pos: [c.x, COM, c.b], quat: c.q0, friction: 0.72, restitution: 0.08, damping: [0.01, 0.12], group: CAR, mask: STATIC | DECK | CAR | LEG | BIT | ROPE, nosleep: true, ccd: 1 }); c.M = M; c.s = s; c.hl = hl; c.hero2 = c.hero && c.x === 2.0;
   c.under = Math.min(...[-0.8, -0.4, 0, 0.4, 0.8].map((k) => footDist(c.x, c.b + k * hl))) < 0.9; if (c.under) c.body.getBroadphaseProxy().set_m_collisionFilterMask(STATIC | DECK | CAR);   // flattened under the sole, never squeezed out from it
+}
+
+// until the road under it lets go, a car stays on it and only hops: driven by hand, then handed to the simulation
+const mul = (a, b) => qmul(a, b);
+list.forEach((c, i) => {
+  if (c.under) return; c.i = i; c.free = Math.min(...[-0.75, 0, 0.75].map((k) => releaseAt(c.x, c.b + k * c.hl, 0.5))); if (c.free < CONTACT + 0.3) return;
+  c.far = c.b < footMid[1] - 6; if (c.hero2) c.free = 99;
+  c.kin = true; c.body.setCollisionFlags(c.body.getCollisionFlags() | 2); c.motion = c.body.getMotionState();
+});
+function carPose(c, t) {
+  const h = hop(c.i, c.x, c.b, t); let z = c.b + h.dz, y = ripple(c.x, c.b, t) + h.y, pitch = h.pitch, x = c.x + h.dx;
+  if (c.far && t > 23.85) z += 2.4 * (t - 23.85) ** 2;                               // the far cars slide in
+  let q = mul(quat([0, 1, 0], h.yaw), mul(c.q0, mul(quat([1, 0, 0], pitch), quat([0, 0, 1], h.roll)))), p = [x, y + COM, z];
+  if (c.hero2 && t > 25.2) {                                                        // the yellow car: nose down about its rear axle, then gone
+    const s = t - 25.2, a = 0.60 * Math.min(1, s / 0.7) ** 1.35 + Math.max(0, s - 0.7) * 1.1, tip = quat([1, 0, 0], a), pivot = [x, y + 0.34, z - 1.45], o = qrot(tip, [p[0] - pivot[0], p[1] - pivot[1], p[2] - pivot[2]]), fall = 4.9 * Math.max(0, s - 0.55) ** 2;
+    p = [pivot[0] + o[0], pivot[1] + o[1] - fall, pivot[2] + o[2] + 1.2 * Math.max(0, s - 0.6)]; q = mul(tip, q);
+  }
+  return { p, q };
+}
+function release(c, t) {
+  const b = c.body, I = new A.btVector3(0, 0, 0), a = carPose(c, t - 0.01), n = carPose(c, t); w.world.removeRigidBody(b); c.s.calculateLocalInertia(c.M, I); b.setCollisionFlags(b.getCollisionFlags() & ~2); b.setMassProps(c.M, I); b.updateInertiaTensor(); A.destroy(I);
+  b.setLinearVelocity(w.vec((n.p[0] - a.p[0]) / 0.01, (n.p[1] - a.p[1]) / 0.01 - (c.far ? 0.5 : 1.2), (n.p[2] - a.p[2]) / 0.01 + (c.far ? 3 : 0))); b.setAngularVelocity(w.vec(c.far ? 0.5 : (R() - 0.5) * 0.5, 0, (R() - 0.5) * 0.4)); b.setActivationState(4);
+  w.world.addRigidBody(b, CAR, STATIC | DECK | CAR | LEG | BIT | ROPE); c.kin = false;
 }
 
 // ---- the foot and shin, cut out of the drawn leg so that contact is where the picture shows it
@@ -76,7 +101,7 @@ function snap(s) {
   for (const h of ropes.filter((r) => r.kind === 'hanger' && r.s === s && r.z < 0 && r.z > Z1 - 45)) {
     const main = h.z > near.pts.at(-1)[2] ? near : far; let k = 0, best = 1e9; main.pts.forEach((p, i) => { const d = Math.abs(p[2] - h.z); if (d < best) { best = d; k = i; } }); chain(h, 0, 230, 0.10, 0.30); h.on = { rope: ropes.indexOf(main), k };
     if (main === near && k <= near.held) pin(h.segs[0], -1, h.pts[0]); else { const g = main.segs[Math.min(main.segs.length - 1, Math.max(0, k - main.from))], o = main.pts[k], e = [0, 1, 2].map((q) => h.pts[0][q] - (main.pts[Math.min(main.pts.length - 2, k)][q] + main.pts[Math.min(main.pts.length - 2, k) + 1][q]) / 2); void o; const l = qrot(conj(fz([0, 1, 2].map((q) => main.pts[Math.min(main.pts.length - 2, k) + 1][q] - main.pts[Math.min(main.pts.length - 2, k)][q]))), e); w.world.addConstraint(new A.btPoint2PointConstraint(h.segs[0].body, g.body, pv(0, 0, -h.segs[0].L / 2), pv2(...l)), true); }
-    const id = cellAt(cells, s * CABLE_X, h.z); if (footDist(s * CABLE_X, h.z) < 9) { h.segs.forEach((g, i) => g.body.setLinearVelocity(w.vec(s * num('fling', 4) * ((i + 1) / h.segs.length), 0, 0))); /* its anchor shattered and flew outwards with the deck: it swings free */ } else if (id >= 0) { const c = cells[id], g = h.segs.at(-1), p = [s * CABLE_X, 0.4, h.z], b = c.body, q = pose(b), l = qrot(conj(q.q), [0, 1, 2].map((m) => p[m] - q.p[m])), C = new A.btPoint2PointConstraint(g.body, b, pv(0, 0, g.L / 2), pv2(...l)); C.setBreakingImpulseThreshold(num('hang', 2.5e5) * dt); w.world.addConstraint(C, true); } else pin(h.segs.at(-1), 1, h.pts.at(-1));
+    const id = cellAt(cells, s * CABLE_X, h.z); if (footDist(s * CABLE_X, h.z) < 9) { h.segs.forEach((g, i) => g.body.setLinearVelocity(w.vec(s * num('fling', 7) * ((i + 1) / h.segs.length), 0, 0))); /* its anchor shattered and flew outwards with the deck: it swings free */ } else if (id >= 0) { const c = cells[id], g = h.segs.at(-1), p = [s * CABLE_X, 0.4, h.z], b = c.body, q = pose(b), l = qrot(conj(q.q), [0, 1, 2].map((m) => p[m] - q.p[m])), C = new A.btPoint2PointConstraint(g.body, b, pv(0, 0, g.L / 2), pv2(...l)); C.setBreakingImpulseThreshold(num('hang', 2.5e5) * dt); w.world.addConstraint(C, true); } else pin(h.segs.at(-1), 1, h.pts.at(-1));
   }
 }
 const tmp = new Float32Array(7), pose = (b) => { w.pose(b, tmp, 0); return { p: [tmp[0], tmp[1], tmp[2]], q: [tmp[3], tmp[4], tmp[5], tmp[6]] }; };
@@ -99,9 +124,10 @@ while (w.t < T - 1e-6) {
   const every = h < 0.6 ? 1 / 120 : 1 / 48; if (w.t - last > every - 1e-5) save();
   const t = w.t + dt; for (const s of [-1, 1]) if (!snapped[s] && t >= SNAP[s]) { snapped[s] = true; snap(s); }
   cells.forEach((c, i) => { if (c.free) return; if (t >= c.t) { free(i, w.t); return; } const y = wave(c, t); if (y !== 0 || c.moved) { moveTo(c.motion, [c.c[0], c.c[1] + y, c.c[2]], [0, 0, 0, 1]); c.moved = true; } });
+  for (const c of list) if (c.kin) { if (t >= c.free) release(c, w.t); else { const { p, q } = carPose(c, t); moveTo(c.motion, p, q); } }
   const S = titanAt(t).stomp; limb.forEach((l) => moveTo(l.ms, S.pos[l.bone].toArray(), S.quat[l.bone].toArray()));
   for (const b of bits) { if (!b.body && t >= b.t) launch(b); if (b.up && b.body.getLinearVelocity().y() < 1 && b.body.getWorldTransform().getOrigin().y() > 0.4 + b.size[1] && Math.hypot(b.body.getWorldTransform().getOrigin().x() - 4, b.body.getWorldTransform().getOrigin().z() + 58) > 13) { b.up = false; b.body.getBroadphaseProxy().set_m_collisionFilterMask(LEG | DECK | CAR | STATIC); } }
-  w.step(dt); for (const c of list) { const v = c.body.getLinearVelocity(), L = Math.hypot(v.x(), v.y(), v.z()), cap = 14; if (L > cap && v.y() > -cap * 0.8) c.body.setLinearVelocity(w.vec((v.x() * cap) / L, (v.y() * cap) / L, (v.z() * cap) / L)); }
+  w.step(dt); for (const c of list) if (!c.kin) { const v = c.body.getLinearVelocity(), L = Math.hypot(v.x(), v.y(), v.z()), cap = 14; if (L > cap && v.y() > -cap * 0.8) c.body.setLinearVelocity(w.vec((v.x() * cap) / L, (v.y() * cap) / L, (v.z() * cap) / L)); }
   for (const b of bits) if (b.body) { const v = b.body.getLinearVelocity(), L = Math.hypot(v.x(), v.y(), v.z()); if (L > 24 && v.y() > -18) b.body.setLinearVelocity(w.vec((v.x() * 24) / L, (v.y() * 24) / L, (v.z() * 24) / L)); }
   for (const c of cells) if (c.free) { const v = c.body.getLinearVelocity(), L = Math.hypot(v.x(), v.y(), v.z()); if (L > 16 && v.y() > -10) c.body.setLinearVelocity(w.vec((v.x() * 16) / L, (v.y() * 16) / L, (v.z() * 16) / L)); }
   if (first === null) w.contacts((i, j) => { const f = w.bodies.indexOf(limb[0].b); if (i === f || j === f) first ??= w.t; });
