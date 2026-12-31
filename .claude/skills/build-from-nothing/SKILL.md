@@ -8,7 +8,7 @@ description: Make 30-40 second vertical "build from nothing" timelapse videos - 
 Empty land, then a finished place, in about 11 seconds. Three worlds back to back make one 30-40 s reel.
 The viewer stays because an unfinished build is an open loop, and every second closes a small one.
 
-**Always show stills and wait for a yes before rendering the film.** The film takes hours of CPU; stills take minutes.
+**Always show stills and wait for a yes before rendering the film.** Changing a world after the film is made means rendering it again.
 
 ## The format (measured from the reference ad)
 
@@ -42,7 +42,7 @@ only claims the user supplies.
 
 ## Workflow
 
-Setup once: `pip install bpy scipy librosa soundfile pillow` and ffmpeg. Work in a scratch folder, not in this skill.
+Setup once: `pip install bpy scipy librosa soundfile pillow OpenEXR opencv-python-headless` and ffmpeg. Work in a scratch folder, not in this skill.
 
 1. **Pick three worlds.** Existing: `lighthouse` (tropical island, dusk), `windmill` (blossom valley, day),
    `castle` (snow, dusk). For a new one copy a function in `scripts/worlds.py`, change land, palette, build list, and
@@ -54,23 +54,21 @@ Setup once: `pip install bpy scipy librosa soundfile pillow` and ffmpeg. Work in
    ```
 3. **Stills for approval**: 1080x1920, three per world (wild, half built, finished). Add the counter with `overlay.py`.
    Send them, then stop and wait.
-4. **Motion check**: about 2 s of the busiest part, small, before the full render.
-5. **Render frames.** Every frame is independent and existing files are skipped, so split ranges over processes
-   (never more threads in total than cores) and resume after a stop. Time one frame first and tell the user the total.
+4. **Film, fast path (default, about 10 minutes for three worlds on 4 cores):**
    ```
-   python scripts/render.py castle --out frames --frames 0:375 --size 720x1280 --samples 8 --threads 2
+   scripts/film.sh OUT assets/sounds lighthouse windmill castle      # MUSIC=track.wav adds a bed
    ```
-6. **Sound.** Rendering writes `WORLD_cues.json`: the exact landing time, kind and left/right position of each piece.
-   Put recorded samples in one folder, named by kind with 3-5 variants of each (`stone_1.wav`, `stone_2.wav`, ...).
-   ```
-   python scripts/sfx.py --cues frames/lighthouse_cues.json frames/castle_cues.json --sounds sounds --bed music.wav --out sfx.wav
-   ```
-   Kinds: stone plank wood thud thatch tick treefall rustle rustle_short splash flag fire glass gate lamp_on
-   scaffold_down mill_turn, plus one ambience per world (`amb_lighthouse`: surf and gulls, `amb_windmill`: stream and
-   birds, `amb_castle`: winter wind). The script lists missing kinds; fill or report them.
-   Use the user's own library first (the `real-sfx` skill, if installed), else CC0 recordings. Check and note the licence
-   of each file. Do not use synthesized effects. Music: about 117 BPM, warm and rising, licensed or supplied by the user.
-7. **Assemble**: `python scripts/assemble.py --frames frames --worlds lighthouse windmill castle --audio sfx.wav --out film.mp4`
+   Run it in the background. The camera is locked, so `states.py` ray-traces only 22 key moments per world with object
+   ids, and `comp.py` rebuilds 30 fps: pieces fall as cut-outs, shadows and dusk cross-fade, movers follow exported tracks.
+   To change only motion, text or sound, rerun `comp.py` / `sfx.py` (about 1 minute); the key moments are reused.
+   Check single moments first with `comp.py --at 5.0,8.2 --stills DIR`.
+5. **Slow path, only if asked:** `render.py --frames A:B` ray-traces every frame (about 5 hours), then `assemble.py`.
+6. **Sound.** `WORLD_cues.json` holds the exact landing time, kind and position of each piece. `assets/sounds` is a ready
+   CC0 bank (see its SOURCES.md). Better or extra recordings: add files named by kind (`stone_6.wav`). Kinds: stone plank
+   wood thud thatch tick treefall rustle rustle_short splash flag fire glass gate lamp_on scaffold_down mill_turn, plus
+   `amb_WORLD` for each world. A new world needs its own ambience. Missing kinds are listed; fill or report them.
+   Do not use synthesized effects. Music must be licensed or supplied by the user.
+7. **New movers** need names `boat`, `sail`, `worker` or `puff` to be tracked by the fast path; anything else is static.
 8. **Check the film**: duration 30-40 s, a frame every second viewed, no flicker, hits line up with landings. You cannot hear:
    say what you measured and ask the user to listen.
 

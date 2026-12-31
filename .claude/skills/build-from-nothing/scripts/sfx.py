@@ -11,16 +11,16 @@ MINGAP = dict(stone=.075, plank=.07, wood=.08, tick=.09, treefall=.12, thatch=.1
 def load(p, trim=True):
     y, _ = librosa.load(p, sr=SR, mono=True); y = librosa.effects.trim(y, top_db=38, hop_length=64)[0] if trim else y; return y/(np.abs(y).max()+1e-9)
 def main():
-    a = argparse.ArgumentParser(); a.add_argument('--cues', nargs='+', required=True); a.add_argument('--sounds', required=True); a.add_argument('--out', required=True); a.add_argument('--bed'); a.add_argument('--bed-db', type=float, default=-15); a.add_argument('--tail', type=float, default=1); a = a.parse_args()
+    a = argparse.ArgumentParser(); a.add_argument('--cues', nargs='+', required=True); a.add_argument('--sounds', required=True); a.add_argument('--out', required=True); a.add_argument('--bed'); a.add_argument('--bed-db', type=float, default=-15); a.add_argument('--amb-db', type=float, default=-27, help='ambience RMS'); a.add_argument('--tail', type=float, default=1); a = a.parse_args()
     W = [json.load(open(c)) for c in a.cues]; N = int((sum(w['T'] for w in W)+a.tail)*SR); mix = np.zeros((N, 2)); rng = random.Random(7); cache, missing, last, off, used = {}, {}, {}, 0, 0
     def put(y, t, db, x=0):
         i = int(round(t*SR)); y = y[:max(0, N-i)]; g = 10**(db/20); th = (max(-1, min(1, x))*.6+1)*np.pi/4; mix[i:i+len(y), 0] += y*g*np.cos(th)*1.414; mix[i:i+len(y), 1] += y*g*np.sin(th)*1.414
     def bank(k):
-        if k not in cache: cache[k] = [load(p, not k.startswith('amb_')) for p in sorted(glob.glob(os.path.join(a.sounds, k+'_*.*'))+glob.glob(os.path.join(a.sounds, k+'.*')))]
+        if k not in cache: cache[k] = [load(p) for p in sorted(glob.glob(os.path.join(a.sounds, k+'_*.*'))+glob.glob(os.path.join(a.sounds, k+'.*')))]
         return cache[k]
     for w in W:
         amb = bank('amb_'+w['world'])
-        if amb: n = int((w['T']+.25)*SR); y = np.tile(amb[0], n//len(amb[0])+1)[:n].copy(); f = int(.25*SR); y[:f] *= np.linspace(0, 1, f); y[-f:] *= np.linspace(1, 0, f); put(y, off, -22)
+        if amb: n = int((w['T']+.25)*SR); y = np.tile(amb[0], n//len(amb[0])+1)[:n].copy(); f = int(.25*SR); y[:f] *= np.linspace(0 if off else .6, 1, f); y[-f:] *= np.linspace(1, 0, f); put(y/(np.sqrt((y**2).mean())+1e-9)*10**(a.amb_db/20), off, 0)
         else: missing['amb_'+w['world']] = 1
         for c in w['cues']:
             k, t = c['kind'], off+c['t']; b = bank(k)
