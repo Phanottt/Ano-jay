@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Corn Dog Pier</title>
+<meta name="claude:search" content="A real-time 3D seaside pier frozen in time: Ferris wheel, corn dog stands, yellow taxi, pennant bunting, palm town and lighthouse. The camera flies through on a loop; drag to look around or jump to six fixed views. Hand-painted low-poly look, like an early-2000s open-world game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;background:#a9d3ea;color:#22201c;font:600 15px/1.2 "Arial Narrow","Roboto Condensed",Arial,sans-serif;color-scheme:light}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#ui{position:fixed;left:0;right:0;bottom:16px;display:flex;justify-content:center;flex-wrap:wrap;gap:6px;padding:0 12px;transition:opacity .6s}
+#ui.off{opacity:0;pointer-events:none}
+#ui.off:focus-within{opacity:1}
+button{font:inherit;min-height:44px;padding:0 14px;border:0;border-radius:3px;background:#f1e6cb;color:#22201c;cursor:pointer}
+button:hover{background:#fff8e4}
+button:focus-visible{outline:3px solid #1f5fae;outline-offset:2px}
+button[aria-pressed=true]{background:#b3312a;color:#fff}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:20px;text-align:center;padding:20px}
+</style>
+</head><body>
+<div id="load" role="status">Building the pier…</div>
+<div id="ui"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
+<script type="module" src="main.js"></script>
+</body></html>
