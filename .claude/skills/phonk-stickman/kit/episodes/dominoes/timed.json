@@ -1,0 +1,165 @@
+{
+ "title": "Small steps",
+ "fps": 30,
+ "bpm": 132.0,
+ "duration": 23.018,
+ "drop": 7.273,
+ "song": "song.wav",
+ "window_start": 0,
+ "beats": [
+  0.0,
+  0.4545,
+  0.9091,
+  1.3636,
+  1.8182,
+  2.2727,
+  2.7273,
+  3.1818,
+  3.6364,
+  4.0909,
+  4.5455,
+  5.0,
+  5.4545,
+  5.9091,
+  6.3636,
+  6.8182,
+  7.2727,
+  7.7273,
+  8.1818,
+  8.6364,
+  9.0909,
+  9.5455,
+  10.0,
+  10.4545,
+  10.9091,
+  11.3636,
+  11.8182,
+  12.2727,
+  12.7273,
+  13.1818,
+  13.6364,
+  14.0909,
+  14.5455,
+  15.0,
+  15.4545,
+  15.9091,
+  16.3636,
+  16.8182,
+  17.2727,
+  17.7273,
+  18.1818,
+  18.6364,
+  19.0909,
+  19.5455,
+  20.0,
+  20.4545,
+  20.9091,
+  21.3636
+ ],
+ "bars": [
+  0.0,
+  1.8182,
+  3.6364,
+  5.4545,
+  7.2727,
+  9.0909,
+  10.9091,
+  12.7273,
+  14.5455,
+  16.3636,
+  18.1818,
+  20.0
+ ],
+ "shots": [
+  {
+   "id": "wall",
+   "see": "A white figure in front of a wall ten times his height. He punches it twice. Nothing moves.",
+   "beats": 8,
+   "label": [
+    "YOU",
+    "IMPOSSIBLE"
+   ],
+   "start": 0.0,
+   "end": 3.636,
+   "f0": 0,
+   "f1": 109,
+   "hits": [
+    {
+     "do": "first punch",
+     "beat": 3,
+     "t": 1.364,
+     "frame": 41
+    },
+    {
+     "do": "second punch, he bounces off",
+     "beat": 5,
+     "t": 2.273,
+     "frame": 68
+    }
+   ]
+  },
+  {
+   "id": "tiny",
+   "see": "Far from the wall he finds one domino, no taller than his ankle. He winds up.",
+   "beats": 8,
+   "label": "DAY 1",
+   "start": 3.636,
+   "end": 7.273,
+   "f0": 109,
+   "f1": 218,
+   "hits": []
+  },
+  {
+   "id": "chain",
+   "see": "He kicks it. Every beat knocks over a bigger domino. The camera chases them and pulls out as they outgrow him.",
+   "beats": 16,
+   "label": "DAY 1 ... DAY 365",
+   "start": 7.273,
+   "end": 14.546,
+   "f0": 218,
+   "f1": 436,
+   "hits": []
+  },
+  {
+   "id": "break",
+   "see": "The last domino hits the wall. Cracks on each beat, then it shatters and light floods in.",
+   "beats": 8,
+   "label": "IMPOSSIBLE",
+   "start": 14.546,
+   "end": 18.182,
+   "f0": 436,
+   "f1": 545,
+   "hits": [
+    {
+     "do": "impact",
+     "beat": 0,
+     "t": 14.546,
+     "frame": 436
+    },
+    {
+     "do": "crack spreads",
+     "beat": 2,
+     "t": 15.454,
+     "frame": 464
+    },
+    {
+     "do": "wall shatters",
+     "beat": 4,
+     "t": 16.364,
+     "frame": 491
+    }
+   ]
+  },
+  {
+   "id": "through",
+   "see": "He walks over the rubble into the light, one step per beat.",
+   "beats": 8,
+   "label": "YOU",
+   "start": 18.182,
+   "end": 23.018,
+   "f0": 545,
+   "f1": 691,
+   "hits": []
+  }
+ ]
+}

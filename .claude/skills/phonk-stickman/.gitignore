@@ -1,0 +1,6 @@
+node_modules/
+kit/episodes/*/*.mp4
+kit/episodes/*/*.wav
+kit/episodes/*/stills/
+kit/episodes/*/sheet.jpg
+__pycache__/

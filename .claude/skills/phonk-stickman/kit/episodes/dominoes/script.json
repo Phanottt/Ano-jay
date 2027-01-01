@@ -1,0 +1,6 @@
+{"title": "Small steps", "shots": [
+ {"id": "wall", "see": "A white figure in front of a wall ten times his height. He punches it twice. Nothing moves.", "beats": 8, "label": ["YOU", "IMPOSSIBLE"], "hits": [{"do":"first punch","beat":3},{"do":"second punch, he bounces off","beat":5}]},
+ {"id": "tiny", "see": "Far from the wall he finds one domino, no taller than his ankle. He winds up.", "beats": 8, "label": "DAY 1"},
+ {"id": "chain", "see": "He kicks it. Every beat knocks over a bigger domino. The camera chases them and pulls out as they outgrow him.", "beats": 16, "at": "drop", "label": "DAY 1 ... DAY 365"},
+ {"id": "break", "see": "The last domino hits the wall. Cracks on each beat, then it shatters and light floods in.", "beats": 8, "label": "IMPOSSIBLE", "hits": [{"do":"impact","beat":0},{"do":"crack spreads","beat":2},{"do":"wall shatters","beat":4}]},
+ {"id": "through", "see": "He walks over the rubble into the light, one step per beat.", "beats": 8, "label": "YOU"}]}
