@@ -1,29 +1,35 @@
-# plano.py : as cenas, a camera e a troca de uma para outra. 30 quadros por segundo.
+# plano.py : cameras and scene changes. 30 fps. Word frames come from som/tempo.json (voice/align.py).
 import json, os
-H = os.path.dirname(os.path.abspath(__file__))
-NQ = 270                      # duracao do filme em quadros (9 s). O comando "voz" diz o numero certo para a sua gravacao
+H = os.path.dirname(os.path.abspath(__file__)); NQ = 1151
 try: BOCA = json.load(open(H + '/som/tempo.json'))['boca'] or [0] * NQ
 except Exception: BOCA = [0] * NQ
-
-SOL = (-.62, .50, -.62)       # para onde a luz vai: um lado so, o filme inteiro
-TONS = dict(csombra='#7A3A5E', esc='#8A5A98', luz='#FFE2AE', ar=('#F4B98C', 30, 420, .42), florada=.24, vinheta=.20)
-
-# E(quadro, onde a camera esta, para onde olha, lente)   x = direita, y = fundo, z = altura, em metros
+SOL = (-.58, .52, -.66)
+TONS = dict(csombra='#3E3A62', esc='#7A6AA0', luz='#FFF0C4', ar=('#BFD8E6', 45, 520, .50), florada=.20, vinheta=.18)
 E = lambda q, C, A, f, c='pico', g=0: (q, C, A, f, c, g)
-
-# q = (primeiro quadro, ultimo quadro). As cenas se sobrepoem uns 10 quadros na troca.
-# fo = distancia do que esta em foco, ao longo do tempo
+V = 11.   # plane speed, m/s
+def xg(q): return V * (q - 818) / 30
 CLIPES = dict(
-    A=dict(q=(0, 140), fo=[(0, 1.6), (26, 2.6), (90, 2.8), (140, 5.0)],
-           cam=[E(0, (-1.7, -1.9, .55), (-.5, .2, .8), 1080), E(34, (-1.1, -2.3, 1.0), (0, .5, 1.25), 1230),
-                E(84, (1.5, -2.0, 1.5), (.05, .5, 1.25), 1280), E(140, (2.6, -2.9, 3.0), (.2, 2.4, .9), 1180)]),
-    B=dict(q=(131, 269), fo=[(131, 3.4), (190, 3.0), (222, 5.6), (269, 3.6)],
-           cam=[E(131, (-2.8, -2.4, 1.3), (-.1, .6, 1.15), 1200), E(176, (-.6, -3.0, .85), (.05, .6, 1.25), 1260),
-                E(214, (.5, -1.9, 1.7), (.1, 2.6, 1.25), 1230), E(269, (.05, .5, 1.75), (.12, 4.0, 1.45), 1330)],
-           treme=[(222, .02, 5)]))
-
-# troca de cena: um objeto 3D passa rente a lente. (de, para, quadro, direcao da camera, objeto)
-# objetos: tronco tronco2 trigo caixotes sacos barris coluna cortina trelica poste (lado) | viga tijolo (em pe)
-EMENDAS = [('A', 'B', 136, (1, 0), 'tronco')]
-import camera as _CM
-_CM.liga_emendas(CLIPES, EMENDAS)
+    # 1 sign, then the yard: beavers pop up @81-97, tree falls @112
+    A=dict(q=(0, 150), fo=[(0, 2.6), (40, 3.0), (80, 4.7), (150, 4.6)], cam=[E(0, (-1.9, -1.4, 1.0), (-1.05, 1.2, 1.35), 1180), E(38, (-1.3, -1.9, 1.35), (-.7, 1.4, 1.30), 1120), E(82, (.5, -2.7, 1.75), (.35, 2.8, 1.00), 1060), E(150, (.95, -2.3, 1.9), (.45, 3.2, .95), 1060)], treme=[(114, .022, 6)]),
+    # 2 mule stops dead, turns to the lens @216
+    B=dict(q=(134, 258), fo=[(134, 5.2), (196, 4.4), (222, 3.1), (258, 3.0)], cam=[E(134, (-2.0, -3.6, 1.2), (-.6, 1.5, 1.35), 1130), E(188, (.4, -3.3, 1.5), (.25, 1.5, 1.45), 1130), E(220, (1.6, -1.9, 1.75), (1.32, 1.6, 1.62), 1180), E(258, (1.75, -1.6, 1.85), (1.35, 1.6, 1.66), 1210)]),
+    # 3 shed: parachute @327, slow look at the beaver @338
+    C=dict(q=(242, 369), fo=[(242, 2.6), (280, 4.4), (369, 3.9)], cam=[E(242, (-1.9, -1.6, .8), (-.9, 1.2, .9), 1120), E(290, (-.6, -2.9, 1.35), (-.05, 1.6, 1.30), 1130), E(332, (.5, -2.6, 1.45), (.15, 1.6, 1.25), 1150), E(369, (.9, -2.2, 1.3), (.35, 1.6, 1.15), 1180)]),
+    # 4 hero shot, lands on the name @428
+    G=dict(q=(353, 470), fo=[(353, 3.0), (428, 3.2), (470, 2.8)], cam=[E(353, (-2.4, -1.7, .30), (-.3, 1.2, .95), 1150), E(400, (-1.0, -2.3, .35), (.0, 1.2, .78), 1130), E(430, (.5, -2.2, .55), (.25, 1.2, .62), 1170), E(470, (.9, -1.8, .62), (.25, 1.2, .62), 1200)]),
+    # 5 three drops: box lands @471, 520, 566
+    H=dict(q=(454, 604), fo=[(454, 4.6), (604, 4.2)], cam=[E(454, (-.7, -3.4, .9), (-.1, 1.4, 1.45), 1080), E(500, (-.2, -3.3, 1.1), (-.05, 1.4, 1.10), 1110), E(604, (.6, -2.8, 1.2), (.0, 1.4, 1.00), 1160)], treme=[(471, .018, 4), (520, .022, 4), (566, .028, 5)]),
+    # 6 sees him @629, climbs in @655, lid shuts @680
+    I=dict(q=(587, 718), fo=[(587, 4.4), (718, 3.6)], cam=[E(587, (-1.4, -2.7, .9), (-.3, 1.4, 1.0), 1110), E(640, (-.3, -3.3, 1.2), (.05, 1.4, 1.05), 1110), E(682, (.3, -2.7, 1.1), (.15, 1.4, .95), 1160), E(718, (.5, -2.3, 1.05), (.15, 1.4, .92), 1180)], treme=[(681, .010, 4)]),
+    # 7 sky of parachutes, then down to the officer; counter 76 @715, 75 @778, hat off @807
+    K=dict(q=(701, 835), fo=[(701, 14), (770, 12), (800, 4.4), (835, 4.0)], cam=[E(701, (-.9, -3.0, .8), (-.5, 9, 13.0), 1000), E(752, (.1, -3.1, 1.0), (.3, 9, 11.5), 1020), E(782, (.3, -3.1, 1.1), (.3, 6, 4.2), 1060), E(803, (.3, -2.2, 1.30), (.15, 1.8, 1.42), 1120), E(835, (.15, -1.5, 1.35), (.15, 1.8, 1.45), 1160)]),
+    # 8 plane: three heads pop up @888
+    L=dict(q=(818, 939), segue=lambda q: (xg(q), 0, 0), chao=None, fo=[(818, 9), (880, 6), (939, 5)], cam=[E(818, (4.2, -9.0, 31.6), (.3, 0, 30.6), 1060), E(862, (1.4, -6.8, 31.0), (-.1, 0, 30.7), 1100), E(892, (-.1, -4.9, 30.9), (-.35, 0, 30.75), 1130), E(939, (-.9, -4.2, 30.9), (-.35, 0, 30.72), 1150)]),
+    # 9 boxes land @940, females leave @968
+    R=dict(q=(922, 1037), fo=[(922, 4.8), (1037, 4.2)], cam=[E(922, (1.1, -3.1, .9), (.1, 1.8, 1.8), 1040), E(958, (.5, -2.8, 1.3), (.15, 1.8, .85), 1050), E(1037, (-.2, -2.5, 1.45), (.10, 1.9, .78), 1060)], treme=[(940, .014, 4), (947, .010, 4)]),
+    # 10 push in on the box, arrives @1043; he shuts the lid @1115
+    T=dict(q=(1020, 1150), fo=[(1020, 4.4), (1046, 3.0), (1150, 2.6)], cam=[E(1020, (1.3, -2.6, 1.5), (-.4, 1.5, .75), 1080), E(1046, (-.1, -1.7, 1.05), (-.72, 1.5, .78), 1150), E(1104, (-.6, -1.35, .95), (-.75, 1.5, .76), 1180), E(1150, (-.75, -1.05, .92), (-.75, 1.5, .70), 1200)], treme=[(1116, .012, 4)]))
+# an object sweeps past the lens at each change
+EMENDAS = [('A', 'B', 142, (1, 0), 'tronco'), ('B', 'C', 250, (1, 0), 'caixotes'), ('C', 'G', 361, (1, 0), 'sacos'), ('G', 'H', 462, (1, 0), 'poste'), ('H', 'I', 595, (1, 0), 'barris'), ('I', 'K', 710, (1, 0), 'caixotes'),
+           ('K', 'L', 827, (1, 0), 'tronco2'), ('L', 'R', 931, (-1, 0), 'tronco'), ('R', 'T', 1028, (-1, 0), 'tronco2')]
+import camera as _CM; _CM.liga_emendas(CLIPES, EMENDAS)
