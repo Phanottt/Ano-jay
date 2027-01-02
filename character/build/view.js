@@ -20,6 +20,7 @@ const bytes = Uint8Array.from(atob(window.GLB), c => c.charCodeAt(0));
 new GLTFLoader().parse(bytes.buffer, '', gl => { model = gl.scene; scene.add(model); window.ready = true; });
 ctl.addEventListener('start', () => auto = false);
 window.setAngle = d => { auto = false; place(d); R.render(scene, cam); };
+window.face = d => { auto = false; const a = d*Math.PI/180, y = 1.66; ctl.minDistance = .1; ctl.target.set(0,y,.03); cam.position.set(Math.sin(a)*1.65, y, .03+Math.cos(a)*1.65); ctl.update(); R.render(scene, cam); };
 window.pose = list => { for (const [n,x,y,z] of list) model.getObjectByName(n).rotation.set(x,y,z); R.render(scene, cam); };
 document.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.a === 'spin') auto = !auto; else { auto = false; place(+b.dataset.a); } });
 let t0 = performance.now(), ang = 0;

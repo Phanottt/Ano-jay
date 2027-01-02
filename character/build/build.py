@@ -62,17 +62,36 @@ def dense(rows, step=26):
 
 def mirror_x(rows): return [(y, 2*CX-x1, 2*CX-x0, z0, z1) for y,x0,x1,z0,z1 in rows]
 
-loft('head', dense([(515,304,368,290,352),(495,306,366,292,350),(482,308,364,292,353),(470,305,368,291,372),(461,302,371,290,381),
-    (449,299,373,284,382),(440,298,374,280,381),(431,298,374,278,381),(420,297,374,274,380),(405,298,374,274,382),(390,304,368,282,376)], 12), n=20, e=2.2, jitter=.012, opts=dict(kind='head'))
-g = parts[-1]['grid']
-for ring in g:
-    y = GROUND - ring[0,1]
-    bump = np.interp(y, [418,428,440,447,452], [0,3,12,3,0])
-    front = np.clip((ring[:,2] + Z0 - 350)/30, 0, 1) * np.clip(1 - np.abs(ring[:,0])/14, 0, 1)
-    ring[:,2] += bump*front
+# head: traced from the two profile photos. Columns: img_y, front outline, face surface, back of head, half width
+PROFILE = [(385,376,372,276,34),(395,378,374,272,37),(405,377,376,273,38),(412,378,377,274,38),(416,381.5,377,274,38),
+    (420,380,377,275,38),(425,379.5,377.5,276,38),(430,383.5,378,277,38),(436,387,378.5,279,37.5),(440,390,379,280,37),
+    (443,393.5,379,281,36.5),(446,394.5,379,282,36.5),(449,392,379.5,284,36),(451,388,380,285,35.5),(454,386.5,380,287,35),
+    (457,390,380,288,34.5),(460,389,379.5,289,34),(464,386.5,379,291,33),(468,389.5,379,291,32),(470,390,378.5,292,32),
+    (473,387,378,292,31),(476,383,377,291,30.5),(482,384,376,291,29),(486,383,374,291,27.5),(489,378,370,291,27),
+    (492,371,362,290,28),(496,356,355,290,28),(505,353,353,291,28),(515,350,350,292,28)]
+def head_ring(y, front, face, back, w, e=2.3):
+    # how far each feature spreads sideways from the centre line (px of |x| -> share of the protrusion)
+    if y <= 421:   fx, fv = [0,14,24,32], [1,.9,.5,0]          # brow
+    elif y < 453:  fx, fv = [0,4,8,13], [1,.7,.25,0]           # nose
+    elif y < 475:  fx, fv = [0,5,10,17], [1,.9,.6,0]           # lips
+    else:          fx, fv = [0,9,15,22], [1,.9,.55,0]          # chin
+    cz, rzf = (back+face)/2 - Z0, (face-back)/2
+    half = np.array([0,.11,.22,.37,.55,.73,.89,1.0])
+    xs = np.concatenate([-half[::-1], half[1:]]) * w
+    zf = cz + rzf*np.clip(1-np.abs(xs/w)**e, 0, 1)**(1/e) + (front-face)*np.interp(np.abs(xs), fx, fv)
+    t = np.linspace(math.pi/2, 3*math.pi/2, 11)[1:-1]
+    xb = w*np.sign(np.sin(t))*np.abs(np.sin(t))**(2/e)
+    zb = cz + rzf*np.sign(np.cos(t))*np.abs(np.cos(t))**(2/e)
+    x, z = np.concatenate([xs, xb]), np.concatenate([zf, zb])
+    return np.stack([x, np.full(len(x), GROUND-y, float), z], 1)
+head_grid = np.array([head_ring(*r) for r in PROFILE[::-1]])
+head_grid = np.concatenate([np.repeat(head_grid[0].mean(0)[None,None], head_grid.shape[1], 1), head_grid,
+                            np.repeat(head_grid[-1].mean(0)[None,None], head_grid.shape[1], 1)])
+head_grid = np.roll(head_grid, -19, 1)        # texture seam at the back of the head
+parts.append(dict(name='head', grid=np.concatenate([head_grid, head_grid[:, :1]], 1), kind='head'))
 loft('cap', dense([(413,296,376,271,383),(397,296,376,270,390),(382,299,373,275,383),(369,308,364,290,370),(360,322,350,312,350)], 12), n=16, e=2.1, opts=dict(kind='head'))
 loft('torso', dense([(812,237,436,257,423),(760,237,435,255,422),(700,238,433,258,417),(650,239,432,258,412),(600,240,432,255,404),
-    (560,241,432,261,390),(538,245,428,267,378),(522,266,410,274,365),(508,298,374,285,356),(494,305,367,291,353)], 30), n=22, e=3.2, opts=dict(kind='torso'))
+    (560,241,432,261,390),(538,245,428,267,378),(522,266,410,274,365),(508,298,374,285,356),(494,301,371,287,357)], 30), n=22, e=3.2, opts=dict(kind='torso'))
 loft('hips', dense([(912,262,410,285,385),(885,234,437,267,406),(840,238,434,263,409),(790,243,429,264,406)], 25), n=20, e=2.8, opts=dict(kind='hips'))
 leg = [(870,234,335,268,402),(940,229,327,272,394),(1000,230,318,276,386),(1060,231,306,278,379),(1100,229,302,275,373),
        (1140,229,302,271,369),(1200,226,301,265,363),(1235,216,304,261,365),(1262,219,298,257,367),(1288,224,291,255,364)]
@@ -107,13 +126,23 @@ def sheet(name, rings, **opts):
     g = np.concatenate([np.repeat(g[0].mean(0)[None,None], g.shape[1], 1), g, np.repeat(g[-1].mean(0)[None,None], g.shape[1], 1)])
     parts.append(dict(name=name, grid=np.concatenate([g, g[:, :1]], 1), **opts))
 
+# cap edge is higher at the front than at the back; the collar is higher at the back
+def slope(name, ymin, ymax, front_y, back_y):
+    g = next(q for q in parts if q['name'] == name)['grid']
+    z = g[..., 2]; y = GROUND - g[..., 1]
+    t = np.clip((z - z.min())/(z.max() - z.min()), 0, 1)
+    k = np.clip((y - ymin)/(ymax - ymin), 0, 1)
+    g[..., 1] = GROUND - (y + k*(front_y + (back_y-front_y)*(1-t) - ymax))
+slope('cap', 397, 413, 409, 430)
+slope('torso', 522, 494, 503, 489)
 # cap brim
 t = np.linspace(-math.pi/2, math.pi/2, 11)
-def brim(dy):
-    outer = [(38*math.sin(a), GROUND-(400+2*math.cos(a))+dy, 36+55*max(math.cos(a),0)**.7) for a in t]
-    inner = [(35*math.sin(a), GROUND-402+dy, 24+14*math.cos(a)) for a in t[::-1]]
+def brim(top):          # slopes down from the cap to the tip, sides hang a little lower
+    side = [abs(math.sin(a))**1.5 for a in t]
+    outer = [(38*math.sin(a), GROUND-((404 if top else 410) + 8*k), 36+54*max(math.cos(a),0)**.7) for a, k in zip(t, side)]
+    inner = [(35*math.sin(a), GROUND-((393 if top else 413) + 6*k), 24+18*math.cos(a)) for a, k in zip(t[::-1], side[::-1])]
     return outer + inner
-sheet('brim', [brim(-3.5), brim(3.5)], kind='head', flat=(24,22,22))
+sheet('brim', [brim(False), brim(True)], kind='head', flat=(24,22,22))
 # ear defenders + headband
 def octa(cx, cy, cz, ry, rz):
     return [(cx, cy+ry*np.sign(math.sin(a))*abs(math.sin(a))**.7, cz+rz*np.sign(math.cos(a))*abs(math.cos(a))**.7) for a in np.linspace(0,2*math.pi,10,endpoint=False)]
@@ -169,7 +198,7 @@ def bake(p, W, H):
     lerp = lambda a: (a[i,j]*(1-fu)*(1-fv) + a[i,j+1]*fu*(1-fv) + a[i+1,j]*(1-fu)*fv + a[i+1,j+1]*fu*fv)
     P, N = lerp(g), lerp(n)
     if p.get('flat'):
-        return np.full((H,W,3), p['flat'], float)
+        return np.array(p['flat'], float) * (1.0 + .45*N[...,1] + .15*N[...,2])[...,None]
     if p['name'].startswith('finger'):       # too thin to project: skin tone measured from the photos, shaded by facing
         skin = np.median(REF['right'][880:915, 280:315].reshape(-1,3), 0)
         return skin * (.86 + .16*np.clip(N[...,2]*.6 - np.abs(N[...,0])*.2 + N[...,1]*.4, -.6, 1))[...,None]
@@ -181,6 +210,8 @@ def bake(p, W, H):
         mid = (a+b)/2
         return np.clip(v, np.minimum(a,mid), np.maximum(b,mid))
     Xc, Zc = clampto(X, x0, x1), clampto(Z, z0, z1)
+    if p['name'] == 'head':
+        m = 3.0; Zc = clampto(Z, z0, z1)
     Yc = np.clip(Y, ys.min()+2, ys.max()-2) if p['name'] not in ('hips','head') else Y
     iy = GROUND - Yc
     Xf = Xc
@@ -190,7 +221,7 @@ def bake(p, W, H):
     sy = p['side_y'](iy) if 'side_y' in p else iy
     src = CLEAN if p.get('kind') in ('torso','hips','head') and not p.get('red') else REF
     cols = [sample(REF['front'], CX+Xf, iy), sample(REF['back'], CX-Xf, iy-1),
-            sample(src['right'], Z0+Zc, sy), sample(src['left'], Z0L-Zc, sy-1)]
+            sample(src['right'], Z0+Zc, sy), sample(src['left'], (350 if p['name'] == 'head' else Z0L)-Zc, sy+2 if p['name'] == 'head' else sy-1)]
     if p.get('kind') == 'arm':            # stretch each row of the sleeve/hand onto its outline in the side photos
         zl, zh = np.interp(Y, ys, z0), np.interp(Y, ys, z1)
         if p['name'].startswith(('hand','finger')):
@@ -208,6 +239,9 @@ def bake(p, W, H):
     w = [np.clip(d,0,None)**6 for d in (nz, -nz, -nx, nx)]
     if p.get('red'):
         w = [w[0]*0, w[1]*0, (X<0)*1.0, (X>0)*1.0]
+    if p['name'] == 'head':
+        w[0] = np.where(Z < -20, 0, w[0] + np.where(N[...,1] < -.25, .15, .03)*((Z > 15) & (np.abs(X) < 24)))
+        w[1] = np.where(Z > 0, 0, w[1])
     tot = sum(w)
     flatdir = tot < 1e-3
     w = [np.where(flatdir, [1.0,0,0,0][k], wk) for k, wk in enumerate(w)]
