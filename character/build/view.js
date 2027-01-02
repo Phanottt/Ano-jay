@@ -1,0 +1,28 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+const R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+R.setPixelRatio(devicePixelRatio); document.body.appendChild(R.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, 1, .1, 50);
+const C = document.createElement('canvas'); C.width = C.height = 128;
+const g = C.getContext('2d'), gr = g.createRadialGradient(64,64,4,64,64,64);
+gr.addColorStop(0,'rgba(0,0,0,.34)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0,0,128,128);
+const sh = new THREE.Mesh(new THREE.PlaneGeometry(1.1,.8), new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(C), transparent:true, depthWrite:false}));
+sh.rotation.x = -Math.PI/2; sh.position.y = .002; scene.add(sh);
+const ctl = new OrbitControls(cam, R.domElement);
+ctl.target.set(0,.92,0); ctl.enablePan = false; ctl.minDistance = 1; ctl.maxDistance = 12;
+let dist = 5.9, auto = true, model;
+function place(deg){ const a = deg*Math.PI/180; cam.position.set(Math.sin(a)*dist, 1.12, Math.cos(a)*dist); ctl.update(); }
+function size(){ R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth/innerHeight;
+  dist = Math.max(5.9, 5.9*.5/cam.aspect); cam.updateProjectionMatrix(); }
+addEventListener('resize', size); size(); place(0);
+const bytes = Uint8Array.from(atob(window.GLB), c => c.charCodeAt(0));
+new GLTFLoader().parse(bytes.buffer, '', gl => { model = gl.scene; scene.add(model); window.ready = true; });
+ctl.addEventListener('start', () => auto = false);
+window.setAngle = d => { auto = false; place(d); R.render(scene, cam); };
+window.pose = list => { for (const [n,x,y,z] of list) model.getObjectByName(n).rotation.set(x,y,z); R.render(scene, cam); };
+document.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.a === 'spin') auto = !auto; else { auto = false; place(+b.dataset.a); } });
+let t0 = performance.now(), ang = 0;
+R.setAnimationLoop(t => { const dt = (t-t0)/1000; t0 = t;
+  if (auto) { ang = Math.atan2(cam.position.x, cam.position.z)*180/Math.PI + dt*45; place(ang); } else ctl.update();
+  R.render(scene, cam); });
