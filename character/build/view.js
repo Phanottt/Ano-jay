@@ -17,11 +17,27 @@ function size(){ R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth/inn
   dist = Math.max(5.9, 5.9*.5/cam.aspect); cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size(); place(0);
 const bytes = Uint8Array.from(atob(window.GLB), c => c.charCodeAt(0));
-new GLTFLoader().parse(bytes.buffer, '', gl => { model = gl.scene; scene.add(model); window.ready = true; });
+new GLTFLoader().parse(bytes.buffer, '', gl => { model = gl.scene; scene.add(model); model.traverse(o => { if (o.isSkinnedMesh) o.frustumCulled = false; }); panel(); window.ready = true; });
 ctl.addEventListener('start', () => auto = false);
 window.setAngle = d => { auto = false; place(d); R.render(scene, cam); };
 window.face = d => { auto = false; const a = d*Math.PI/180, y = 1.66; ctl.minDistance = .1; ctl.target.set(0,y,.03); cam.position.set(Math.sin(a)*1.65, y, .03+Math.cos(a)*1.65); ctl.update(); R.render(scene, cam); };
-window.pose = list => { for (const [n,x,y,z] of list) model.getObjectByName(n).rotation.set(x,y,z); R.render(scene, cam); };
+// joint rules: every rotation is clamped to the limits stored in the model
+const rad = Math.PI/180, lim = b => b.userData.limits;
+function setJoint(n, v){ const b = model.getObjectByName(n), L = lim(b);
+  const c = ['x','y','z'].map((k,i) => THREE.MathUtils.clamp(v[i], L[k][0]*rad, L[k][1]*rad)); b.rotation.set(...c); return c.map(a => a/rad); }
+window.pose = list => { const out = list.map(([n,...v]) => setJoint(n, v)); R.render(scene, cam); return out; };
+function panel(){
+  const sel = document.getElementById('joint'), rows = [...document.querySelectorAll('#pose label')];
+  model.traverse(o => { if (o.userData.limits) sel.add(new Option(o.name.replace('_L',' (left)').replace('_R',' (right)'), o.name)); });
+  const show = () => { const b = model.getObjectByName(sel.value); rows.forEach((row,i) => { const k = 'xyz'[i], [lo,hi] = lim(b)[k], s = row.querySelector('input');
+    s.min = lo; s.max = hi; s.disabled = lo === hi; s.value = b.rotation[k]/rad;
+    row.querySelector('span').textContent = lo === hi ? k.toUpperCase()+' locked' : `${k.toUpperCase()} ${Math.round(s.value)}° (${lo} to ${hi})`; }); };
+  sel.onchange = show;
+  rows.forEach(row => row.querySelector('input').oninput = () => { auto = false;
+    setJoint(sel.value, rows.map(r => r.querySelector('input').value*rad)); show(); });
+  document.getElementById('reset').onclick = () => { model.traverse(o => { if (o.userData.limits) o.rotation.set(0,0,0); }); show(); };
+  sel.value = 'foreArm_L'; show();
+}
 document.querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.a === 'spin') auto = !auto; else { auto = false; place(+b.dataset.a); } });
 let t0 = performance.now(), ang = 0;
 R.setAnimationLoop(t => { const dt = (t-t0)/1000; t0 = t;

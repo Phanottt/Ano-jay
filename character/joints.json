@@ -1,0 +1,17 @@
+{
+  "spine": {"x": [-20, 45], "y": [-35, 35], "z": [-25, 25], "note": "+x bend forward, y twist, z lean"},
+  "neck": {"x": [-25, 30], "y": [-40, 40], "z": [-20, 20], "note": "+x nod forward, y turn, z tilt"},
+  "head": {"x": [-30, 25], "y": [-40, 40], "z": [-20, 20], "note": "+x chin down, y turn, z tilt"},
+  "upperArm_L": {"x": [-150, 50], "y": [-70, 70], "z": [-25, 110], "note": "-x swing forward, z raise sideways"},
+  "upperArm_R": {"x": [-150, 50], "y": [-70, 70], "z": [-110, 25], "note": "-x swing forward, z raise sideways"},
+  "foreArm_L": {"x": [-140, 0], "y": [-80, 80], "z": [0, 0], "note": "elbow: bends forward only (-x), y forearm roll"},
+  "foreArm_R": {"x": [-140, 0], "y": [-80, 80], "z": [0, 0], "note": "elbow: bends forward only (-x), y forearm roll"},
+  "hand_L": {"x": [-25, 25], "y": [0, 0], "z": [-60, 70], "note": "wrist: z flex, x side bend"},
+  "hand_R": {"x": [-25, 25], "y": [0, 0], "z": [-70, 60], "note": "wrist: z flex, x side bend"},
+  "thigh_L": {"x": [-110, 30], "y": [-40, 40], "z": [-20, 45], "note": "-x leg forward, z leg out"},
+  "thigh_R": {"x": [-110, 30], "y": [-40, 40], "z": [-45, 20], "note": "-x leg forward, z leg out"},
+  "shin_L": {"x": [0, 135], "y": [0, 0], "z": [0, 0], "note": "knee: bends backward only (+x)"},
+  "shin_R": {"x": [0, 135], "y": [0, 0], "z": [0, 0], "note": "knee: bends backward only (+x)"},
+  "foot_L": {"x": [-20, 45], "y": [-10, 10], "z": [-15, 15], "note": "ankle: +x toes down"},
+  "foot_R": {"x": [-20, 45], "y": [-10, 10], "z": [-15, 15], "note": "ankle: +x toes down"}
+}

@@ -143,20 +143,29 @@ def brim(top):          # slopes down from the cap to the tip, sides hang a litt
     inner = [(35*math.sin(a), GROUND-((393 if top else 413) + 6*k), 24+18*math.cos(a)) for a, k in zip(t[::-1], side[::-1])]
     return outer + inner
 sheet('brim', [brim(False), brim(True)], kind='head', flat=(24,22,22))
-# ear defenders + headband
-def octa(cx, cy, cz, ry, rz):
-    return [(cx, cy+ry*np.sign(math.sin(a))*abs(math.sin(a))**.7, cz+rz*np.sign(math.cos(a))*abs(math.cos(a))**.7) for a in np.linspace(0,2*math.pi,10,endpoint=False)]
-for side, s, z in (('R',-1,-5),('L',1,-5)):
-    cy = GROUND-437
-    sheet('muffpad_'+side, [octa(s*36, cy, z, 21, 17), octa(s*42, cy, z, 23, 19)], kind='head', flat=(22,21,21))
-    sheet('muff_'+side, [octa(s*41, cy, z, 22, 18), octa(s*48, cy, z, 21, 17), octa(s*53, cy, z, 15, 12)], kind='head', red=True)
-band = [(-52,GROUND-436),(-53,GROUND-418),(-47,GROUND-392),(-33,GROUND-368),(-14,GROUND-357),(0,GROUND-355),(14,GROUND-357),(33,GROUND-368),(47,GROUND-392),(53,GROUND-418),(52,GROUND-436)]
-rings = []
-for i, (x, y) in enumerate(band):
-    a, b = np.array(band[max(i-1,0)]), np.array(band[min(i+1,len(band)-1)])
-    d = (b-a)/np.linalg.norm(b-a); nx, ny = -d[1], d[0]
-    rings.append([(x+nx*2.6*u, y+ny*2.6*u, -5+7*v) for u, v in ((-1,-1),(-1,1),(1,1),(1,-1))])
-sheet('headband', rings, kind='head', flat=(30,29,29))
+# ear defenders: rounded-square cups, black cushions, flat strap running down over each cup (sizes from the photos)
+def cup_ring(x, sy, sz, n=20, e=3.4):
+    a = np.linspace(0, 2*math.pi, n, endpoint=False)
+    c, s_ = np.cos(a), np.sin(a)
+    y = GROUND-434 + 24.5*sy*np.sign(s_)*np.abs(s_)**(2/e)
+    z = -6 + 18*sz*np.sign(c)*np.abs(c)**(2/e) * np.where(s_ < 0, .93, 1.0)   # slightly narrower at the bottom
+    return np.stack([np.full(n, x, float), y, z], 1)
+for side, s in (('R',-1), ('L',1)):
+    sheet('muffpad_'+side, [cup_ring(s*x, k, k) for x, k in ((34,.86),(36,1.02),(40,1.05),(42,.9))], kind='head', flat=(27,26,26))
+    sheet('muff_'+side, [cup_ring(s*x, ky, kz) for x, ky, kz in
+        ((41,.94,.94),(43,1,1),(49,1,1),(52.5,.92,.9),(54,.76,.72),(54.4,.45,.4))], kind='head', flat=(170,34,32))
+half = [(56.5,440),(57.5,432),(57.5,418),(55,404),(50,390),(41,374),(28,362.5),(14,357),(0,355.5)]
+band = [(-x, GROUND-y) for x, y in half] + [(x, GROUND-y) for x, y in half[-2::-1]]
+def strap(name, path, thick, width, colour):
+    rings = []
+    for i, (x, y) in enumerate(path):
+        a, b = np.array(path[max(i-1,0)]), np.array(path[min(i+1,len(path)-1)])
+        d = (b-a)/np.linalg.norm(b-a); nx, ny = -d[1], d[0]
+        rings.append([(x+nx*thick*u, y+ny*thick*u, -7+width*v) for u, v in ((-1,-.7),(-1,.7),(-.6,1),(.6,1),(1,.7),(1,-.7),(.6,-1),(-.6,-1))])
+    sheet(name, rings, kind='head', flat=colour)
+strap('headband', band, 2.4, 6.2, (46,44,42))
+for side, s in (('R',-1), ('L',1)):         # the buckle at the end of the strap
+    strap('buckle_'+side, [(s*57.6, GROUND-y) for y in (441,437,428,424)], 2.9, 7.0, (36,34,33))
 
 # ---------- normals (outward) ----------
 def grid_normals(g):
@@ -204,7 +213,7 @@ def bake(p, W, H):
         return skin * (.86 + .16*np.clip(N[...,2]*.6 - np.abs(N[...,0])*.2 + N[...,1]*.4, -.6, 1))[...,None]
     X, Y, Z = P[...,0], P[...,1], P[...,2]
     ys, x0, x1, z0, z1 = row_limits(p)
-    m = {'arm':6.0,'hand':6.0,'head':5.0,'finger':3.0,'muff':0}.get(p['name'].split('_')[0], 3.0)
+    m = {'arm':6.0,'hand':6.0,'head':5.0,'finger':3.0}.get(p['name'].split('_')[0], 3.0)
     def clampto(v, lo, hi):
         a, b = np.interp(Y, ys, lo)+m, np.interp(Y, ys, hi)-m
         mid = (a+b)/2
@@ -219,7 +228,7 @@ def bake(p, W, H):
         vest = np.where(iy < 815, np.interp(iy, [505,522,538,600,815], [45,80,97,101,103]), 0)
         Xf = np.sign(x0.mean())*np.maximum(np.abs(Xc), vest)
     sy = p['side_y'](iy) if 'side_y' in p else iy
-    src = CLEAN if p.get('kind') in ('torso','hips','head') and not p.get('red') else REF
+    src = CLEAN if p.get('kind') in ('torso','hips','head') else REF
     cols = [sample(REF['front'], CX+Xf, iy), sample(REF['back'], CX-Xf, iy-1),
             sample(src['right'], Z0+Zc, sy), sample(src['left'], (350 if p['name'] == 'head' else Z0L)-Zc, sy+2 if p['name'] == 'head' else sy-1)]
     if p.get('kind') == 'arm':            # stretch each row of the sleeve/hand onto its outline in the side photos
@@ -237,8 +246,6 @@ def bake(p, W, H):
         cols[3] = cols[3]*(1-k[...,None]) + alt*k[...,None]
     nx, nz = N[...,0], N[...,2]
     w = [np.clip(d,0,None)**6 for d in (nz, -nz, -nx, nx)]
-    if p.get('red'):
-        w = [w[0]*0, w[1]*0, (X<0)*1.0, (X>0)*1.0]
     if p['name'] == 'head':
         w[0] = np.where(Z < -20, 0, w[0] + np.where(N[...,1] < -.25, .15, .03)*((Z > 15) & (np.abs(X) < 24)))
         w[1] = np.where(Z > 0, 0, w[1])
@@ -329,9 +336,11 @@ for n,_,_ in bones:
     m = np.eye(4, dtype=np.float32); m[3,:3] = -head[n]; ibm.append(m.reshape(-1))   # column-major
 ib = add(np.array(ibm, np.float32), 5126, 'MAT4')
 png = io.BytesIO(); tex.save(png, 'JPEG', quality=93); img = add(png.getvalue())
+RULES = json.loads((ROOT/'joints.json').read_text())
 nodes = []
 for n, par, p in bones:
     nodes.append(dict(name=n, translation=(head[n]-(head[par] if par else 0)).tolist()))
+    if n in RULES: nodes[-1]['extras'] = dict(limits={k: RULES[n][k] for k in 'xyz'})
 for i,(n,par,_) in enumerate(bones):
     if par: nodes[bi[par]].setdefault('children', []).append(i)
 nodes.append(dict(name='worker', mesh=0, skin=0))
